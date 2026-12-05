@@ -275,3 +275,13 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('the host draws no popover frame of its own', async ({ page }) => {
+  await loadComponent(page, { template: `<snackbar-trigger />`, imports: ['snackbarTrigger'] });
+
+  await page.getByTestId('show-snackbar').click();
+
+  const host = page.locator('jig-snackbar-host');
+  await expect(host).toHaveCSS('border-top-width', '0px');
+  await expect(host).toHaveCSS('padding-top', '0px');
+});
