@@ -20,6 +20,7 @@ export class JigCalendarHarness extends JigHarness {
   public readonly daySelected: Locator;
   public readonly dayDisabled: Locator;
   public readonly weekDay: Locator;
+  public readonly trigger: Locator;
 
   constructor(locator: Locator) {
     super(locator);
@@ -38,6 +39,7 @@ export class JigCalendarHarness extends JigHarness {
     this.daySelected = locator.locator(this.classes['day-selected']);
     this.dayDisabled = locator.locator(this.classes['day-disabled']);
     this.weekDay = locator.locator(this.classes['week-day']);
+    this.trigger = locator.locator(this.classes['trigger-icon']['root']);
   }
 
   public expectDate(year: string, month: string, day: string) {

@@ -551,3 +551,154 @@ test('typing a date outside min / max clamps it to the bound', async ({ page }) 
   const log = (await handle.getOutputLog())['value'] as (Date | null)[];
   expect(log.filter(Boolean)).toHaveLength(2);
 });
+
+for (const { name, attributes, expected } of [
+  { name: 'a date', attributes: '', expected: new Date(2025, 7, 20, 0, 0, 0, 0) },
+  { name: 'a time', attributes: '[showTime]="true"', expected: new Date(2025, 7, 20, 12, 13) },
+  {
+    name: 'a time with seconds',
+    attributes: '[showTime]="true" [showSeconds]="true"',
+    expected: new Date(2025, 7, 20, 12, 13, 14),
+  },
+]) {
+  test(`a first picked day of ${name} carries no hidden time parts`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2025-08-18T12:13:14.567'));
+    const handle = await loadComponent(page, {
+      template: `<jig-calendar [inline]="true" ${attributes} (valueChange)="output('value', $event)" />`,
+      imports: ['calendar'],
+    });
+
+    await new JigCalendarHarness(page.locator('jig-calendar')).selectDay(20);
+
+    await expect.poll(() => handle.getOutputLog()).toEqual({ value: [expected] });
+  });
+}
+
+test('leaving a partly filled input shows the value that is still set', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-calendar [value]="inputs().value" (valueChange)="output('value', $event)" />
+        <button>elsewhere</button>`,
+      imports: ['calendar'],
+    },
+    { inputs: { value: new Date(2025, 7, 18) } }
+  );
+
+  const mask = new JigMaskInputHarness(page.locator('jig-calendar jig-mask-input').first());
+  await mask.focus();
+  await mask.press('End');
+  await mask.press('Backspace');
+  await mask.expectText('08/18/YYYY');
+
+  await page.getByRole('button', { name: 'elsewhere' }).focus();
+
+  await mask.expectText('08/18/2025');
+  expect(await handle.getOutputLog()).toEqual({});
+});
+
+test('leaving a partly filled input without a value keeps what was typed', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-calendar /> <button>elsewhere</button>`,
+    imports: ['calendar'],
+  });
+
+  const mask = new JigMaskInputHarness(page.locator('jig-calendar jig-mask-input').first());
+  await mask.focus();
+  await mask.pressSequentially('1215');
+
+  await page.getByRole('button', { name: 'elsewhere' }).focus();
+
+  await mask.expectText('12/15/YYYY');
+});
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const { name, template, imports } of [
+    { name: 'standalone', template: `<jig-calendar />`, imports: ['calendar'] },
+    {
+      name: 'in an input field',
+      template: `<jig-input-field><jig-calendar /></jig-input-field>`,
+      imports: ['calendar', 'inputField'],
+    },
+  ] as const) {
+    test(`${name}: the trigger icon opens the popup, the input does not`, async ({ page }) => {
+      await loadComponent(page, { template, imports: [...imports] });
+      const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+
+      await page.locator('jig-calendar jig-mask-input').tap();
+      await expect(calendar.days).toBeHidden();
+
+      await calendar.trigger.tap();
+      await expect(calendar.days).toBeVisible();
+    });
+  }
+});
+
+for (const { name, attributes, value } of [
+  { name: 'milliseconds', attributes: '', value: new Date(2025, 7, 18, 12, 13, 14, 567) },
+  {
+    name: 'a time the format omits',
+    attributes: '[showTime]="true"',
+    value: new Date(2025, 7, 18, 14, 30),
+  },
+  { name: 'a two-digit year', attributes: `[format]="'MM/dd/yy'"`, value: new Date(1985, 7, 18) },
+  {
+    name: 'a date before min',
+    attributes: `[min]="inputs().min"`,
+    value: new Date(2020, 0, 5),
+  },
+]) {
+  test(`restoring a half-filled input leaves a value with ${name} untouched`, async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `<jig-calendar ${attributes} [value]="inputs().value" (valueChange)="output('value', $event)" />
+          <button>elsewhere</button>`,
+        imports: ['calendar'],
+      },
+      { inputs: { value, min: new Date(2025, 0, 1) } }
+    );
+
+    const mask = new JigMaskInputHarness(page.locator('jig-calendar jig-mask-input').first());
+    await mask.focus();
+    await mask.press('End');
+    await mask.press('Backspace');
+    await page.getByRole('button', { name: 'elsewhere' }).focus();
+
+    await expect(page.locator('jig-calendar jig-mask-input').first()).not.toContainText('Y');
+    // A write-back would arrive after the text; give it the chance to.
+    await page.waitForTimeout(300);
+    expect(await handle.getOutputLog()).toEqual({});
+  });
+}
+
+for (const { name, value, day, expected } of [
+  { name: 'without a value', value: null, day: 5, expected: new Date(2025, 1, 5) },
+  {
+    name: 'with a value',
+    value: new Date(2025, 0, 31, 12, 0),
+    day: 5,
+    expected: new Date(2025, 1, 5, 12, 0),
+  },
+]) {
+  test(`a day picked on a 31st lands in the shown month ${name}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2025-01-31T12:00:00'));
+    const handle = await loadComponent(
+      page,
+      {
+        template: `<jig-calendar [inline]="true" [value]="inputs().value" (valueChange)="output('value', $event)" />`,
+        imports: ['calendar'],
+      },
+      { inputs: { value } }
+    );
+    const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+
+    await calendar.nextButton.click();
+    await calendar.currentMonth.expectSelectedItemText('February');
+    await calendar.selectDay(day);
+
+    await expect.poll(() => handle.getOutputLog()).toEqual({ value: [expected] });
+  });
+}
