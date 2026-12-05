@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
   booleanAttribute,
@@ -6,6 +7,8 @@ import {
   contentChildren,
   inject,
   input,
+  type TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { JIG_CONFIG } from '@awdlab/jig/api/ng';
 import { JigBase, JIG_CONTROL, provideSelf, JigPt } from '@awdlab/jig/base';
@@ -22,7 +25,7 @@ import type { CustomKind, IconType } from '@awdlab/jig-custom-types';
  * @category control
  */
 @Component({
-  imports: [JigPt, JigIcon, JigButton, JigFor],
+  imports: [NgTemplateOutlet, JigPt, JigIcon, JigButton, JigFor],
   selector: 'jig-input-field',
   templateUrl: './input-field.html',
   host: {
@@ -127,6 +130,15 @@ export class JigInputField extends JigBase<'inputField'> {
    */
   public override readonly invalidState = computed(
     () => this.invalid() || !!this.control()?.invalidState()
+  );
+
+  private readonly _clearButton = viewChild<TemplateRef<unknown>>('clearButtonTemplate');
+  /**
+   * The clear button, if the field offers one. A control with `hostsClearButton`
+   * renders it in place of the field.
+   */
+  public readonly clearButton = computed(() =>
+    this.showClearButton() && !this.readonly() ? this._clearButton() : undefined
   );
 
   /** Whether the label renders its required marker. */

@@ -61,6 +61,8 @@ export class JigSelect<
   Multiple extends boolean = false,
 > extends SelectTemplates<V, Editable, Multiple> {
   public override readonly isFieldControl = true;
+  public override readonly hostsClearButton = true;
+  private readonly _inputField = inject(JigInputField, { optional: true });
   protected readonly theme = this.injectThemeTemplate(selectControlTemplate, 'root');
   protected readonly i18n = inject(I18n).translations;
   private readonly _dropdown =
@@ -170,6 +172,12 @@ export class JigSelect<
   public readonly placeholder = input<string>();
 
   protected readonly maybeCallback = maybeCallback;
+
+  /** The surrounding field's clear button, while there is a value this select can clear. */
+  protected readonly clearButton = computed(() => {
+    if (this.empty() || this.disabled() || this.readonly()) return undefined;
+    return this._inputField?.control() === this ? this._inputField.clearButton() : undefined;
+  });
 
   /**
    * Whether the control holds no value. Drives the empty status class and lets a

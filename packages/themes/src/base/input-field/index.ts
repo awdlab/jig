@@ -65,9 +65,8 @@ export const inputFieldStyles = createThemePart({
         }
       }
 
-      /* Inputs of a nested field, such as a select's filter, say nothing about this one. */
-      ${c('root')}:has(${d('input', 'empty')}:not(${c('root')} ${c('root')} *))
-      > ${c('clear-button')} {
+      /* Only the field's own button: a select renders it itself, and its filter input may be empty. */
+      ${c('root')}:has(${d('input', 'empty')}) > ${c('clear-button')} {
         display: none;
       }
 
