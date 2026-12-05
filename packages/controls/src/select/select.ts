@@ -175,8 +175,9 @@ export class JigSelect<
 
   /** The surrounding field's clear button, while there is a value this select can clear. */
   protected readonly clearButton = computed(() => {
-    if (this.empty() || this.disabled() || this.readonly()) return undefined;
-    return this._inputField?.control() === this ? this._inputField.clearButton() : undefined;
+    const field = this._inputField;
+    if (this.empty() || this.disabled() || this.readonly() || field?.disabled()) return undefined;
+    return field?.clearButtonHost() === this ? field.clearButton() : undefined;
   });
 
   /**
@@ -309,6 +310,10 @@ export class JigSelect<
   }
 
   protected onKeyDown(event: KeyboardEvent) {
+    // A button inside the trigger, such as the field's clear button, keeps its own keys.
+    if (event.target instanceof Element && event.target.closest('button')) {
+      return;
+    }
     if (this._dropdown().open()) {
       this._dropdown().onKeyDown(event);
     }
@@ -426,7 +431,8 @@ export class JigSelect<
   }
 
   protected onEditableChange(value: string | null) {
-    if (this.editable()) {
+    // A projected input also reports the text synced into it, which is no user input.
+    if (this.editable() && (value ?? '') !== (this.value() ?? '')) {
       this.value.set(maybeCallback(value) as ValueType<V, Editable, Multiple>);
       this._userChangedEditableInput = true;
       if (this.editableAutoFilter()) {

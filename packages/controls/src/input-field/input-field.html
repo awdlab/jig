@@ -16,7 +16,7 @@
   [attr.tabindex]="tabindex()"
 >
   <ng-content select="input, textarea" />
-  @if (!control()?.hostsClearButton) {
+  @if (!clearButtonHost()) {
     <ng-container [ngTemplateOutlet]="clearButton() ?? null" />
   }
   <ng-content />
