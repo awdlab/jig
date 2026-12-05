@@ -3,6 +3,10 @@
 '@awdlab/jig-themes': patch
 ---
 
+<!-- author: Marc Schmidt -->
+<!-- email: code@masch212.de -->
+<!-- timestamp: 2026-12-05T10:19:20.000Z -->
+
 **The `jig-input-field` clear button works with `jig-select`.**
 
 - It empties the selection (`null`, or `[]` with `multiple`) and focuses the select; before, clicking it did nothing.
