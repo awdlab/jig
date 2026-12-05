@@ -1,7 +1,7 @@
 import test, { expect } from '@playwright/test';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
-import { JigSnackbarHarness } from '@awdlab/jig-playwright';
+import { JigSnackbarHarness, JigSnackbarHostHarness } from '@awdlab/jig-playwright';
 import { expectScreenshot } from '../helper/screenshot';
 import { expectNoA11yViolations } from '../helper/axe';
 
@@ -281,7 +281,9 @@ test('the host draws no popover frame of its own', async ({ page }) => {
 
   await page.getByTestId('show-snackbar').click();
 
-  const host = page.locator('jig-snackbar-host');
-  await expect(host).toHaveCSS('border-top-width', '0px');
-  await expect(host).toHaveCSS('padding-top', '0px');
+  const host = new JigSnackbarHostHarness(page);
+  // Only an open popover gets the user agent's frame.
+  await expect(host.locator).toBeVisible();
+  await expect(host.locator).toHaveCSS('border-top-width', '0px');
+  await expect(host.locator).toHaveCSS('padding-top', '0px');
 });
