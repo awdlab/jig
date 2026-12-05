@@ -65,7 +65,8 @@ export const inputFieldStyles = createThemePart({
         }
       }
 
-      ${c('root')}:has(${d('input', 'empty')}) ${c('clear-button')} {
+      /* Only the field's own button: a select renders it itself, and its filter input may be empty. */
+      ${c('root')}:has(${d('input', 'empty')}) > ${c('clear-button')} {
         display: none;
       }
 
