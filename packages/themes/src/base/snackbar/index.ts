@@ -13,6 +13,9 @@ export const snackbarStyles = createThemePart({
         flex-direction: column-reverse;
         align-items: center;
         margin: unset;
+        /* The user agent frames popovers. */
+        border: none;
+        padding: 0;
         inset: unset;
         position: fixed;
         &:popover-open {

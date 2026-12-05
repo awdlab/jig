@@ -68,6 +68,8 @@ export const IMPORTS = {
   skeleton: () => import('@awdlab/jig/skeleton').then(m => m.JigSkeleton),
   slider: () => import('@awdlab/jig/slider').then(m => m.JigSlider),
   snackbar: () => import('@awdlab/jig/snackbar').then(m => m.JigSnackbar),
+  snackbarTrigger: () =>
+    import('./helper-components/snackbar-trigger').then(m => m.SnackbarTrigger),
   spinButtons: () => import('@awdlab/jig/spin-buttons').then(m => m.JigSpinButtons),
   spinner: () => import('@awdlab/jig/spinner').then(m => m.JigSpinner),
   splitter: () => import('@awdlab/jig/splitter').then(m => m.JigSplitter),
