@@ -630,8 +630,75 @@ test.describe('touch', () => {
       await page.locator('jig-calendar jig-mask-input').tap();
       await expect(calendar.days).toBeHidden();
 
-      await page.locator('jig-calendar > div > jig-icon').tap();
+      await calendar.trigger.tap();
       await expect(calendar.days).toBeVisible();
     });
   }
 });
+
+for (const { name, attributes, value } of [
+  { name: 'milliseconds', attributes: '', value: new Date(2025, 7, 18, 12, 13, 14, 567) },
+  {
+    name: 'a time the format omits',
+    attributes: '[showTime]="true"',
+    value: new Date(2025, 7, 18, 14, 30),
+  },
+  { name: 'a two-digit year', attributes: `[format]="'MM/dd/yy'"`, value: new Date(1985, 7, 18) },
+  {
+    name: 'a date before min',
+    attributes: `[min]="inputs().min"`,
+    value: new Date(2020, 0, 5),
+  },
+]) {
+  test(`restoring a half-filled input leaves a value with ${name} untouched`, async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `<jig-calendar ${attributes} [value]="inputs().value" (valueChange)="output('value', $event)" />
+          <button>elsewhere</button>`,
+        imports: ['calendar'],
+      },
+      { inputs: { value, min: new Date(2025, 0, 1) } }
+    );
+
+    const mask = new JigMaskInputHarness(page.locator('jig-calendar jig-mask-input').first());
+    await mask.focus();
+    await mask.press('End');
+    await mask.press('Backspace');
+    await page.getByRole('button', { name: 'elsewhere' }).focus();
+
+    await expect(page.locator('jig-calendar jig-mask-input').first()).not.toContainText('Y');
+    // A write-back would arrive after the text; give it the chance to.
+    await page.waitForTimeout(300);
+    expect(await handle.getOutputLog()).toEqual({});
+  });
+}
+
+for (const { name, value, day, expected } of [
+  { name: 'without a value', value: null, day: 5, expected: new Date(2025, 1, 5) },
+  {
+    name: 'with a value',
+    value: new Date(2025, 0, 31, 12, 0),
+    day: 5,
+    expected: new Date(2025, 1, 5, 12, 0),
+  },
+]) {
+  test(`a day picked on a 31st lands in the shown month ${name}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2025-01-31T12:00:00'));
+    const handle = await loadComponent(
+      page,
+      {
+        template: `<jig-calendar [inline]="true" [value]="inputs().value" (valueChange)="output('value', $event)" />`,
+        imports: ['calendar'],
+      },
+      { inputs: { value } }
+    );
+    const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+
+    await calendar.nextButton.click();
+    await calendar.currentMonth.expectSelectedItemText('February');
+    await calendar.selectDay(day);
+
+    await expect.poll(() => handle.getOutputLog()).toEqual({ value: [expected] });
+  });
+}

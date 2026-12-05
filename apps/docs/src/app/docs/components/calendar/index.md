@@ -22,9 +22,10 @@ parses to a real date, so half-typed entries never move the calendar. Parsing is
 month-length aware — an out-of-range day is clamped to the month rather than
 rolling into the next one (e.g. Feb 31 becomes Feb 28/29), and the field is
 rewritten to the canonical form. Leaving the field half-filled brings back the
-value that is still set. Picking a first day adds no time parts the calendar does
-not show. Month names shown in the header dropdown come
-from the active `I18n` translations, so the calendar localises with the rest of
+text of the value that is still set. A day picked while the calendar is empty is
+at midnight unless `showTime` is set, so date-only bounds should be start-of-day
+dates when a form validates them to the instant. Month names shown in the header
+dropdown come from the active `I18n` translations, so the calendar localises with the rest of
 the app.
 
 ### Validation

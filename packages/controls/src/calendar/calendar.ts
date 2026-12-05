@@ -229,9 +229,8 @@ export class JigCalendar extends CalendarTemplates {
 
   protected selectDay(day: DayModel) {
     const newValue = new Date(this.value() ?? this.defaultTime());
-    newValue.setFullYear(this.year());
-    newValue.setMonth(this.month() + day.monthOffset);
-    newValue.setDate(day.date);
+    // All at once: month by month, a 31st would overflow into the next one.
+    newValue.setFullYear(this.year(), this.month() + day.monthOffset, day.date);
     if (isWithinBounds(newValue, this.min(), this.max())) {
       this.value.set(newValue);
     }
@@ -268,8 +267,7 @@ export class JigCalendar extends CalendarTemplates {
   /**
    * Places focus from a pointer event: forwards the location to the embedded
    * mask so the section nearest the cursor is selected, then opens the popup.
-   * On touch devices only the trigger icon opens the popup, so that tapping the
-   * input leaves it to the on-screen keyboard.
+   * On touch devices only the trigger icon opens it.
    * Implemented as the `JigBase.focusFromPointer` hook so it also works when the
    * calendar is wrapped in a `jig-input-field` — the outer field delegates the
    * click here (with the real coordinates) instead of synthesising a
@@ -361,6 +359,10 @@ export class JigCalendar extends CalendarTemplates {
       return;
     }
     this._clearingMaskInput.set(false);
+    // The text of the current value says nothing new, and parsing it would drop what the format omits.
+    if (newValue === this.valueStr()) {
+      return;
+    }
     // Typed text only updates the value once the mask is complete, so half-typed input never moves the calendar.
     if (this._mask()?.complete()) {
       this.parseInputString();
