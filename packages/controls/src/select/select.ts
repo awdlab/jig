@@ -404,6 +404,19 @@ export class JigSelect<
     this._dropdown().hide();
   }
 
+  /** Empties the selection (invoked by a surrounding field's clear button). */
+  public override clearValue(): boolean {
+    if (this.disabled() || this.readonly()) {
+      return true;
+    }
+    this.value.set((this.multiple() ? [] : null) as ValueType<V, Editable, Multiple> | null);
+    if (this.editable()) {
+      this.filterText.set(null);
+    }
+    this._field().nativeElement.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
+    return true;
+  }
+
   protected onEditableChange(value: string | null) {
     if (this.editable()) {
       this.value.set(maybeCallback(value) as ValueType<V, Editable, Multiple>);
