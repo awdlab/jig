@@ -115,6 +115,12 @@ export abstract class ValueControlBase<C extends ControlName, T>
    */
   public override readonly required = input(false, { transform: booleanAttribute });
 
+  /**
+   * Whether the control renders the clear button of a surrounding field itself,
+   * for controls whose own trailing icon the button has to precede.
+   */
+  public readonly hostsClearButton: boolean = false;
+
   private readonly _ngControlRequired = injectNgControlRequired();
 
   constructor() {

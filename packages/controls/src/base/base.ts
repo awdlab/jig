@@ -133,12 +133,6 @@ export abstract class JigBase<T extends ControlName | null> {
   public readonly isFieldControl: boolean = false;
 
   /**
-   * Whether the control renders the clear button of a surrounding field itself,
-   * for controls whose own trailing icon the button has to precede.
-   */
-  public readonly hostsClearButton: boolean = false;
-
-  /**
    * Whether the control holds no user-entered content. Field controls override
    * this from their eager entry state — not {@link isFieldControl}'s `value`,
    * which can lag behind typing until the entry is valid (mask-input, calendar)

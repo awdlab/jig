@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { JIG_CONFIG } from '@awdlab/jig/api/ng';
-import { JigBase, JIG_CONTROL, provideSelf, JigPt } from '@awdlab/jig/base';
+import { JigBase, JIG_CONTROL, provideSelf, JigPt, ValueControlBase } from '@awdlab/jig/base';
 import { JigButton } from '@awdlab/jig/button';
 import { JigFor } from '@awdlab/jig/directives';
 import { I18n } from '@awdlab/jig/i18n';
@@ -133,16 +133,21 @@ export class JigInputField extends JigBase<'inputField'> {
     () => this.invalid() || !!this.control()?.invalidState()
   );
 
+  /** The primary control, if it would render the clear button itself. */
+  private readonly _hostingControl = computed(() => {
+    const control = this.control();
+    return control instanceof ValueControlBase && control.hostsClearButton ? control : undefined;
+  });
+
   /** Whether the field holds a text input of its own, next to whatever else it projects. */
   private readonly _hasOwnTextInput = signal(false);
   /**
    * The control that renders {@link clearButton} in place of the field. A text
    * input next to it keeps the button with the field, which then clears the input.
    */
-  public readonly clearButtonHost = computed(() => {
-    const control = this.control();
-    return control?.hostsClearButton && !this._hasOwnTextInput() ? control : undefined;
-  });
+  public readonly clearButtonHost = computed(() =>
+    this._hasOwnTextInput() ? undefined : this._hostingControl()
+  );
 
   private readonly _clearButton = viewChild<TemplateRef<unknown>>('clearButtonTemplate');
   /** The clear button, if the field offers one. */
@@ -235,7 +240,7 @@ export class JigInputField extends JigBase<'inputField'> {
     // the DOM fallback below only works for plain text inputs.
     const control = this.control();
     // Next to a text input, a control that would host the button leaves clearing to the input.
-    const yieldsToInput = control?.hostsClearButton && !this.clearButtonHost();
+    const yieldsToInput = !!this._hostingControl() && !this.clearButtonHost();
     if (!yieldsToInput && control?.clearValue()) {
       return;
     }
