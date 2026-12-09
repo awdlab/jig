@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterRenderEffect,
   booleanAttribute,
@@ -6,9 +7,12 @@ import {
   contentChildren,
   inject,
   input,
+  signal,
+  type TemplateRef,
+  viewChild,
 } from '@angular/core';
 import { JIG_CONFIG } from '@awdlab/jig/api/ng';
-import { JigBase, JIG_CONTROL, provideSelf, JigPt } from '@awdlab/jig/base';
+import { JigBase, JIG_CONTROL, provideSelf, JigPt, ValueControlBase } from '@awdlab/jig/base';
 import { JigButton } from '@awdlab/jig/button';
 import { JigFor } from '@awdlab/jig/directives';
 import { I18n } from '@awdlab/jig/i18n';
@@ -22,7 +26,7 @@ import type { CustomKind, IconType } from '@awdlab/jig-custom-types';
  * @category control
  */
 @Component({
-  imports: [JigPt, JigIcon, JigButton, JigFor],
+  imports: [NgTemplateOutlet, JigPt, JigIcon, JigButton, JigFor],
   selector: 'jig-input-field',
   templateUrl: './input-field.html',
   host: {
@@ -129,6 +133,28 @@ export class JigInputField extends JigBase<'inputField'> {
     () => this.invalid() || !!this.control()?.invalidState()
   );
 
+  /** The primary control, if it would render the clear button itself. */
+  private readonly _hostingControl = computed(() => {
+    const control = this.control();
+    return control instanceof ValueControlBase && control.hostsClearButton ? control : undefined;
+  });
+
+  /** Whether the field holds a text input of its own, next to whatever else it projects. */
+  private readonly _hasOwnTextInput = signal(false);
+  /**
+   * The control that renders {@link clearButton} in place of the field. A text
+   * input next to it keeps the button with the field, which then clears the input.
+   */
+  public readonly clearButtonHost = computed(() =>
+    this._hasOwnTextInput() ? undefined : this._hostingControl()
+  );
+
+  private readonly _clearButton = viewChild<TemplateRef<unknown>>('clearButtonTemplate');
+  /** The clear button, if the field offers one. */
+  public readonly clearButton = computed(() =>
+    this.showClearButton() && !this.readonly() ? this._clearButton() : undefined
+  );
+
   /** Whether the label renders its required marker. */
   protected readonly requiredMarker = computed(
     () =>
@@ -155,6 +181,12 @@ export class JigInputField extends JigBase<'inputField'> {
   constructor() {
     super();
     this.initializeAutoThemeClasses('label-kind', this.labelKind);
+    afterRenderEffect(() => {
+      this.control();
+      this._hasOwnTextInput.set(
+        !!this.element.nativeElement.querySelector(':scope > div > :is(input, textarea)')
+      );
+    });
     afterRenderEffect(onCleanup => {
       const labelledBy = this.labelledBy();
       const labelTarget = this.labelTarget();
@@ -206,7 +238,10 @@ export class JigInputField extends JigBase<'inputField'> {
     event.stopPropagation();
     // Controls that manage their own value (e.g. mask-input) clear via the hook;
     // the DOM fallback below only works for plain text inputs.
-    if (this.control()?.clearValue()) {
+    const control = this.control();
+    // Next to a text input, a control that would host the button leaves clearing to the input.
+    const yieldsToInput = !!this._hostingControl() && !this.clearButtonHost();
+    if (!yieldsToInput && control?.clearValue()) {
       return;
     }
     const inputElement = this.element.nativeElement.querySelector('input, textarea');

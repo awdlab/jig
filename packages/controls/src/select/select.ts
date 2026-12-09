@@ -61,6 +61,8 @@ export class JigSelect<
   Multiple extends boolean = false,
 > extends SelectTemplates<V, Editable, Multiple> {
   public override readonly isFieldControl = true;
+  public override readonly hostsClearButton = true;
+  private readonly _inputField = inject(JigInputField, { optional: true });
   protected readonly theme = this.injectThemeTemplate(selectControlTemplate, 'root');
   protected readonly i18n = inject(I18n).translations;
   private readonly _dropdown =
@@ -170,6 +172,13 @@ export class JigSelect<
   public readonly placeholder = input<string>();
 
   protected readonly maybeCallback = maybeCallback;
+
+  /** The surrounding field's clear button, while there is a value this select can clear. */
+  protected readonly clearButton = computed(() => {
+    const field = this._inputField;
+    if (this.empty() || this.disabled() || this.readonly() || field?.disabled()) return undefined;
+    return field?.clearButtonHost() === this ? field.clearButton() : undefined;
+  });
 
   /**
    * Whether the control holds no value. Drives the empty status class and lets a
@@ -301,6 +310,10 @@ export class JigSelect<
   }
 
   protected onKeyDown(event: KeyboardEvent) {
+    // A button inside the trigger, such as the field's clear button, keeps its own keys.
+    if (event.target instanceof Element && event.target.closest('button')) {
+      return;
+    }
     if (this._dropdown().open()) {
       this._dropdown().onKeyDown(event);
     }
@@ -404,8 +417,22 @@ export class JigSelect<
     this._dropdown().hide();
   }
 
-  protected onEditableChange(value: string | null) {
+  /** Empties the selection (invoked by a surrounding field's clear button). */
+  public override clearValue(): boolean {
+    if (this.disabled() || this.readonly()) {
+      return true;
+    }
+    this.value.set((this.multiple() ? [] : null) as ValueType<V, Editable, Multiple> | null);
     if (this.editable()) {
+      this.filterText.set(null);
+    }
+    this._field().nativeElement.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
+    return true;
+  }
+
+  protected onEditableChange(value: string | null) {
+    // A projected input also reports the text synced into it, which is no user input.
+    if (this.editable() && (value ?? '') !== (this.value() ?? '')) {
       this.value.set(maybeCallback(value) as ValueType<V, Editable, Multiple>);
       this._userChangedEditableInput = true;
       if (this.editableAutoFilter()) {

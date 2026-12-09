@@ -16,20 +16,24 @@
   [attr.tabindex]="tabindex()"
 >
   <ng-content select="input, textarea" />
-  @if (showClearButton() && !readonly()) {
-    <button
-      tabindex="-1"
-      [ptInt]="this"
-      [ptClass]="'clear-button'"
-      jigButton
-      type="button"
-      [kind]="'icon'"
-      jigButtonInline
-      (click)="clearButtonClicked($event)"
-      [attr.aria-label]="i18n['inputField_clearInput']()"
-    >
-      <jig-icon defaultIcon="input-clear" [icon]="iconClearButton()" />
-    </button>
+  @if (!clearButtonHost()) {
+    <ng-container [ngTemplateOutlet]="clearButton() ?? null" />
   }
   <ng-content />
 </div>
+
+<ng-template #clearButtonTemplate>
+  <button
+    tabindex="-1"
+    [ptInt]="this"
+    [ptClass]="'clear-button'"
+    jigButton
+    type="button"
+    [kind]="'icon'"
+    jigButtonInline
+    (click)="clearButtonClicked($event)"
+    [attr.aria-label]="i18n['inputField_clearInput']()"
+  >
+    <jig-icon defaultIcon="input-clear" [icon]="iconClearButton()" />
+  </button>
+</ng-template>

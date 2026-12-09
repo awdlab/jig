@@ -249,3 +249,208 @@ test('the field label follows an id set on the projected input', async ({ page }
   await expect(field.children.input.locator).toHaveAttribute('id', 'nick');
   await expect(field.label).toHaveAttribute('for', 'nick');
 });
+
+for (const { name, attributes, value, cleared } of [
+  { name: 'select', attributes: '', value: 'a', cleared: null },
+  { name: 'multiple select', attributes: '[multiple]="true"', value: ['a'], cleared: [] },
+  { name: 'editable select', attributes: '[editable]="true"', value: 'Lead', cleared: null },
+]) {
+  test(`clear button empties a projected ${name}`, async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `
+          <jig-input-field style="width: 240px" [label]="'Stage'" [showClearButton]="true">
+            <jig-select ${attributes} [options]="[{ value: 'a', label: 'Lead' }]"
+              [value]="inputs().value" (valueChange)="output('value', $event)" />
+          </jig-input-field>`,
+        imports: ['inputField', 'select'],
+      },
+      { inputs: { value } }
+    );
+
+    await inputField(page, page.locator('jig-input-field').first()).clear();
+
+    await expect.poll(() => handle.getOutputLog()).toEqual({ value: [cleared] });
+  });
+}
+
+for (const state of ['readonly', 'disabled']) {
+  test(`a ${state} select offers no clear button`, async ({ page }) => {
+    await loadComponent(page, {
+      template: `
+        <jig-input-field style="width: 240px" [showClearButton]="true">
+          <jig-select [${state}]="true" [options]="[{ value: 'a', label: 'Lead' }]" [value]="'a'" />
+        </jig-input-field>`,
+      imports: ['inputField', 'select'],
+    });
+
+    await expect(page.getByRole('combobox')).toHaveText('Lead');
+    await expect(inputField(page, page.locator('jig-input-field').first()).clearButton).toHaveCount(
+      0
+    );
+  });
+}
+
+for (const { name, attributes, value } of [
+  { name: 'select', attributes: '', value: 'a' },
+  { name: 'filtered select', attributes: '[filter]="true"', value: 'a' },
+  { name: 'multiple select', attributes: '[multiple]="true"', value: ['a'] },
+  { name: 'editable select', attributes: '[editable]="true"', value: 'Lead' },
+]) {
+  test(`the clear button of a ${name} exists only while it has a value`, async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `
+          <jig-input-field style="width: 240px" [showClearButton]="true">
+            <jig-select ${attributes} [options]="[{ value: 'a', label: 'Lead' }]" [value]="inputs().value" />
+          </jig-input-field>`,
+        imports: ['inputField', 'select'],
+      },
+      { inputs: { value: null } }
+    );
+    const field = inputField(page, page.locator('jig-input-field').first());
+
+    await expect(page.getByRole('combobox')).toBeVisible();
+    await expect(field.clearButton).toHaveCount(0);
+
+    await handle.setInputs({ value });
+    await expect(field.clearButton).toBeVisible();
+
+    await field.clear();
+    await expect(field.clearButton).toHaveCount(0);
+  });
+
+  test(`the clear button of a ${name} sits right before the chevron`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `
+        <jig-input-field style="width: 240px" [showClearButton]="true">
+          <span>@</span>
+          <jig-select ${attributes} [options]="[{ value: 'a', label: 'Lead' }]" [value]="inputs().value" />
+          <span id="suffix">kg</span>
+        </jig-input-field>`,
+        imports: ['inputField', 'select'],
+      },
+      { inputs: { value } }
+    );
+    const field = inputField(page, page.locator('jig-input-field').first());
+    const chevron = page.locator('jig-select jig-icon').last();
+
+    const button = (await field.clearButton.boundingBox())!;
+    const icon = (await chevron.boundingBox())!;
+    const suffix = (await page.locator('#suffix').boundingBox())!;
+    const control = (await page.getByRole('combobox').boundingBox())!;
+    expect(button.x).toBeGreaterThanOrEqual(control.x + control.width - 1);
+    expect(button.x + button.width).toBeLessThanOrEqual(icon.x + 1);
+    expect(icon.x - (button.x + button.width)).toBeLessThan(16);
+    expect(icon.x + icon.width).toBeLessThanOrEqual(suffix.x + 1);
+  });
+}
+
+test('clear button stays visible next to the empty filter of its select', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-input-field style="width: 240px" [showClearButton]="true">
+      <jig-select [filter]="true" [options]="[{ value: 'a', label: 'Lead' }]" [value]="'a'" />
+    </jig-input-field>`,
+    imports: ['inputField', 'select'],
+  });
+
+  const field = inputField(page, page.locator('jig-input-field').first());
+  await expect(field.clearButton).toBeVisible();
+
+  await page.getByRole('combobox').click();
+  await expect(page.getByRole('option')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('option')).toBeHidden();
+
+  await expect(field.clearButton).toBeVisible();
+});
+
+test('a disabled field offers no clear button for its select', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <jig-input-field style="width: 240px" [showClearButton]="true" [disabled]="true">
+        <jig-select [options]="[{ value: 'a', label: 'Lead' }]" [value]="'a'" />
+      </jig-input-field>`,
+    imports: ['inputField', 'select'],
+  });
+
+  await expect(page.getByRole('combobox')).toHaveText('Lead');
+  await expect(inputField(page, page.locator('jig-input-field').first()).clearButton).toHaveCount(
+    0
+  );
+});
+
+for (const order of ['select first', 'input first']) {
+  test(`in a field with a select and a text input (${order}) the button clears the text`, async ({
+    page,
+  }) => {
+    const select = `<jig-select style="width: 80px" [options]="[{ value: 'a', label: 'Lead' }]"
+      [value]="'a'" (valueChange)="output('value', $event)" />`;
+    const input = `<input jigInput aria-label="Text" />`;
+    const handle = await loadComponent(page, {
+      template: `<jig-input-field style="width: 300px" [showClearButton]="true">
+        ${order === 'select first' ? select + input : input + select}
+      </jig-input-field>`,
+      imports: ['inputField', 'select', 'input'],
+    });
+    const field = inputField(page, page.locator('jig-input-field').first());
+    const text = page.getByRole('textbox', { name: 'Text' });
+
+    await text.fill('12345');
+    await field.clear();
+
+    await expect(text).toHaveValue('');
+    expect(await handle.getOutputLog()).toEqual({});
+  });
+}
+
+test('clearing a select with a projected input ends on null and keeps the list closed', async ({
+  page,
+}) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-input-field style="width: 240px" [showClearButton]="true">
+          <jig-select [editable]="true" [options]="[{ value: 'a', label: 'Lead' }]"
+            [value]="inputs().value" (valueChange)="output('value', $event)">
+            <input jigInput />
+          </jig-select>
+        </jig-input-field>`,
+      imports: ['inputField', 'select', 'input'],
+    },
+    { inputs: { value: 'Lead' } }
+  );
+  const field = inputField(page, page.locator('jig-input-field').first());
+
+  await field.clear();
+
+  await expect.poll(() => handle.getOutputLog()).toEqual({ value: [null] });
+  await expect(page.getByRole('combobox')).toHaveValue('');
+  await expect(page.getByRole('combobox')).toBeFocused();
+  await expect(page.getByRole('option')).toBeHidden();
+});
+
+test('Enter on the clear button of a select clears instead of opening the list', async ({
+  page,
+}) => {
+  const handle = await loadComponent(page, {
+    template: `
+      <jig-input-field style="width: 240px" [showClearButton]="true">
+        <jig-select [options]="[{ value: 'a', label: 'Lead' }]" [value]="'a'"
+          (valueChange)="output('value', $event)" />
+      </jig-input-field>`,
+    imports: ['inputField', 'select'],
+  });
+  const field = inputField(page, page.locator('jig-input-field').first());
+
+  await field.clearButton.focus();
+  await page.keyboard.press('Enter');
+
+  await expect.poll(() => handle.getOutputLog()).toEqual({ value: [null] });
+  await expect(page.getByRole('option')).toBeHidden();
+});
