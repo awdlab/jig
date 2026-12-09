@@ -180,3 +180,15 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('the drawer draws no popover frame of its own', async ({ page }) => {
+  await loadComponent(
+    page,
+    { template: MODEL_TEMPLATE, imports: ['drawer'] },
+    { inputs: { open: true, modal: true, header: 'Filters', position: 'start' } }
+  );
+
+  const drawer = page.locator('jig-drawer');
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toHaveCSS('border-top-width', '0px');
+});

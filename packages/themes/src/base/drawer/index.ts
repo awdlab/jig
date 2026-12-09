@@ -11,6 +11,8 @@ export const drawerStyles = createThemePart({
         flex-direction: column;
         position: fixed;
         display: none;
+        /* The user agent frames popovers. */
+        border: none;
         &:popover-open {
           display: flex;
         }

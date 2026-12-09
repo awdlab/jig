@@ -10,6 +10,9 @@ export const toastStyles = createThemePart({
         display: none;
         flex-direction: column;
         margin: unset;
+        /* The user agent frames popovers. */
+        border: none;
+        padding: 0;
         inset: unset;
         position: fixed;
         &:popover-open {

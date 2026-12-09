@@ -205,3 +205,15 @@ test('rtl', async ({ page }, testInfo) => {
   await show.click();
   await expectScreenshot(page, testInfo);
 });
+
+test('the region draws no popover frame of its own', async ({ page }) => {
+  const { show, host } = await loadToastTrigger(page, { header: 'Plain', autoHide: false });
+
+  await show.click();
+  await host.expectToastCount(1);
+  // Only an open popover gets the user agent's frame.
+  await expect(host.locator).toBeVisible();
+
+  await expect(host.locator).toHaveCSS('border-top-width', '0px');
+  await expect(host.locator).toHaveCSS('padding-top', '0px');
+});

@@ -14,6 +14,8 @@ export const dialogStyles = createThemePart({
         margin: auto;
         flex-direction: column;
         position: fixed;
+        /* The user agent frames dialogs and popovers. */
+        border: none;
         &[open],
         &:popover-open {
           display: flex;
