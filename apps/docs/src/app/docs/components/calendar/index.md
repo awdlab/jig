@@ -2,7 +2,8 @@ The Calendar is a single-date picker with an optional time input. Its value is a
 `Date | null` two-way `[(value)]` model — it selects one date (plus time when
 enabled), not a range. Wrap `jig-calendar` in a `jig-input-field` for popup
 usage, where the field shows a masked text input and the calendar opens on
-focus/click, or set `inline` to render it unwrapped as an always-visible static
+click (on touch devices: on a tap on the calendar icon, so that tapping the input
+only types), or set `inline` to render it unwrapped as an always-visible static
 calendar.
 
 ### Basic Usage
@@ -20,8 +21,11 @@ type a date directly: the value is committed only once the mask is complete and
 parses to a real date, so half-typed entries never move the calendar. Parsing is
 month-length aware — an out-of-range day is clamped to the month rather than
 rolling into the next one (e.g. Feb 31 becomes Feb 28/29), and the field is
-rewritten to the canonical form. Month names shown in the header dropdown come
-from the active `I18n` translations, so the calendar localises with the rest of
+rewritten to the canonical form. Leaving the field half-filled brings back the
+text of the value that is still set. A day picked while the calendar is empty is
+at midnight unless `showTime` is set, so date-only bounds should be start-of-day
+dates when a form validates them to the instant. Month names shown in the header
+dropdown come from the active `I18n` translations, so the calendar localises with the rest of
 the app.
 
 ### Validation

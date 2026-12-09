@@ -4,6 +4,7 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   linkedSignal,
@@ -115,6 +116,7 @@ export class JigCalendar extends CalendarTemplates {
 
   private readonly _popover = viewChild<JigPopover>(JigPopover);
   private readonly _mask = viewChild(JigMaskInput);
+  private readonly _trigger = viewChild('trigger', { read: ElementRef<HTMLElement> });
   private readonly _platform = inject(Platform);
   protected readonly i18n = inject(I18n).translations;
   public override readonly isFieldControl = true;
@@ -226,13 +228,25 @@ export class JigCalendar extends CalendarTemplates {
   }
 
   protected selectDay(day: DayModel) {
-    const newValue = new Date(this.value() || new Date());
-    newValue.setFullYear(this.year());
-    newValue.setMonth(this.month() + day.monthOffset);
-    newValue.setDate(day.date);
+    const newValue = new Date(this.value() ?? this.defaultTime());
+    // All at once: month by month, a 31st would overflow into the next one.
+    newValue.setFullYear(this.year(), this.month() + day.monthOffset, day.date);
     if (isWithinBounds(newValue, this.min(), this.max())) {
       this.value.set(newValue);
     }
+  }
+
+  /** Now, cut down to the time parts the calendar shows. */
+  private defaultTime(): Date {
+    const now = new Date();
+    if (!this.showTime()) {
+      now.setHours(0, 0, 0, 0);
+    } else if (!this.showSeconds()) {
+      now.setSeconds(0, 0);
+    } else {
+      now.setMilliseconds(0);
+    }
+    return now;
   }
 
   protected changeTime(newTime: Date | null) {
@@ -253,14 +267,20 @@ export class JigCalendar extends CalendarTemplates {
   /**
    * Places focus from a pointer event: forwards the location to the embedded
    * mask so the section nearest the cursor is selected, then opens the popup.
+   * On touch devices only the trigger icon opens it.
    * Implemented as the `JigBase.focusFromPointer` hook so it also works when the
    * calendar is wrapped in a `jig-input-field` — the outer field delegates the
    * click here (with the real coordinates) instead of synthesising a
    * coordinate-less click. Invoked by the calendar's own field click too.
    */
   public override focusFromPointer(event: MouseEvent): boolean {
+    const isTouch = this._platform.isTouchDevice();
+    if (isTouch && this._trigger()?.nativeElement.contains(event.target as Node)) {
+      this.show();
+      return true;
+    }
     const handled = this._mask()?.focusFromPointer(event) ?? false;
-    if (!this.inline()) {
+    if (!this.inline() && !isTouch) {
       this.show();
     }
     return handled;
@@ -273,7 +293,7 @@ export class JigCalendar extends CalendarTemplates {
     if (this.inline()) {
       throw new JigError('calendar', 'cannot open inline calendar');
     }
-    if (this._platform.isTouchDevice() || this.disabled() || this.readonly()) {
+    if (this.disabled() || this.readonly()) {
       return;
     }
     const popover = this._popover();
@@ -339,6 +359,10 @@ export class JigCalendar extends CalendarTemplates {
       return;
     }
     this._clearingMaskInput.set(false);
+    // The text of the current value says nothing new, and parsing it would drop what the format omits.
+    if (newValue === this.valueStr()) {
+      return;
+    }
     // Typed text only updates the value once the mask is complete, so half-typed input never moves the calendar.
     if (this._mask()?.complete()) {
       this.parseInputString();
@@ -381,6 +405,15 @@ export class JigCalendar extends CalendarTemplates {
     this.value.set(date);
   }
 
+  /** Replaces half-typed text with the value that is still set, so the input never shows another one. */
+  private restoreIncompleteInput() {
+    const mask = this._mask();
+    const value = this.valueStr();
+    if (value && mask && !mask.complete()) {
+      mask.value.set(value);
+    }
+  }
+
   // Popover panel focus lives outside the host, so a plain focusout can't tell a
   // real blur from opening the calendar — mark touched from this popover-aware
   // check instead.
@@ -389,6 +422,7 @@ export class JigCalendar extends CalendarTemplates {
       if (this.element.nativeElement.contains(document.activeElement) || this._popover()?.open()) {
         return;
       }
+      this.restoreIncompleteInput();
       this.markTouched();
     });
   }
