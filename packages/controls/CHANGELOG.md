@@ -1,5 +1,20 @@
 # Changelog
 
+## @awdlab/jig 0.0.15 (2026-12-12)
+
+- **The `jig-input-field` clear button works with `jig-select`.**
+
+- It empties the selection (`null`, or `[]` with `multiple`) and focuses the select; before, clicking it did nothing.
+- It sits right before the select's chevron instead of at the start of the field.
+- It only exists while the select has a value and is neither disabled nor readonly.
+- It no longer disappears because the select's filter input is empty.
+- **Fixes to `jig-calendar` values and its popup on touch devices.**
+
+- A first picked day no longer carries time parts the calendar does not show: without `showTime` the value is at midnight, as for a typed date, and without `showSeconds` seconds and milliseconds are zero.
+- Leaving a half-filled input brings back the text of the value that is still set. Before, the input kept showing the half-typed date while the value stayed unchanged.
+- A day picked while a 29th to 31st is the base date no longer lands in the following month.
+- On touch devices the calendar icon now opens the popup; before, only a keyboard could open it there. Tapping the input still only types, and `show()` now works on touch devices too.
+
 ## @awdlab/jig 0.0.14 (2026-11-08)
 
 - **Package manifests are aligned and every package ships its LICENSE.** `@awdlab/jig-themes`, `@awdlab/jig-custom-types`, `@awdlab/jig-mcp` and `@awdlab/jig-playwright` now include the MIT `LICENSE` file. `@awdlab/jig-custom-types` and `@awdlab/jig-playwright` are marked `sideEffects: false`. `@awdlab/jig` peers on `@floating-ui/dom@^1.8.0`.

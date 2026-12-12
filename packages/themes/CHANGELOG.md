@@ -1,5 +1,15 @@
 # Changelog
 
+## @awdlab/jig-themes 0.0.12 (2026-12-12)
+
+- **Toast and snackbar regions, the drawer and the material dialog no longer draw the browser's frame.** Their base themes left the user agent's popover or dialog border (for the regions also the padding) in place, which showed on pages without a CSS reset.
+- **The `jig-input-field` clear button works with `jig-select`.**
+
+- It empties the selection (`null`, or `[]` with `multiple`) and focuses the select; before, clicking it did nothing.
+- It sits right before the select's chevron instead of at the start of the field.
+- It only exists while the select has a value and is neither disabled nor readonly.
+- It no longer disappears because the select's filter input is empty.
+
 ## @awdlab/jig-themes 0.0.11 (2026-11-08)
 
 - **Package manifests are aligned and every package ships its LICENSE.** `@awdlab/jig-themes`, `@awdlab/jig-custom-types`, `@awdlab/jig-mcp` and `@awdlab/jig-playwright` now include the MIT `LICENSE` file. `@awdlab/jig-custom-types` and `@awdlab/jig-playwright` are marked `sideEffects: false`. `@awdlab/jig` peers on `@floating-ui/dom@^1.8.0`.
