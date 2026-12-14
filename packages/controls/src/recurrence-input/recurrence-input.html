@@ -34,46 +34,41 @@
       </div>
     }
 
-    @if (showFrequencyPicker() || r?.freq) {
-      <div [ptInt]="this" [ptClass]="'row'">
-        <span [ptInt]="this" [ptClass]="'row-label'" [id]="inputId() + '_repeat'">
-          {{ i18n.recurrenceInput_repeatEvery() }}
-        </span>
-        <div>
-          @if (r?.freq) {
-            <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
-              <input
-                jigNumberInput
-                [ptInt]="this"
-                [ptDep]="'interval'"
-                [min]="1"
-                [labelledBy]="inputId() + '_repeat'"
-                [value]="r?.interval ?? 1"
-                [disabled]="disabled()"
-                [readonly]="readonly()"
-                (valueChange)="setInterval($event)"
-              />
-            </jig-input-field>
-          }
-          @if (showFrequencyPicker()) {
-            <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
-              <jig-select
-                [ptInt]="this"
-                [ptDep]="'frequency'"
-                [labelledBy]="inputId() + '_repeat'"
-                [options]="frequencyOptions()"
-                [value]="r?.freq ?? 'none'"
-                [disabled]="disabled()"
-                [readonly]="readonly()"
-                (valueChange)="setFrequency($event)"
-              />
-            </jig-input-field>
-          } @else {
-            <span>{{ unitLabel() }}</span>
-          }
-        </div>
+    <div [ptInt]="this" [ptClass]="'row'">
+      <span [ptInt]="this" [ptClass]="'row-label'" [id]="inputId() + '_repeat'">
+        {{ i18n.recurrenceInput_repeatEvery() }}
+      </span>
+      <div>
+        @if (r?.freq) {
+          <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
+            <input
+              jigNumberInput
+              #intervalInput="jigNumberInput"
+              [ptInt]="this"
+              [ptDep]="'interval'"
+              [min]="1"
+              [labelledBy]="inputId() + '_repeat'"
+              [value]="r?.interval ?? 1"
+              [disabled]="disabled()"
+              [readonly]="readonly()"
+              (valueChange)="setInterval($event, intervalInput)"
+            />
+          </jig-input-field>
+        }
+        <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
+          <jig-select
+            [ptInt]="this"
+            [ptDep]="'frequency'"
+            [labelledBy]="inputId() + '_repeat'"
+            [options]="frequencyOptions()"
+            [value]="r?.freq ?? 'none'"
+            [disabled]="disabled()"
+            [readonly]="readonly()"
+            (valueChange)="setFrequency($event)"
+          />
+        </jig-input-field>
       </div>
-    }
+    </div>
 
     @if (r?.freq === 'weekly') {
       <div [ptInt]="this" [ptClass]="'row'">
@@ -188,6 +183,7 @@
             <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
               <input
                 jigNumberInput
+                #countInput="jigNumberInput"
                 [ptInt]="this"
                 [ptDep]="'count'"
                 [min]="1"
@@ -195,7 +191,7 @@
                 [value]="count()"
                 [disabled]="disabled()"
                 [readonly]="readonly()"
-                (valueChange)="setCount($event)"
+                (valueChange)="setCount($event, countInput)"
               />
             </jig-input-field>
             <span>{{ i18n.recurrenceInput_times() }}</span>

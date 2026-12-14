@@ -34,6 +34,12 @@ type FrequencyOption = RecurrenceFrequency | 'none';
 
 const toRecurrenceWeekday = (day: WeekDay) => day.slice(0, 2) as RecurrenceWeekday;
 const sameDate = (a: RecurrenceDate, b: RecurrenceDate) => String(a) === String(b);
+const defaultEnd = (mode: EndMode, start: RecurrenceDate): RecurrenceRule['end'] =>
+  mode === 'count'
+    ? { count: 10 }
+    : mode === 'until'
+      ? { until: start.add({ months: 1 }) }
+      : undefined;
 
 /** Drops undefined fields and the defaults `interval: 1` / `weekStart: 'mo'`. */
 function canonical(rule: RecurrenceRule): RecurrenceRule {
@@ -78,8 +84,8 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
    */
   public readonly inline = input(false, { transform: booleanAttribute });
   /**
-   * The units offered in the unit select; a single entry hides the select. A stored `freq` outside the
-   * list is still shown.
+   * The units offered in the unit select, after "Does not repeat". A stored `freq` outside the list is
+   * still shown.
    * @default ['daily', 'weekly', 'monthly', 'yearly']
    */
   public readonly frequencies = input<readonly RecurrenceFrequency[]>([
@@ -90,12 +96,12 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   ]);
   /**
    * The monthly variants offered: on a day of the month, or on the nth weekday. A single entry hides the
-   * picker.
+   * picker and is used for every new monthly rule.
    * @default ['day', 'weekday']
    */
   public readonly monthlyModes = input<readonly MonthlyMode[]>(['day', 'weekday']);
   /**
-   * The series ends offered; a single entry hides the picker.
+   * The series ends offered; a single entry hides the picker and is seeded into every new rule.
    * @default ['never', 'until', 'count']
    */
   public readonly endModes = input<readonly EndMode[]>(['never', 'until', 'count']);
@@ -169,15 +175,6 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
       })),
     ];
   });
-  protected readonly unitLabel = computed(() => {
-    const freq = this.rule()?.freq;
-    return freq ? this.i18n[`recurrenceInput_unit_${freq}`]() : '';
-  });
-  protected readonly showFrequencyPicker = computed(() => {
-    const freq = this.rule()?.freq;
-    return this.frequencies().length > 1 || (!!freq && !this.frequencies().includes(freq));
-  });
-
   protected readonly weekdays = computed(() => {
     const first = WEEK_DAYS.indexOf(this.firstDayOfWeek());
     const rule = this.rule();
@@ -278,13 +275,22 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
       base.freq === freq
         ? { byDay, monthly }
         : seedPattern(freq, start, this.monthlyModes()[0] ?? 'day');
-    this.emit({ ...rest, ...pattern, start, freq });
+    const [onlyEnd] = this.endModes().length === 1 ? this.endModes() : [];
+    const end = rest.end ?? (onlyEnd && defaultEnd(onlyEnd, start));
+    this.emit({ ...rest, ...pattern, start, freq, end });
   }
 
-  protected setInterval(interval: number | null) {
+  /** Rounds to an integer >= 1; an empty input keeps `previous`. */
+  private wholeNumber(n: number | null, previous: number): number {
+    return n == null ? previous : Math.max(1, Math.round(n));
+  }
+
+  protected setInterval(n: number | null, input: JigNumberInput) {
     const rule = this.rule();
-    if (!rule?.freq || (interval ?? 1) === (rule.interval ?? 1)) return;
-    this.emit({ ...rule, interval: interval ?? 1 });
+    if (!rule?.freq) return;
+    const interval = this.wholeNumber(n, rule.interval ?? 1);
+    if (interval !== (rule.interval ?? 1)) this.emit({ ...rule, interval });
+    if (interval !== n) input.value.set(interval);
   }
 
   protected toggleWeekday(day: RecurrenceWeekday, on: boolean) {
@@ -304,19 +310,16 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   protected setEndMode(mode: EndMode) {
     const rule = this.rule();
     if (!rule || mode === this.endMode()) return;
-    const end =
-      mode === 'count'
-        ? { count: 10 }
-        : mode === 'until'
-          ? { until: rule.start.add({ months: 1 }) }
-          : undefined;
-    this.emit({ ...rule, end });
+    this.emit({ ...rule, end: defaultEnd(mode, rule.start) });
   }
 
-  protected setCount(count: number | null) {
+  protected setCount(n: number | null, input: JigNumberInput) {
     const rule = this.rule();
-    if (!rule || !count || (rule.end && 'count' in rule.end && rule.end.count === count)) return;
-    this.emit({ ...rule, end: { count } });
+    const previous = this.count();
+    if (!rule || previous == null) return;
+    const count = this.wholeNumber(n, previous);
+    if (count !== previous) this.emit({ ...rule, end: { count } });
+    if (count !== n) input.value.set(count);
   }
 
   protected setUntil(date: Date | null) {

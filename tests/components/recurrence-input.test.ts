@@ -17,7 +17,8 @@ async function load(page: Page, inputs: Record<string, unknown>) {
   const handle = await loadComponent(
     page,
     {
-      template: `<jig-recurrence-input [inline]="true" ${bindings} (valueChange)="output('value', inputs().json($event))" />`,
+      // Rendered only once the inputs have landed, so no binding ever reads a missing input.
+      template: `@if (inputs().json) { <jig-recurrence-input [inline]="true" ${bindings} (valueChange)="output('value', inputs().json($event))" /> }`,
       imports: ['recurrenceInput'],
     },
     { inputs: { ...inputs, json: evalValue('v => JSON.parse(JSON.stringify(v))') } }
@@ -118,22 +119,57 @@ test('feature restrictions', async ({ page }) => {
     value: evalValue(`({ start: ${START}, freq: 'weekly', byDay: ['we'] })`),
     frequencies: ['weekly'],
     endModes: ['never'],
-    monthlyModes: ['day'],
+    monthlyModes: ['weekday'],
     previewCount: 3,
   });
 
-  await expect(recurrence.frequency.locator).toHaveCount(0);
+  await recurrence.frequency.open();
+  await recurrence.frequency.listBox.scroller.expectItemsTexts(['Does not repeat', 'weeks']);
+  await recurrence.frequency.close();
   await expect(recurrence.endGroup).toHaveCount(0);
   await expect(recurrence.previewItems).toHaveCount(3);
 
-  await handle.setInputs({
-    value: evalValue(`({ start: ${START}, freq: 'monthly' })`),
-    frequencies: ['weekly', 'monthly'],
-    previewCount: 0,
-  });
-  await expect(recurrence.frequency.locator).toHaveCount(1);
+  await handle.setInputs({ frequencies: ['weekly', 'monthly'], previewCount: 0 });
+  await recurrence.setFrequency('months');
+  await expectOutput(handle, 'value', [
+    { start: '2026-12-16', freq: 'monthly', monthly: { weekday: 'we', nth: 3 } },
+  ]);
   await expect(recurrence.monthlyGroup).toHaveCount(0);
   await expect(recurrence.preview).toHaveCount(0);
+});
+
+test('single end mode is seeded', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: null, endModes: ['count'] });
+
+  await recurrence.setFrequency('weeks');
+  await expectOutput(handle, 'value', [
+    { start: '2026-12-16', freq: 'weekly', byDay: ['we'], end: { count: 10 } },
+  ]);
+  await expect(recurrence.endGroup).toHaveCount(0);
+  await recurrence.count.expectValue('10');
+});
+
+test('interval and count are whole numbers', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(`({ start: ${START}, freq: 'daily', end: { count: 5 } })`),
+  });
+  const start = '2026-12-16';
+
+  await recurrence.setInterval(2.5);
+  await expectOutput(handle, 'value', [{ start, freq: 'daily', interval: 3, end: { count: 5 } }]);
+  await recurrence.interval.expectValue('3');
+
+  await recurrence.interval.clear();
+  await recurrence.interval.press('Enter');
+  await recurrence.interval.expectValue('3');
+
+  await recurrence.count.fill('0.4');
+  await recurrence.count.press('Enter');
+  await expectOutput(handle, 'value', [
+    { start, freq: 'daily', interval: 3, end: { count: 5 } },
+    { start, freq: 'daily', interval: 3, end: { count: 1 } },
+  ]);
+  await recurrence.count.expectValue('1');
 });
 
 test('hideStart', async ({ page }) => {
