@@ -74,9 +74,14 @@ export function expandRecurrence(
     return [period.with({ day })];
   };
 
-  // ponytail: fixed period cap, derive from range if huge ranges matter
-  for (let i = 0; i < MAX_PERIODS; i++) {
-    const period = first.add({ [UNITS[freq]]: i * interval });
+  const unit = UNITS[freq];
+  const toFrom = isDate(first)
+    ? first.until(range.from as Temporal.PlainDate, { largestUnit: unit as 'days' })
+    : first.until(range.from as Temporal.ZonedDateTime, { largestUnit: unit });
+  const skip = end && 'count' in end ? 0 : Math.max(0, Math.floor(toFrom[unit] / interval) - 1);
+  // ponytail: fixed period cap; rules with count walk from start, so a range far past start comes back short
+  for (let i = skip; i < skip + MAX_PERIODS; i++) {
+    const period = first.add({ [unit]: i * interval });
     if (compare(period, range.to) >= 0) break;
     for (const date of candidates(period)) {
       if (compare(date, start) > 0 && !emit(date)) return result;

@@ -120,17 +120,41 @@ describe('expandRecurrence', () => {
     expect(result[1]).toBe(z('2027-03-31T10:00[Europe/Berlin]').toString());
   });
 
-  it('hourly exact', () => {
-    const [first, second] = expandRecurrence(
-      {
-        start: z('2027-03-28T01:00[Europe/Berlin]'),
-        freq: 'hourly',
-        interval: 1,
-        end: { count: 2 },
-      },
+  it('hourly exact across fall-back', () => {
+    const [a, b, c] = expandRecurrence(
+      { start: z('2027-10-31T01:00[Europe/Berlin]'), freq: 'hourly', end: { count: 3 } },
       zoned
     ) as Temporal.ZonedDateTime[];
-    expect(second!.epochMilliseconds - first!.epochMilliseconds).toBe(3_600_000);
+    expect(b!.epochMilliseconds - a!.epochMilliseconds).toBe(3_600_000);
+    expect(c!.epochMilliseconds - b!.epochMilliseconds).toBe(3_600_000);
+    expect(b!.offset).not.toBe(c!.offset);
+  });
+
+  it('hourly started 2 years before a one-day range', () => {
+    const result = expandRecurrence(
+      { start: z('2025-12-15T00:00[Europe/Berlin]'), freq: 'hourly' },
+      { from: z('2027-12-15T00:00[Europe/Berlin]'), to: z('2027-12-16T00:00[Europe/Berlin]') }
+    );
+    expect(result).toHaveLength(24);
+    expect(String(result[0])).toBe(z('2027-12-15T00:00[Europe/Berlin]').toString());
+  });
+
+  it('daily started 50 years before a one-week range', () => {
+    expect(
+      expand(
+        { start: d('1976-12-01'), freq: 'daily' },
+        { from: d('2026-12-01'), to: d('2026-12-08') }
+      )
+    ).toHaveLength(7);
+  });
+
+  it('period cap stops a counted rule far before the range', () => {
+    expect(
+      expand(
+        { start: d('1900-01-01'), freq: 'daily', end: { count: 1_000_000 } },
+        { from: d('1990-01-01'), to: d('1990-01-08') }
+      )
+    ).toEqual([]);
   });
 
   it('range window + count', () => {
