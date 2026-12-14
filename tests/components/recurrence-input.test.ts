@@ -108,15 +108,15 @@ test('remembered pattern is dropped when the host sets a new value', async ({ pa
 test('restricted value shown as stored', async ({ page }) => {
   const { handle, recurrence } = await load(page, {
     value: evalValue(
-      `({ start: Temporal.ZonedDateTime.from('2026-12-16T10:00[Europe/Berlin]'), freq: 'hourly' })`
+      `({ start: Temporal.ZonedDateTime.from('2026-12-17T10:00[Europe/Berlin]'), freq: 'hourly' })`
     ),
   });
 
   await recurrence.frequency.expectSelectedItemText('hours');
   await recurrence.expectPreview([
-    /^Wed, Dec 16, 10:00\sAM$/,
-    /^Wed, Dec 16, 11:00\sAM$/,
-    /^Wed, Dec 16, 12:00\sPM$/,
+    /^Thu, Dec 17, 10:00\sAM$/,
+    /^Thu, Dec 17, 11:00\sAM$/,
+    /^Thu, Dec 17, 12:00\sPM$/,
   ]);
   await recurrence.frequency.open();
   await recurrence.frequency.close();

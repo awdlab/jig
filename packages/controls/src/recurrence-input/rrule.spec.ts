@@ -196,3 +196,25 @@ describe('parseRRule', () => {
       unsupported: ['DTSTART (floating)', 'BYHOUR'],
     }));
 });
+
+describe('parseRRule input handling', () => {
+  it('unfolds RFC continuation lines', () =>
+    expect(
+      parseRRule('DTSTART;VALUE=DATE:2026\r\n 1224\r\nRRULE:FREQ=WEEKLY;BY\r\n\tDAY=MO')
+    ).toEqual({
+      ok: true,
+      rule: { start: date, freq: 'weekly', byDay: ['mo'] },
+    }));
+
+  it('reports duplicate weekdays', () =>
+    expect(parseRRule('DTSTART;VALUE=DATE:20261224\nRRULE:FREQ=WEEKLY;BYDAY=MO,MO')).toEqual({
+      ok: false,
+      unsupported: ['BYDAY (duplicate)'],
+    }));
+
+  it('reports BYSETPOS without throwing when a start is given', () =>
+    expect(parseRRule('DTSTART;VALUE=DATE:20261224\nRRULE:FREQ=DAILY;BYSETPOS=1')).toEqual({
+      ok: false,
+      unsupported: ['BYSETPOS'],
+    }));
+});

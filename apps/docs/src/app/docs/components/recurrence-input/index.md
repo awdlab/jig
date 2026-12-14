@@ -13,6 +13,8 @@ Temporal, load a polyfill once, before anything else in your entry point:
 import 'temporal-polyfill/global';
 ```
 
+With native Temporal (no polyfill), add `"esnext.temporal"` to the `lib` option of your tsconfig.
+
 ### Value model
 
 - `start` is always present; `null` means no value is set.
@@ -63,7 +65,7 @@ an imported rule: anything it cannot represent comes back as
 `{ ok: false, unsupported }`, listing the offending parts.
 
 ```ts
-const result = parseRRule('RRULE:FREQ=DAILY;BYSETPOS=1');
+const result = parseRRule('DTSTART;VALUE=DATE:20260105\nRRULE:FREQ=DAILY;BYSETPOS=1');
 if (result.ok) value.set(result.rule);
 else console.warn(result.unsupported);
 ```

@@ -182,7 +182,7 @@ export function parseRRule(text: string, options: ParseRRuleOptions = {}): Parse
   let rrule: string | undefined;
   let dtstartSeen = false;
 
-  for (const raw of text.split(/\r?\n/)) {
+  for (const raw of text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
     if (/^DTSTART[;:]/i.test(line)) {
@@ -249,7 +249,9 @@ export function parseRRule(text: string, options: ParseRRuleOptions = {}): Parse
 
   if (freq === 'weekly' && byDay) {
     if (byDay.some(d => d.nth !== undefined)) unsupported.push('BYDAY');
-    else mutable.byDay = byDay.map(d => d.weekday);
+    else if (new Set(byDay.map(d => d.weekday)).size !== byDay.length) {
+      unsupported.push('BYDAY (duplicate)');
+    } else mutable.byDay = byDay.map(d => d.weekday);
   } else if (freq === 'monthly' && byDay) {
     const [only] = byDay;
     const nth = only?.nth ?? (setPos ? Number(setPos) : undefined);

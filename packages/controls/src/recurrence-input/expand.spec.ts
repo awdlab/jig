@@ -185,3 +185,42 @@ describe('expandRecurrence', () => {
     );
   });
 });
+
+describe('expandRecurrence edge cases', () => {
+  it('accepts a range in another zone', () => {
+    const start = z('2026-12-16T10:00[Europe/Berlin]');
+    const range = {
+      from: z('2026-12-16T00:00[America/New_York]'),
+      to: z('2026-12-31T00:00[America/New_York]'),
+    };
+    expect(expand({ start, freq: 'weekly' }, range)).toEqual([
+      '2026-12-16T10:00:00+01:00[Europe/Berlin]',
+      '2026-12-23T10:00:00+01:00[Europe/Berlin]',
+      '2026-12-30T10:00:00+01:00[Europe/Berlin]',
+    ]);
+  });
+
+  it('emits start when until is before it', () => {
+    const rule: RecurrenceRule = {
+      start: d('2026-12-16'),
+      freq: 'daily',
+      end: { until: d('2026-12-01') },
+    };
+    expect(expand(rule)).toEqual(['2026-12-16']);
+    expect(expand(rule, { from: d('2027-01-01'), to: d('2028-01-01') })).toEqual([]);
+  });
+
+  it('throws JigError for an invalid monthly rule', () => {
+    const rule: RecurrenceRule = {
+      start: d('2026-12-16'),
+      freq: 'monthly',
+      monthly: { byMonthDay: 0 },
+    };
+    expect(() => expandRecurrence(rule, dates)).toThrow(JigError);
+  });
+
+  it('throws JigError for a duplicate weekday', () => {
+    const rule: RecurrenceRule = { start: d('2026-12-16'), freq: 'weekly', byDay: ['mo', 'mo'] };
+    expect(() => expandRecurrence(rule, dates)).toThrow(JigError);
+  });
+});

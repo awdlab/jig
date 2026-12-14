@@ -250,7 +250,7 @@ export const de = {
       yearly: 'Jahre',
     },
     onDays: 'am {{ days }}',
-    onMonthDay: 'am {{ day }}. Tag',
+    onMonthDay: 'am {{ day }}.',
     onNthWeekday: 'am {{ nth }} {{ weekday }}',
     nth: {
       first: 'ersten',
@@ -262,7 +262,7 @@ export const de = {
     until: 'bis {{ date }}',
     count: '{{ count }} Mal',
     starts: 'Beginnt',
-    repeatEvery: 'Wiederholen alle',
+    repeatEvery: 'Alle',
     on: 'Am',
     ends: 'Endet',
     never: 'Nie',

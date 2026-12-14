@@ -278,10 +278,20 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const rule = this.rule();
     const count = this.previewCount();
     if (!rule?.freq || count <= 0 || recurrenceRuleErrors(rule).length) return [];
-    const to = rule.start.add({ years: 100 });
+    const { start } = rule;
+    const now: RecurrenceDate =
+      start instanceof Temporal.PlainDate
+        ? Temporal.Now.plainDateISO()
+        : Temporal.Now.zonedDateTimeISO(start.timeZoneId);
+    const startIsPast =
+      start instanceof Temporal.PlainDate
+        ? Temporal.PlainDate.compare(start, now as Temporal.PlainDate) < 0
+        : Temporal.ZonedDateTime.compare(start, now as Temporal.ZonedDateTime) < 0;
+    const from = startIsPast ? now : start;
+    const to = from.add({ years: 100 });
     const time = isDateOnly(rule.start) ? {} : ({ hour: 'numeric', minute: '2-digit' } as const);
     const format = { weekday: 'short', month: 'short', day: 'numeric', ...time } as const;
-    return expandRecurrence(rule, { from: rule.start, to }, count).map(date =>
+    return expandRecurrence(rule, { from, to }, count).map(date =>
       date.toLocaleString(this._locale(), format)
     );
   });
