@@ -156,7 +156,7 @@ test('start change keeps edited pattern', async ({ page }) => {
   await recurrence.start.click();
   await recurrence.start.selectDay(17);
   await expectOutput(handle, 'value', [
-    { start: '2026-12-17', freq: 'weekly', byDay: ['mo', 'we'] },
+    { start: '2026-12-21', freq: 'weekly', byDay: ['mo', 'we'] },
   ]);
 });
 

@@ -1,5 +1,12 @@
 import { weekdayOf } from './types';
-import type { RecurrenceDate, RecurrenceFrequency, RecurrenceNth, RecurrenceRule } from './types';
+import { firstMatch } from './expand';
+import type {
+  RecurrenceDate,
+  RecurrenceFrequency,
+  RecurrenceNth,
+  RecurrencePattern,
+  RecurrenceRule,
+} from './types';
 
 export type SeededPattern = Pick<RecurrenceRule, 'byDay' | 'pattern' | 'month'>;
 
@@ -10,26 +17,65 @@ export function seedPattern(
   mode: 'day' | 'nth'
 ): SeededPattern {
   if (freq === 'weekly') return { byDay: [weekdayOf(start)] };
-  if (freq !== 'monthly') return {};
-  if (mode === 'day') return { pattern: { byMonthDay: start.day } };
+  if (freq !== 'monthly' && freq !== 'yearly') return {};
   const nth = Math.ceil(start.day / 7);
-  return { pattern: { nth: (nth === 5 ? -1 : nth) as RecurrenceNth, day: weekdayOf(start) } };
+  const pattern: RecurrencePattern =
+    mode === 'day'
+      ? { byMonthDay: start.day }
+      : { nth: (nth === 5 ? -1 : nth) as RecurrenceNth, day: weekdayOf(start) };
+  return freq === 'yearly' ? { month: start.month, pattern } : { pattern };
 }
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const sameDays = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every(day => b.includes(day));
 
-/** Re-seeds on start change only while the pattern still equals what `oldStart` would seed. */
-export function reseedOnStartChange(
+const samePattern = (a: RecurrencePattern, b: RecurrencePattern) =>
+  'byMonthDay' in a
+    ? 'byMonthDay' in b && a.byMonthDay === b.byMonthDay
+    : 'nth' in b && a.nth === b.nth && a.day === b.day;
+
+const modeOf = (rule: RecurrenceRule) => (rule.pattern && 'nth' in rule.pattern ? 'nth' : 'day');
+
+/** True while `byDay`, `pattern` and `month` still equal what `anchor` would seed (omitted counts as seeded). */
+export function isSeeded(rule: RecurrenceRule, anchor: RecurrenceDate): boolean {
+  const { freq } = rule;
+  if (freq !== 'weekly' && freq !== 'monthly' && freq !== 'yearly') return true;
+  const seed = seedPattern(freq, anchor, modeOf(rule));
+  if (rule.byDay && !(seed.byDay && sameDays(rule.byDay, seed.byDay))) return false;
+  if (rule.pattern && !(seed.pattern && samePattern(rule.pattern, seed.pattern))) return false;
+  return !(rule.month && rule.month !== seed.month);
+}
+
+const MAX_MONTH_DAY = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/** Clamps a month day above the month's longest length; `-1` and nth patterns are unchanged. */
+export function clampMonthDay(pattern: RecurrencePattern, month: number): RecurrencePattern {
+  if (!('byMonthDay' in pattern)) return pattern;
+  const max = MAX_MONTH_DAY[month - 1] ?? 31;
+  return pattern.byMonthDay > max ? { byMonthDay: max } : pattern;
+}
+
+/** Applies a typed start: reseeds a still-seeded pattern, otherwise snaps start to the first match. */
+export function applyStart(
   rule: RecurrenceRule,
-  oldStart: RecurrenceDate
+  typed: RecurrenceDate,
+  anchor: RecurrenceDate
 ): RecurrenceRule {
   const { freq } = rule;
-  if (freq !== 'weekly' && freq !== 'monthly') return rule;
-  const mode = rule.pattern && 'nth' in rule.pattern ? 'nth' : 'day';
-  const old = seedPattern(freq, oldStart, mode);
-  const next = seedPattern(freq, rule.start, mode);
-  const out = { ...rule };
-  if (rule.byDay && same(rule.byDay, old.byDay)) out.byDay = next.byDay;
-  if (rule.pattern && same(rule.pattern, old.pattern)) out.pattern = next.pattern;
+  if (!freq) return { ...rule, start: typed };
+  if (!isSeeded(rule, anchor)) {
+    return { ...rule, start: firstMatch({ ...rule, start: typed }) ?? typed };
+  }
+  const seed = seedPattern(freq, typed, modeOf(rule));
+  const out = { ...rule, start: typed };
+  if (rule.byDay) out.byDay = seed.byDay;
+  if (rule.pattern) out.pattern = seed.pattern;
+  if (rule.month) out.month = seed.month;
   return out;
+}
+
+/** Moves start to the first date the pattern produces on or after `anchor`. */
+export function snapToPattern(rule: RecurrenceRule, anchor: RecurrenceDate): RecurrenceRule {
+  if (!rule.freq) return { ...rule, start: anchor };
+  return { ...rule, start: firstMatch({ ...rule, start: anchor }) ?? anchor };
 }

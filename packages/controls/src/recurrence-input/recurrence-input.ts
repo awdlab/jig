@@ -28,7 +28,7 @@ import { recurrenceInputControlTemplate } from '@awdlab/jig-themes/templates/rec
 import { fromDate, toDate } from './date-bridge';
 import { describeRecurrence, onPhrase, weekdayName, type RecurrenceTranslate } from './describe';
 import { expandRecurrence } from './expand';
-import { reseedOnStartChange, seedPattern } from './seed';
+import { applyStart, seedPattern } from './seed';
 import {
   isDateOnly,
   RECURRENCE_WEEKDAYS,
@@ -359,7 +359,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     );
     if (!rule) return this.emit({ start });
     if (sameDate(start, rule.start)) return;
-    this.emit(reseedOnStartChange({ ...rule, start }, rule.start));
+    this.emit(applyStart(rule, start, rule.start));
   }
 
   protected setFrequency(freq: FrequencyOption | null) {
