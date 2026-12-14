@@ -3,7 +3,6 @@ import type { RecurrenceNth, RecurrenceRule, RecurrenceWeekday } from './types';
 
 export type RecurrenceTranslate = (key: string, params?: Record<string, string | number>) => string;
 
-const MONDAY = Temporal.PlainDate.from('2024-01-01');
 const NTH: Record<RecurrenceNth, string> = {
   1: 'first',
   2: 'second',
@@ -13,18 +12,19 @@ const NTH: Record<RecurrenceNth, string> = {
 };
 
 function weekdayName(day: RecurrenceWeekday, locale: string, weekday: 'short' | 'long') {
-  return MONDAY.add({ days: RECURRENCE_WEEKDAYS.indexOf(day) }).toLocaleString(locale, {
-    weekday,
-  });
+  return Temporal.PlainDate.from('2024-01-01')
+    .add({ days: RECURRENCE_WEEKDAYS.indexOf(day) })
+    .toLocaleString(locale, { weekday });
 }
 
 function onPhrase(rule: RecurrenceRule, t: RecurrenceTranslate, locale: string): string | null {
   if (rule.freq === 'weekly') {
     const first = RECURRENCE_WEEKDAYS.indexOf(rule.weekStart ?? 'mo');
     const days = new Set(rule.byDay ?? [weekdayOf(rule.start)]);
-    const ordered = RECURRENCE_WEEKDAYS.map((_, i) => RECURRENCE_WEEKDAYS[(first + i) % 7]!).filter(
-      d => days.has(d)
-    );
+    const ordered = [
+      ...RECURRENCE_WEEKDAYS.slice(first),
+      ...RECURRENCE_WEEKDAYS.slice(0, first),
+    ].filter(d => days.has(d));
     return t('onDays', { days: ordered.map(d => weekdayName(d, locale, 'short')).join(', ') });
   }
   if (rule.freq === 'monthly') {

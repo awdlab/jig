@@ -68,4 +68,32 @@ describe('describeRecurrence', () => {
     const we = day('de', '2026-12-16', 'short');
     expect(describeRecurrence(rule, translator(de), 'de')).toBe(`Alle 2 Wochen am ${mo}, ${we}`);
   });
+
+  it('orders weekly days from weekStart', () => {
+    const rule: RecurrenceRule = {
+      start: d('2026-12-14'),
+      freq: 'weekly',
+      byDay: ['mo', 'su'],
+      weekStart: 'su',
+    };
+    expect(describeRecurrence(rule, tEn, 'en')).toBe('Every week on Sun, Mon');
+  });
+
+  it('describes the last weekday of a month', () => {
+    const rule: RecurrenceRule = {
+      start: d('2026-12-14'),
+      freq: 'monthly',
+      monthly: { weekday: 'fr', nth: -1 },
+    };
+    expect(describeRecurrence(rule, tEn, 'en')).toBe('Every month on the last Friday');
+  });
+
+  it('describes monthly with explicit byMonthDay', () => {
+    const rule: RecurrenceRule = {
+      start: d('2026-12-14'),
+      freq: 'monthly',
+      monthly: { byMonthDay: 5 },
+    };
+    expect(describeRecurrence(rule, tEn, 'en')).toBe('Every month on day 5');
+  });
 });
