@@ -4,10 +4,12 @@ export type RecurrenceWeekday = (typeof RECURRENCE_WEEKDAYS)[number];
 export type RecurrenceFrequency = 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 export type RecurrenceDate = Temporal.PlainDate | Temporal.ZonedDateTime;
 export type RecurrenceNth = 1 | 2 | 3 | 4 | -1;
-/** Monthly pattern: a day of the month, or the nth (or last, `-1`) weekday of the month. */
-export type RecurrenceMonthly =
+/** A weekday, any Monday to Friday (`weekday`) or any Saturday or Sunday (`weekendDay`). */
+export type RecurrenceDayKind = RecurrenceWeekday | 'weekday' | 'weekendDay';
+/** Monthly/yearly pattern: a day of the month (`-1` is the last), or the nth (or last, `-1`) day of a kind. */
+export type RecurrencePattern =
   | { byMonthDay: number }
-  | { weekday: RecurrenceWeekday; nth: RecurrenceNth };
+  | { nth: RecurrenceNth; day: RecurrenceDayKind };
 export type RecurrenceEnd = { count: number } | { until: RecurrenceDate };
 
 /** A recurrence rule; without `freq` it describes a single date. */
@@ -20,13 +22,18 @@ export type RecurrenceRule = {
   interval?: number;
   /** Weekdays to repeat on; weekly only, no duplicates. @default the weekday of start */
   byDay?: readonly RecurrenceWeekday[];
-  /** Monthly pattern; monthly only. @default the day of the month of start */
-  monthly?: RecurrenceMonthly;
+  /** Day pattern; monthly and yearly only. @default the day of the month of start */
+  pattern?: RecurrencePattern;
+  /** Month of the year, 1 to 12; yearly only. @default the month of start */
+  month?: number;
   /** Ends after a number of occurrences or at a date of the same type as start. @default never */
   end?: RecurrenceEnd;
   /** First day of the week. @default 'mo' */
   weekStart?: RecurrenceWeekday;
 };
+
+const DAY_KINDS: readonly string[] = [...RECURRENCE_WEEKDAYS, 'weekday', 'weekendDay'];
+const MAX_MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 /** @internal */
 export const isDateOnly = (date: RecurrenceDate) => date instanceof Temporal.PlainDate;
@@ -34,11 +41,11 @@ export const isDateOnly = (date: RecurrenceDate) => date instanceof Temporal.Pla
 /** Returns one message per violated invariant; an empty array means the rule is valid. */
 export function recurrenceRuleErrors(rule: RecurrenceRule): string[] {
   const errors: string[] = [];
-  const { start, freq, interval, byDay, monthly, end, weekStart } = rule;
+  const { start, freq, interval, byDay, pattern, month, end, weekStart } = rule;
 
   if (!freq) {
-    if (interval !== undefined || byDay || monthly || end || weekStart) {
-      errors.push('interval, byDay, monthly, end and weekStart require freq.');
+    if (interval !== undefined || byDay || pattern || month !== undefined || end || weekStart) {
+      errors.push('interval, byDay, pattern, month, end and weekStart require freq.');
     }
     return errors;
   }
@@ -51,15 +58,26 @@ export function recurrenceRuleErrors(rule: RecurrenceRule): string[] {
   if (byDay && freq !== 'weekly') errors.push('byDay requires weekly frequency.');
   if (byDay && new Set(byDay).size !== byDay.length)
     errors.push('byDay must not repeat a weekday.');
-  if (monthly && freq !== 'monthly') errors.push('monthly requires monthly frequency.');
-  if (monthly && 'byMonthDay' in monthly) {
-    const day = monthly.byMonthDay;
-    if (!(Number.isInteger(day) && day >= 1 && day <= 31)) {
-      errors.push('monthly.byMonthDay must be an integer from 1 to 31.');
+  if (pattern && freq !== 'monthly' && freq !== 'yearly') {
+    errors.push('pattern requires monthly or yearly frequency.');
+  }
+  if (month !== undefined && freq !== 'yearly') errors.push('month requires yearly frequency.');
+  if (month !== undefined && !(Number.isInteger(month) && month >= 1 && month <= 12)) {
+    errors.push('month must be an integer from 1 to 12.');
+  }
+  if (pattern && 'byMonthDay' in pattern) {
+    const day = pattern.byMonthDay;
+    if (!(day === -1 || (Number.isInteger(day) && day >= 1 && day <= 31))) {
+      errors.push('pattern.byMonthDay must be an integer from 1 to 31, or -1.');
+    } else if (freq === 'yearly' && day > 0) {
+      const effective = month !== undefined && Number.isInteger(month) ? month : start.month;
+      if (day > (MAX_MONTH_DAYS[effective - 1] ?? 31)) {
+        errors.push('pattern.byMonthDay does not exist in the month.');
+      }
     }
-  } else if (monthly) {
-    if (!RECURRENCE_WEEKDAYS.includes(monthly.weekday)) errors.push('monthly.weekday is invalid.');
-    if (![1, 2, 3, 4, -1].includes(monthly.nth)) errors.push('monthly.nth must be 1-4 or -1.');
+  } else if (pattern) {
+    if (!DAY_KINDS.includes(pattern.day)) errors.push('pattern.day is invalid.');
+    if (![1, 2, 3, 4, -1].includes(pattern.nth)) errors.push('pattern.nth must be 1-4 or -1.');
   }
   if (end && 'count' in end && !(Number.isInteger(end.count) && end.count >= 1)) {
     errors.push('end.count must be an integer >= 1.');

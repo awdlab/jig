@@ -31,7 +31,7 @@ export const recurrenceInputControlTemplate = createControlTemplate({
     { class: 'frequency', template: selectControlTemplate },
     { class: 'weekday', template: toggleButtonControlTemplate },
     { class: 'weekday-group', template: buttonGroupControlTemplate },
-    { class: 'monthly', template: radioGroupControlTemplate },
+    { class: 'pattern', template: radioGroupControlTemplate },
     { class: 'end', template: radioGroupControlTemplate },
     { class: 'count', template: inputControlTemplate },
     { class: 'until', template: calendarControlTemplate },

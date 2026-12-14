@@ -4,8 +4,8 @@ import { RECURRENCE_WEEKDAYS, recurrenceRuleErrors } from './types';
 import type {
   RecurrenceDate,
   RecurrenceFrequency,
-  RecurrenceMonthly,
   RecurrenceNth,
+  RecurrencePattern,
   RecurrenceRule,
   RecurrenceWeekday,
 } from './types';
@@ -64,7 +64,7 @@ export function toRRule(rule: RecurrenceRule): string {
   const errors = recurrenceRuleErrors(rule);
   if (errors.length) fail('Invalid recurrence rule.', errors);
 
-  const { start, freq, interval, byDay, monthly, end, weekStart } = rule;
+  const { start, freq, interval, byDay, pattern, end, weekStart } = rule;
   let dtstart: string;
   if (start instanceof Temporal.PlainDate) dtstart = `DTSTART;VALUE=DATE:${dateText(start)}`;
   else if (start.timeZoneId === 'UTC') dtstart = `DTSTART:${dateText(start)}${timeText(start)}Z`;
@@ -74,11 +74,11 @@ export function toRRule(rule: RecurrenceRule): string {
   const parts = [`FREQ=${freq.toUpperCase()}`];
   if (interval && interval !== 1) parts.push(`INTERVAL=${interval}`);
   if (byDay?.length) parts.push(`BYDAY=${byDay.map(day).join(',')}`);
-  if (monthly) {
+  if (pattern) {
     parts.push(
-      'byMonthDay' in monthly
-        ? `BYMONTHDAY=${monthly.byMonthDay}`
-        : `BYDAY=${monthly.nth}${day(monthly.weekday)}`
+      'byMonthDay' in pattern
+        ? `BYMONTHDAY=${pattern.byMonthDay}`
+        : `BYDAY=${pattern.nth}${day(pattern.day as RecurrenceWeekday)}`
     );
   }
   if (end && 'count' in end) parts.push(`COUNT=${end.count}`);
@@ -262,10 +262,10 @@ export function parseRRule(text: string, options: ParseRRuleOptions = {}): Parse
       NTHS.includes(nth) &&
       (only.nth === undefined || !setPos)
     ) {
-      mutable.monthly = {
-        weekday: only.weekday,
+      mutable.pattern = {
         nth: nth as RecurrenceNth,
-      } satisfies RecurrenceMonthly;
+        day: only.weekday,
+      } satisfies RecurrencePattern;
     } else unsupported.push('BYDAY');
     if (only?.nth !== undefined && setPos) unsupported.push('BYSETPOS');
   } else if (byDay) unsupported.push('BYDAY');
@@ -275,7 +275,7 @@ export function parseRRule(text: string, options: ParseRRuleOptions = {}): Parse
   if (monthDay) {
     const n = Number(monthDay);
     if (freq === 'monthly' && !byDay && Number.isInteger(n) && n >= 1 && n <= 31) {
-      mutable.monthly = { byMonthDay: n };
+      mutable.pattern = { byMonthDay: n };
     } else unsupported.push('BYMONTHDAY');
   }
 

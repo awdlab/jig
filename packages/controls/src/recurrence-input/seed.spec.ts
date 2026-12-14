@@ -9,14 +9,14 @@ describe('seedPattern', () => {
     expect(seedPattern('weekly', d('2026-12-16'), 'day')).toEqual({ byDay: ['we'] });
   });
   it('seeds monthly by day or by weekday', () => {
-    expect(seedPattern('monthly', d('2026-12-16'), 'day')).toEqual({ monthly: { byMonthDay: 16 } });
-    expect(seedPattern('monthly', d('2026-12-16'), 'weekday')).toEqual({
-      monthly: { weekday: 'we', nth: 3 },
+    expect(seedPattern('monthly', d('2026-12-16'), 'day')).toEqual({ pattern: { byMonthDay: 16 } });
+    expect(seedPattern('monthly', d('2026-12-16'), 'nth')).toEqual({
+      pattern: { nth: 3, day: 'we' },
     });
   });
   it('turns a 5th weekday into the last one', () => {
-    expect(seedPattern('monthly', d('2026-12-30'), 'weekday')).toEqual({
-      monthly: { weekday: 'we', nth: -1 },
+    expect(seedPattern('monthly', d('2026-12-30'), 'nth')).toEqual({
+      pattern: { nth: -1, day: 'we' },
     });
   });
   it('seeds nothing for other frequencies', () => {
@@ -34,15 +34,15 @@ describe('reseedOnStartChange', () => {
     expect(reseedOnStartChange(rule, d('2026-12-16'))).toEqual(rule);
   });
   it('keeps a user-edited monthly pattern', () => {
-    const rule = { start: d('2026-12-17'), freq: 'monthly', monthly: { byMonthDay: 20 } } as const;
+    const rule = { start: d('2026-12-17'), freq: 'monthly', pattern: { byMonthDay: 20 } } as const;
     expect(reseedOnStartChange(rule, d('2026-12-16'))).toEqual(rule);
   });
   it('reseeds a weekday-mode monthly pattern', () => {
     const rule = {
       start: d('2026-12-17'),
       freq: 'monthly',
-      monthly: { weekday: 'we', nth: 3 },
+      pattern: { nth: 3, day: 'we' },
     } as const;
-    expect(reseedOnStartChange(rule, d('2026-12-16')).monthly).toEqual({ weekday: 'th', nth: 3 });
+    expect(reseedOnStartChange(rule, d('2026-12-16')).pattern).toEqual({ nth: 3, day: 'th' });
   });
 });

@@ -28,12 +28,12 @@ const cases: [string, RecurrenceRule, string][] = [
   ['interval 1 omitted', daily(), 'DTSTART;TZID=Europe/Berlin:20261216T100000\nRRULE:FREQ=DAILY'],
   [
     'monthly nth',
-    { start: timed, freq: 'monthly', monthly: { weekday: 'tu', nth: 2 } },
+    { start: timed, freq: 'monthly', pattern: { nth: 2, day: 'tu' } },
     'DTSTART;TZID=Europe/Berlin:20261216T100000\nRRULE:FREQ=MONTHLY;BYDAY=2TU',
   ],
   [
     'monthly last',
-    { start: timed, freq: 'monthly', monthly: { weekday: 'fr', nth: -1 } },
+    { start: timed, freq: 'monthly', pattern: { nth: -1, day: 'fr' } },
     'DTSTART;TZID=Europe/Berlin:20261216T100000\nRRULE:FREQ=MONTHLY;BYDAY=-1FR',
   ],
   [
@@ -58,7 +58,7 @@ const cases: [string, RecurrenceRule, string][] = [
   ],
   [
     'monthly by month day',
-    { start: timed, freq: 'monthly', monthly: { byMonthDay: 5 } },
+    { start: timed, freq: 'monthly', pattern: { byMonthDay: 5 } },
     'DTSTART;TZID=Europe/Berlin:20261216T100000\nRRULE:FREQ=MONTHLY;BYMONTHDAY=5',
   ],
 ];
@@ -91,7 +91,7 @@ describe('parseRRule', () => {
     const result = parseRRule('RRULE:FREQ=MONTHLY;BYDAY=TU;BYSETPOS=2', { start: timed });
     expect(result).toMatchObject({
       ok: true,
-      rule: { freq: 'monthly', monthly: { weekday: 'tu', nth: 2 } },
+      rule: { freq: 'monthly', pattern: { nth: 2, day: 'tu' } },
     });
   });
 

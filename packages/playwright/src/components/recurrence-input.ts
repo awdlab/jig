@@ -22,7 +22,7 @@ export class JigRecurrenceInputHarness extends JigHarness {
   public readonly count: JigNumberInputHarness;
   public readonly until: JigCalendarHarness;
   public readonly weekdays: Locator;
-  public readonly monthlyGroup: Locator;
+  public readonly patternGroup: Locator;
   public readonly endGroup: Locator;
   public readonly preview: Locator;
   public readonly previewItems: Locator;
@@ -40,7 +40,7 @@ export class JigRecurrenceInputHarness extends JigHarness {
     this.count = new JigNumberInputHarness(dep('count'));
     this.until = new JigCalendarHarness(dep('until'));
     this.weekdays = locator.locator(this.classes.weekdays);
-    this.monthlyGroup = dep('monthly');
+    this.patternGroup = dep('pattern');
     this.endGroup = dep('end');
     this.preview = locator.locator(this.classes.preview);
     this.previewItems = locator.locator(this.classes['preview-item']);
@@ -50,8 +50,8 @@ export class JigRecurrenceInputHarness extends JigHarness {
     return new JigToggleButtonHarness(this.locator.getByTestId(`recurrence-weekday-${day}`));
   }
 
-  public monthly(mode: 'day' | 'weekday'): JigRadioHarness {
-    return new JigRadioHarness(this.locator.getByTestId(`recurrence-monthly-${mode}`));
+  public pattern(mode: 'day' | 'nth'): JigRadioHarness {
+    return new JigRadioHarness(this.locator.getByTestId(`recurrence-pattern-${mode}`));
   }
 
   public end(mode: 'never' | 'until' | 'count'): JigRadioHarness {

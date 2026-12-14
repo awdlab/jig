@@ -137,24 +137,24 @@
       </div>
     }
 
-    @if (r?.freq === 'monthly' && showMonthlyPicker()) {
+    @if (r?.freq === 'monthly' && showPatternPicker()) {
       <div [ptInt]="this" [ptClass]="'row'">
-        <span [ptInt]="this" [ptClass]="'row-label'" [id]="inputId() + '_monthly'">
+        <span [ptInt]="this" [ptClass]="'row-label'" [id]="inputId() + '_pattern'">
           {{ i18n.recurrenceInput_on() }}
         </span>
         <div>
           <jig-radio-group
             [ptInt]="this"
-            [ptDep]="'monthly'"
-            [labelledBy]="inputId() + '_monthly'"
-            [value]="monthlyMode()"
+            [ptDep]="'pattern'"
+            [labelledBy]="inputId() + '_pattern'"
+            [value]="patternMode()"
             [disabled]="disabled()"
             [readonly]="readonly()"
-            (valueChange)="setMonthlyMode($event)"
+            (valueChange)="setPatternMode($event)"
           >
-            @for (mode of monthlyOptions(); track mode) {
-              <jig-radio [value]="mode" [attr.data-testid]="'recurrence-monthly-' + mode">
-                {{ monthlyLabels()[mode] }}
+            @for (mode of patternOptions(); track mode) {
+              <jig-radio [value]="mode" [attr.data-testid]="'recurrence-pattern-' + mode">
+                {{ patternLabels()[mode] }}
               </jig-radio>
             }
           </jig-radio-group>

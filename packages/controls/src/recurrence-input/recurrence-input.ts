@@ -42,7 +42,7 @@ import {
 
 import type { JigItem } from '@awdlab/jig/api';
 
-type MonthlyMode = 'day' | 'weekday';
+type PatternMode = 'day' | 'nth';
 type EndMode = 'never' | 'until' | 'count';
 type FrequencyOption = RecurrenceFrequency | 'none';
 
@@ -69,7 +69,7 @@ function canonical(rule: RecurrenceRule): RecurrenceRule {
 }
 
 /**
- * Edits a {@link RecurrenceRule}: start, frequency, interval, weekdays, monthly variant and series end,
+ * Edits a {@link RecurrenceRule}: start, frequency, interval, weekdays, pattern and series end,
  * with a preview of the next occurrences.
  *
  * @category control
@@ -116,9 +116,9 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   /**
    * The monthly variants offered: on a day of the month, or on the nth weekday. A single entry hides the
    * picker and is used for every new monthly rule.
-   * @default ['day', 'weekday']
+   * @default ['day', 'nth']
    */
-  public readonly monthlyModes = input<readonly MonthlyMode[]>(['day', 'weekday']);
+  public readonly patternModes = input<readonly PatternMode[]>(['day', 'nth']);
   /**
    * The series ends offered; a single entry hides the picker and is seeded into every new rule.
    * @default ['never', 'until', 'count']
@@ -238,31 +238,31 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     });
   });
 
-  protected readonly monthlyMode = computed<MonthlyMode>(() => {
-    const monthly = this.rule()?.monthly;
-    return monthly && 'nth' in monthly ? 'weekday' : 'day';
+  protected readonly patternMode = computed<PatternMode>(() => {
+    const pattern = this.rule()?.pattern;
+    return pattern && 'nth' in pattern ? 'nth' : 'day';
   });
-  protected readonly monthlyOptions = computed(() =>
-    withStored(this.monthlyModes(), this.monthlyMode())
+  protected readonly patternOptions = computed(() =>
+    withStored(this.patternModes(), this.patternMode())
   );
-  protected readonly showMonthlyPicker = computed(
-    () => this.monthlyModes().length > 1 || !this.monthlyModes().includes(this.monthlyMode())
+  protected readonly showPatternPicker = computed(
+    () => this.patternModes().length > 1 || !this.patternModes().includes(this.patternMode())
   );
-  protected readonly monthlyLabels = computed(() => {
+  protected readonly patternLabels = computed(() => {
     const rule = this.rule();
-    if (!rule) return { day: '', weekday: '' };
-    const label = (mode: MonthlyMode) => {
-      const monthly =
-        this.monthlyMode() === mode
-          ? rule.monthly
-          : seedPattern('monthly', rule.start, mode).monthly;
+    if (!rule) return { day: '', nth: '' };
+    const label = (mode: PatternMode) => {
+      const pattern =
+        this.patternMode() === mode
+          ? rule.pattern
+          : seedPattern('monthly', rule.start, mode).pattern;
       return onPhrase(
-        { start: rule.start, freq: 'monthly', monthly },
+        { start: rule.start, freq: 'monthly', pattern },
         this._translate,
         this._locale()
       );
     };
-    return { day: label('day'), weekday: label('weekday') };
+    return { day: label('day'), nth: label('nth') };
   });
 
   protected readonly endMode = computed<EndMode>(() => {
@@ -377,14 +377,14 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const remembered = rule === this._lastEmitted ? this._remembered() : null;
     const base: Omit<RecurrenceRule, 'start'> = rule?.freq ? rule : (remembered ?? { weekStart });
     this._remembered.set(null);
-    const { byDay, monthly, ...rest } = base;
-    const pattern =
+    const { byDay, pattern, month, ...rest } = base;
+    const seeded =
       base.freq === freq
-        ? { byDay, monthly }
-        : seedPattern(freq, start, this.monthlyModes()[0] ?? 'day');
+        ? { byDay, pattern, month }
+        : seedPattern(freq, start, this.patternModes()[0] ?? 'day');
     const [onlyEnd] = this.endModes().length === 1 ? this.endModes() : [];
     const end = rest.end ?? (onlyEnd && defaultEnd(onlyEnd, start));
-    this.emit({ ...rest, ...pattern, start, freq, end });
+    this.emit({ ...rest, ...seeded, start, freq, end });
   }
 
   /** Rounds to an integer >= 1; an empty input keeps `previous`. */
@@ -409,9 +409,9 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     if (byDay.length) this.emit({ ...rule, byDay });
   }
 
-  protected setMonthlyMode(mode: MonthlyMode) {
+  protected setPatternMode(mode: PatternMode) {
     const rule = this.rule();
-    if (!rule || mode === this.monthlyMode()) return;
+    if (!rule || mode === this.patternMode()) return;
     this.emit({ ...rule, ...seedPattern('monthly', rule.start, mode) });
   }
 

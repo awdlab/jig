@@ -38,7 +38,7 @@ describe('describeRecurrence', () => {
     const rule: RecurrenceRule = {
       start: d('2026-12-08'),
       freq: 'monthly',
-      monthly: { weekday: 'tu', nth: 2 },
+      pattern: { nth: 2, day: 'tu' },
     };
     expect(describeRecurrence(rule, tEn, 'en')).toBe('Every month on the second Tuesday');
   });
@@ -83,7 +83,7 @@ describe('describeRecurrence', () => {
     const rule: RecurrenceRule = {
       start: d('2026-12-14'),
       freq: 'monthly',
-      monthly: { weekday: 'fr', nth: -1 },
+      pattern: { nth: -1, day: 'fr' },
     };
     expect(describeRecurrence(rule, tEn, 'en')).toBe('Every month on the last Friday');
   });
@@ -92,7 +92,7 @@ describe('describeRecurrence', () => {
     const rule: RecurrenceRule = {
       start: d('2026-12-14'),
       freq: 'monthly',
-      monthly: { byMonthDay: 5 },
+      pattern: { byMonthDay: 5 },
     };
     expect(describeRecurrence(rule, tEn, 'en')).toBe('Every month on day 5');
   });

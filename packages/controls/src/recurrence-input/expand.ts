@@ -60,20 +60,20 @@ export function expandRecurrence(
   const offsets = (rule.byDay ?? [weekdayOf(start)])
     .map(w => (dayIndex(w) - weekStart + 7) % 7)
     .sort((a, b) => a - b);
-  const monthly = rule.monthly ?? { byMonthDay: start.day };
+  const pattern = rule.pattern ?? { byMonthDay: start.day };
 
   const candidates = (period: RecurrenceDate): RecurrenceDate[] => {
     if (freq === 'weekly') return offsets.map(days => period.add({ days }));
     if (freq !== 'monthly' && freq !== 'yearly') return [period];
-    if ('byMonthDay' in monthly) {
-      return monthly.byMonthDay <= period.daysInMonth
-        ? [period.with({ day: monthly.byMonthDay })]
+    if ('byMonthDay' in pattern) {
+      return pattern.byMonthDay <= period.daysInMonth
+        ? [period.with({ day: pattern.byMonthDay })]
         : [];
     }
-    const target = dayIndex(monthly.weekday);
+    const target = dayIndex(pattern.day as RecurrenceWeekday);
     const day =
-      monthly.nth > 0
-        ? 1 + ((target - period.dayOfWeek + 7) % 7) + (monthly.nth - 1) * 7
+      pattern.nth > 0
+        ? 1 + ((target - period.dayOfWeek + 7) % 7) + (pattern.nth - 1) * 7
         : period.daysInMonth -
           ((period.with({ day: period.daysInMonth }).dayOfWeek - target + 7) % 7);
     return [period.with({ day })];

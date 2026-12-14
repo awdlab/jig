@@ -139,12 +139,12 @@ test('restricted end mode shown as stored', async ({ page }) => {
 
 test('mismatching import', async ({ page }) => {
   const { handle, recurrence } = await load(page, {
-    value: evalValue(`({ start: ${START}, freq: 'monthly', monthly: { byMonthDay: 20 } })`),
+    value: evalValue(`({ start: ${START}, freq: 'monthly', pattern: { byMonthDay: 20 } })`),
   });
 
-  await recurrence.monthly('day').expectText('on day 20');
-  await recurrence.monthly('day').expectChecked();
-  await recurrence.monthly('weekday').expectText('on the third Wednesday');
+  await recurrence.pattern('day').expectText('on day 20');
+  await recurrence.pattern('day').expectChecked();
+  await recurrence.pattern('nth').expectText('on the third Wednesday');
   expect(await handle.getOutputLog()).toEqual({});
 });
 
@@ -165,7 +165,7 @@ test('feature restrictions', async ({ page }) => {
     value: evalValue(`({ start: ${START}, freq: 'weekly', byDay: ['we'] })`),
     frequencies: ['weekly'],
     endModes: ['never'],
-    monthlyModes: ['weekday'],
+    patternModes: ['nth'],
     previewCount: 3,
   });
 
@@ -178,9 +178,9 @@ test('feature restrictions', async ({ page }) => {
   await handle.setInputs({ frequencies: ['weekly', 'monthly'], previewCount: 0 });
   await recurrence.setFrequency('months');
   await expectOutput(handle, 'value', [
-    { start: '2026-12-16', freq: 'monthly', monthly: { weekday: 'we', nth: 3 } },
+    { start: '2026-12-16', freq: 'monthly', pattern: { nth: 3, day: 'we' } },
   ]);
-  await expect(recurrence.monthlyGroup).toHaveCount(0);
+  await expect(recurrence.patternGroup).toHaveCount(0);
   await expect(recurrence.preview).toHaveCount(0);
 });
 

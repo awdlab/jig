@@ -34,7 +34,7 @@ With native Temporal (no polyfill), add `"esnext.temporal"` to the `lib` option 
 ### Restricting choices
 
 `frequencies` limits the units in the unit select, which always also offers
-"Does not repeat". `endModes` and `monthlyModes` limit the series ends and
+"Does not repeat". `endModes` and `patternModes` limit the series ends and
 monthly variants; a single entry hides the radio picker and seeds new rules with
 it (the count or until field stays editable).
 

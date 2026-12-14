@@ -3,10 +3,11 @@ export {
   recurrenceRuleErrors,
   weekdayOf,
   type RecurrenceDate,
+  type RecurrenceDayKind,
   type RecurrenceEnd,
   type RecurrenceFrequency,
-  type RecurrenceMonthly,
   type RecurrenceNth,
+  type RecurrencePattern,
   type RecurrenceRule,
   type RecurrenceWeekday,
 } from './types';

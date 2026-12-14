@@ -71,7 +71,7 @@ describe('expandRecurrence', () => {
       expand({
         start: d('2027-01-31'),
         freq: 'monthly',
-        monthly: { byMonthDay: 31 },
+        pattern: { byMonthDay: 31 },
         end: { count: 3 },
       })
     ).toEqual(['2027-01-31', '2027-03-31', '2027-05-31']);
@@ -82,7 +82,7 @@ describe('expandRecurrence', () => {
       expand({
         start: d('2026-12-08'),
         freq: 'monthly',
-        monthly: { weekday: 'tu', nth: 2 },
+        pattern: { nth: 2, day: 'tu' },
         end: { count: 3 },
       })
     ).toEqual(['2026-12-08', '2027-01-12', '2027-02-09']);
@@ -93,7 +93,7 @@ describe('expandRecurrence', () => {
       expand({
         start: d('2026-12-25'),
         freq: 'monthly',
-        monthly: { weekday: 'fr', nth: -1 },
+        pattern: { nth: -1, day: 'fr' },
         end: { count: 2 },
       })
     ).toEqual(['2026-12-25', '2027-01-29']);
@@ -173,7 +173,7 @@ describe('expandRecurrence', () => {
   it('never matches terminates', () => {
     expect(
       expand(
-        { start: d('2027-02-28'), freq: 'monthly', interval: 12, monthly: { byMonthDay: 31 } },
+        { start: d('2027-02-28'), freq: 'monthly', interval: 12, pattern: { byMonthDay: 31 } },
         { from: d('2027-01-01'), to: d('2127-01-01') }
       )
     ).toEqual(['2027-02-28']);
@@ -214,7 +214,7 @@ describe('expandRecurrence edge cases', () => {
     const rule: RecurrenceRule = {
       start: d('2026-12-16'),
       freq: 'monthly',
-      monthly: { byMonthDay: 0 },
+      pattern: { byMonthDay: 0 },
     };
     expect(() => expandRecurrence(rule, dates)).toThrow(JigError);
   });

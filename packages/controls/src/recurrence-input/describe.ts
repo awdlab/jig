@@ -32,11 +32,11 @@ export function onPhrase(
     return t('onDays', { days: ordered.map(d => weekdayName(d, locale, 'short')).join(', ') });
   }
   if (rule.freq === 'monthly') {
-    const m = rule.monthly;
+    const m = rule.pattern;
     if (m && 'nth' in m) {
       return t('onNthWeekday', {
         nth: t(`nth_${NTH[m.nth]}`),
-        weekday: weekdayName(m.weekday, locale, 'long'),
+        weekday: weekdayName(m.day as RecurrenceWeekday, locale, 'long'),
       });
     }
     return t('onMonthDay', { day: m ? m.byMonthDay : rule.start.day });
