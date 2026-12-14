@@ -206,6 +206,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
       const last = this._lastEmitted;
       if (value === last || (value && last && ruleKey(value) === ruleKey(last))) return;
       if (!value || !last || ruleKey({ ...value, start: last.start }) !== ruleKey(last)) {
+        this._lastEmitted = null;
         return this._anchor.set(value?.start ?? null);
       }
       // A host start change is applied like a start typed in the panel.
@@ -463,11 +464,14 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
       date,
       rule?.start ?? (this.timed() ? { timeZone: Temporal.Now.timeZoneId() } : 'date')
     );
-    const anchor = rule && this.anchorOf(rule);
+    if (!rule) {
+      this._anchor.set(start);
+      return this.emit({ start });
+    }
+    const anchor = this.anchorOf(rule);
     this._anchor.set(start);
-    if (!rule) return this.emit({ start });
     if (sameDate(start, rule.start)) return;
-    this.emit(applyStart(rule, start, anchor ?? start));
+    this.emit(applyStart(rule, start, anchor));
   }
 
   protected setFrequency(freq: FrequencyOption | null) {
