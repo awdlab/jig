@@ -114,8 +114,8 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     'yearly',
   ]);
   /**
-   * The monthly variants offered: on a day of the month, or on the nth weekday. A single entry hides the
-   * picker and is used for every new monthly rule.
+   * The pattern variants offered for monthly and yearly rules: on a day of the month, or on the nth day kind.
+   * A single entry hides the picker and is used for every new rule.
    * @default ['day', 'nth']
    */
   public readonly patternModes = input<readonly PatternMode[]>(['day', 'nth']);

@@ -19,7 +19,8 @@ With native Temporal (no polyfill), add `"esnext.temporal"` to the `lib` option 
 
 - `start` is always present; `null` means no value is set.
 - A rule without `freq` does not repeat: it is a single date.
-- `interval`, `byDay`, `monthly`, `end` and `weekStart` require `freq`.
+- `interval`, `byDay`, `pattern`, `month`, `end` and `weekStart` require `freq`; `pattern` needs
+  monthly or yearly, `month` needs yearly.
 - `timed` makes a rule created from `null` start with a time; once a value
   exists, the type of its `start` wins.
 
@@ -35,7 +36,7 @@ With native Temporal (no polyfill), add `"esnext.temporal"` to the `lib` option 
 
 `frequencies` limits the units in the unit select, which always also offers
 "Does not repeat". `endModes` and `patternModes` limit the series ends and
-monthly variants; a single entry hides the radio picker and seeds new rules with
+pattern variants (a day of the month, or the nth day kind); a single entry hides the radio picker and seeds new rules with
 it (the count or until field stays editable).
 
 {{ demo: Demo_RecurrenceInput_Restricted }}

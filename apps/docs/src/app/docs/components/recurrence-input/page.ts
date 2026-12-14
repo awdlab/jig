@@ -72,7 +72,7 @@ export const RecurrenceInputPage: JigDocsPage = {
         count: 'Summary part for a rule that ends after a number of occurrences.',
         starts: 'Label of the start row.',
         repeatEvery: 'Label of the interval and unit row.',
-        on: 'Label of the weekday and monthly-mode row.',
+        on: 'Label of the weekday and pattern row.',
         ends: 'Label of the end row.',
         never: 'End option for a series that never ends.',
         onDate: 'End option for a series that ends on a date.',

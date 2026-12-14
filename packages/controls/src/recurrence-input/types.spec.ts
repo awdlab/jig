@@ -70,7 +70,7 @@ describe('recurrenceRuleErrors patterns and months', () => {
     ok({ freq: 'yearly', month: 2, pattern: { byMonthDay: 29 } });
   });
   it('rejects invalid patterns and months', () => {
-    const bad = (r: object) => expect(errors(r)).not.toEqual([]);
+    const bad = (r: object) => expect(errors(r)).toHaveLength(1);
     bad({ freq: 'monthly', pattern: { byMonthDay: 0 } });
     bad({ freq: 'monthly', pattern: { byMonthDay: -2 } });
     bad({ freq: 'monthly', pattern: { nth: 5, day: 'mo' } });
@@ -78,6 +78,8 @@ describe('recurrenceRuleErrors patterns and months', () => {
     bad({ freq: 'weekly', pattern: { byMonthDay: 1 } });
     bad({ freq: 'monthly', month: 5 });
     bad({ freq: 'yearly', month: 13 });
+    bad({ freq: 'yearly', month: 0 });
+    bad({ freq: 'yearly', month: 2.5 });
     bad({ freq: 'yearly', month: 2, pattern: { byMonthDay: 30 } });
     bad({ freq: 'yearly', month: 4, pattern: { byMonthDay: 31 } });
     bad({
