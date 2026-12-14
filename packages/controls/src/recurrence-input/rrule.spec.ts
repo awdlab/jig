@@ -18,7 +18,40 @@ const sameDate = (a: RecurrenceDate, b: RecurrenceDate) =>
     ? b instanceof Temporal.PlainDate && a.equals(b)
     : !(b instanceof Temporal.PlainDate) && a.equals(b);
 
+const d16 = Temporal.PlainDate.from('2026-12-16');
+const D16 = 'DTSTART;VALUE=DATE:20261216\nRRULE:';
+
 const cases: [string, RecurrenceRule, string][] = [
+  [
+    'monthly last day',
+    { start: d16, freq: 'monthly', pattern: { byMonthDay: -1 } },
+    `${D16}FREQ=MONTHLY;BYMONTHDAY=-1`,
+  ],
+  [
+    'monthly last weekday',
+    { start: d16, freq: 'monthly', pattern: { nth: -1, day: 'weekday' } },
+    `${D16}FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1`,
+  ],
+  [
+    'monthly first weekend day',
+    { start: d16, freq: 'monthly', pattern: { nth: 1, day: 'weekendDay' } },
+    `${D16}FREQ=MONTHLY;BYDAY=SA,SU;BYSETPOS=1`,
+  ],
+  [
+    'yearly nth weekday',
+    { start: d16, freq: 'yearly', month: 5, pattern: { nth: 2, day: 'su' } },
+    `${D16}FREQ=YEARLY;BYMONTH=5;BYDAY=2SU`,
+  ],
+  [
+    'yearly month day',
+    { start: d16, freq: 'yearly', month: 12, pattern: { byMonthDay: 16 } },
+    `${D16}FREQ=YEARLY;BYMONTH=12;BYMONTHDAY=16`,
+  ],
+  [
+    'yearly first weekday',
+    { start: d16, freq: 'yearly', month: 5, pattern: { nth: 1, day: 'weekday' } },
+    `${D16}FREQ=YEARLY;BYMONTH=5;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1`,
+  ],
   ['single all-day', { start: date }, 'DTSTART;VALUE=DATE:20261224'],
   [
     'weekly timed',
@@ -64,6 +97,16 @@ const cases: [string, RecurrenceRule, string][] = [
 ];
 
 describe('toRRule', () => {
+  it('fills yearly month and day from start', () => {
+    expect(toRRule({ start: d16, freq: 'yearly', pattern: { nth: 1, day: 'mo' } })).toBe(
+      `${D16}FREQ=YEARLY;BYMONTH=12;BYDAY=1MO`
+    );
+    expect(toRRule({ start: d16, freq: 'yearly', month: 5 })).toBe(
+      `${D16}FREQ=YEARLY;BYMONTH=5;BYMONTHDAY=16`
+    );
+    expect(toRRule({ start: d16, freq: 'yearly' })).toBe(`${D16}FREQ=YEARLY`);
+  });
+
   it.each(cases)('%s', (_name, rule, text) => expect(toRRule(rule)).toBe(text));
 
   it('emits no WKST for monday', () =>
@@ -217,4 +260,46 @@ describe('parseRRule input handling', () => {
       ok: false,
       unsupported: ['BYSETPOS'],
     }));
+});
+
+describe('parseRRule patterns', () => {
+  const parse = (r: string) => parseRRule(`DTSTART;VALUE=DATE:20261216\nRRULE:${r}`);
+
+  it('accepts weekday sets in any order and normalises them', () => {
+    const result = parse('FREQ=MONTHLY;BYDAY=FR,TH,WE,TU,MO;BYSETPOS=-1');
+    if (!result.ok) throw new Error('not ok');
+    expect(result.rule.pattern).toEqual({ nth: -1, day: 'weekday' });
+    expect(toRRule(result.rule)).toContain('BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1');
+  });
+
+  it('keeps the single-weekday BYSETPOS form', () =>
+    expect(parse('FREQ=MONTHLY;BYDAY=WE;BYSETPOS=2')).toMatchObject({
+      ok: true,
+      rule: { pattern: { nth: 2, day: 'we' } },
+    }));
+
+  it('keeps plain yearly without pattern or month', () => {
+    const result = parse('FREQ=YEARLY');
+    if (!result.ok) throw new Error('not ok');
+    expect(result.rule.pattern).toBeUndefined();
+    expect(result.rule.month).toBeUndefined();
+  });
+
+  it.each([
+    ['FREQ=MONTHLY;BYMONTHDAY=-2', 'BYMONTHDAY'],
+    ['FREQ=MONTHLY;BYDAY=MO,WE;BYSETPOS=2', 'BYDAY'],
+    ['FREQ=YEARLY;BYMONTH=1,7', 'BYMONTH'],
+    ['FREQ=MONTHLY;BYMONTH=5', 'BYMONTH'],
+    ['FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1,2', 'BYSETPOS'],
+    ['FREQ=YEARLY;BYDAY=2SU', 'BYDAY'],
+    ['FREQ=YEARLY;BYMONTHDAY=16', 'BYMONTHDAY'],
+    ['FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1', 'BYDAY'],
+  ])('reports %s as unsupported %s', (r, part) => {
+    const result = parse(r);
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.unsupported).toContain(part);
+  });
+
+  it('throws on an impossible yearly day', () =>
+    expect(() => parse('FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30')).toThrow(JigError));
 });

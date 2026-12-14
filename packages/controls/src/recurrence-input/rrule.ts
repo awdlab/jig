@@ -3,6 +3,7 @@ import { JigError } from '@awdlab/jig/utils';
 import { RECURRENCE_WEEKDAYS, recurrenceRuleErrors } from './types';
 import type {
   RecurrenceDate,
+  RecurrenceDayKind,
   RecurrenceFrequency,
   RecurrenceNth,
   RecurrencePattern,
@@ -32,12 +33,17 @@ const KNOWN_PARTS = new Set([
   'INTERVAL',
   'BYDAY',
   'BYMONTHDAY',
+  'BYMONTH',
   'BYSETPOS',
   'COUNT',
   'UNTIL',
   'WKST',
 ]);
 const NTHS: readonly number[] = [1, 2, 3, 4, -1];
+const KIND_DAYS: Record<'weekday' | 'weekendDay', readonly RecurrenceWeekday[]> = {
+  weekday: ['mo', 'tu', 'we', 'th', 'fr'],
+  weekendDay: ['sa', 'su'],
+};
 
 const pad = (n: number, len = 2) => String(n).padStart(len, '0');
 const dateText = (d: Temporal.PlainDate | Temporal.ZonedDateTime) =>
@@ -74,12 +80,14 @@ export function toRRule(rule: RecurrenceRule): string {
   const parts = [`FREQ=${freq.toUpperCase()}`];
   if (interval && interval !== 1) parts.push(`INTERVAL=${interval}`);
   if (byDay?.length) parts.push(`BYDAY=${byDay.map(day).join(',')}`);
-  if (pattern) {
-    parts.push(
-      'byMonthDay' in pattern
-        ? `BYMONTHDAY=${pattern.byMonthDay}`
-        : `BYDAY=${pattern.nth}${day(pattern.day as RecurrenceWeekday)}`
-    );
+  const yearly = freq === 'yearly' && (pattern || rule.month);
+  if (yearly) parts.push(`BYMONTH=${rule.month ?? start.month}`);
+  const shape = pattern ?? (yearly ? { byMonthDay: start.day } : undefined);
+  if (shape) {
+    if ('byMonthDay' in shape) parts.push(`BYMONTHDAY=${shape.byMonthDay}`);
+    else if (shape.day === 'weekday' || shape.day === 'weekendDay') {
+      parts.push(`BYDAY=${KIND_DAYS[shape.day].map(day).join(',')}`, `BYSETPOS=${shape.nth}`);
+    } else parts.push(`BYDAY=${shape.nth}${day(shape.day)}`);
   }
   if (end && 'count' in end) parts.push(`COUNT=${end.count}`);
   else if (end) {
@@ -246,35 +254,51 @@ export function parseRRule(text: string, options: ParseRRuleOptions = {}): Parse
     });
   const setPos = values.get('BYSETPOS');
   const monthDay = values.get('BYMONTHDAY');
+  const monthText = values.get('BYMONTH');
+  const periodic = freq === 'monthly' || freq === 'yearly';
 
-  if (freq === 'weekly' && byDay) {
+  if (monthText) {
+    const n = Number(monthText);
+    if (freq === 'yearly' && Number.isInteger(n) && n >= 1 && n <= 12) mutable.month = n;
+    else unsupported.push('BYMONTH');
+  }
+
+  if (freq === 'yearly' && !monthText) {
+    for (const key of ['BYDAY', 'BYMONTHDAY', 'BYSETPOS'])
+      if (values.has(key)) unsupported.push(key);
+  } else if (freq === 'weekly' && byDay) {
     if (byDay.some(d => d.nth !== undefined)) unsupported.push('BYDAY');
     else if (new Set(byDay.map(d => d.weekday)).size !== byDay.length) {
       unsupported.push('BYDAY (duplicate)');
     } else mutable.byDay = byDay.map(d => d.weekday);
-  } else if (freq === 'monthly' && byDay) {
+  } else if (periodic && byDay) {
     const [only] = byDay;
+    const days = new Set(byDay.map(d => d.weekday));
+    const isSet = (set: readonly RecurrenceWeekday[]) =>
+      days.size === byDay.length && days.size === set.length && set.every(w => days.has(w));
+    const kind: RecurrenceDayKind | undefined =
+      byDay.length === 1
+        ? only?.weekday
+        : byDay.some(d => d.nth !== undefined)
+          ? undefined
+          : isSet(KIND_DAYS.weekday)
+            ? 'weekday'
+            : isSet(KIND_DAYS.weekendDay)
+              ? 'weekendDay'
+              : undefined;
     const nth = only?.nth ?? (setPos ? Number(setPos) : undefined);
-    if (
-      byDay.length === 1 &&
-      only &&
-      nth !== undefined &&
-      NTHS.includes(nth) &&
-      (only.nth === undefined || !setPos)
-    ) {
-      mutable.pattern = {
-        nth: nth as RecurrenceNth,
-        day: only.weekday,
-      } satisfies RecurrencePattern;
-    } else unsupported.push('BYDAY');
     if (only?.nth !== undefined && setPos) unsupported.push('BYSETPOS');
+    else if (!kind) unsupported.push('BYDAY');
+    else if (nth === undefined || !NTHS.includes(nth))
+      unsupported.push(setPos ? 'BYSETPOS' : 'BYDAY');
+    else mutable.pattern = { nth: nth as RecurrenceNth, day: kind } satisfies RecurrencePattern;
   } else if (byDay) unsupported.push('BYDAY');
   else if (setPos) unsupported.push('BYSETPOS');
-  if (setPos && !(freq === 'monthly' && byDay)) unsupported.push('BYSETPOS');
+  if (setPos && !(periodic && byDay)) unsupported.push('BYSETPOS');
 
   if (monthDay) {
     const n = Number(monthDay);
-    if (freq === 'monthly' && !byDay && Number.isInteger(n) && n >= 1 && n <= 31) {
+    if (periodic && !byDay && Number.isInteger(n) && ((n >= 1 && n <= 31) || n === -1)) {
       mutable.pattern = { byMonthDay: n };
     } else unsupported.push('BYMONTHDAY');
   }
