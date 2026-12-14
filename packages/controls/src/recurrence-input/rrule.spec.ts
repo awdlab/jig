@@ -81,11 +81,10 @@ describe('parseRRule', () => {
     const { start: s0, end: e0, ...rest0 } = rule;
     expect(rest).toEqual(rest0);
     expect(sameDate(start, s0)).toBe(true);
-    expect(!!end).toBe(!!e0);
-    if (end && e0) {
-      if ('count' in end) expect(end).toEqual(e0);
-      else if ('until' in e0) expect(sameDate(end.until, e0.until)).toBe(true);
-    }
+    expect(end && Object.keys(end)).toEqual(e0 && Object.keys(e0));
+    if (end && e0 && 'until' in end && 'until' in e0)
+      expect(sameDate(end.until, e0.until)).toBe(true);
+    else expect(end).toEqual(e0);
   });
 
   it('reads the BYSETPOS form', () => {
@@ -144,4 +143,56 @@ describe('parseRRule', () => {
 
   it('throws without any start', () =>
     expect(() => parseRRule('RRULE:FREQ=DAILY')).toThrow(JigError));
+
+  it('omits WKST=MO and INTERVAL=1 from the parsed rule', () => {
+    const result = parseRRule('RRULE:FREQ=DAILY;INTERVAL=1;WKST=MO', { start: timed });
+    expect(result.ok && result.rule).toEqual({ start: timed, freq: 'daily' });
+  });
+
+  it('reports extra lines such as EXDATE', () =>
+    expect(parseRRule('RRULE:FREQ=DAILY\nEXDATE:20261225T090000Z', { start: timed })).toEqual({
+      ok: false,
+      unsupported: ['EXDATE'],
+    }));
+
+  it('reports repeated DTSTART and RRULE lines', () =>
+    expect(
+      parseRRule(
+        'DTSTART;VALUE=DATE:20261224\nDTSTART;VALUE=DATE:20261225\nRRULE:FREQ=DAILY\nRRULE:FREQ=WEEKLY'
+      )
+    ).toEqual({ ok: false, unsupported: ['DTSTART (multiple)', 'RRULE (multiple)'] }));
+
+  it('reports repeated parts within one RRULE', () =>
+    expect(parseRRule('RRULE:FREQ=DAILY;FREQ=WEEKLY', { start: timed })).toEqual({
+      ok: false,
+      unsupported: ['FREQ (multiple)'],
+    }));
+
+  it('reports two-digit BYDAY ordinals as unsupported', () =>
+    expect(parseRRule('RRULE:FREQ=MONTHLY;BYDAY=10MO', { start: timed })).toEqual({
+      ok: false,
+      unsupported: ['BYDAY'],
+    }));
+
+  it('throws on an out-of-range date instead of clamping', () => {
+    expect(() => parseRRule('DTSTART;VALUE=DATE:20261340')).toThrow(JigError);
+    expect(() => parseRRule('RRULE:FREQ=DAILY;UNTIL=20261399', { start: timed })).toThrow(JigError);
+  });
+
+  it('reports an unusable resolved time zone', () =>
+    expect(
+      parseRRule('DTSTART;TZID=Nope:20261224T090000', { resolveTimeZone: () => 'Also/Nope' })
+    ).toEqual({ ok: false, unsupported: ['DTSTART;TZID=Nope'] }));
+
+  it('reports hourly on a date-only start instead of throwing', () =>
+    expect(parseRRule('DTSTART;VALUE=DATE:20261224\nRRULE:FREQ=HOURLY')).toEqual({
+      ok: false,
+      unsupported: ['FREQ=HOURLY (date-only DTSTART)'],
+    }));
+
+  it('still lists RRULE parts when DTSTART is unsupported', () =>
+    expect(parseRRule('DTSTART:20261224T090000\nRRULE:FREQ=DAILY;BYHOUR=9')).toEqual({
+      ok: false,
+      unsupported: ['DTSTART (floating)', 'BYHOUR'],
+    }));
 });
