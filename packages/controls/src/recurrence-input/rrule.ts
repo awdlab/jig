@@ -1,0 +1,262 @@
+import { JigError } from '@awdlab/jig/utils';
+
+import { RECURRENCE_WEEKDAYS, recurrenceRuleErrors } from './types';
+import type {
+  RecurrenceDate,
+  RecurrenceFrequency,
+  RecurrenceMonthly,
+  RecurrenceNth,
+  RecurrenceRule,
+  RecurrenceWeekday,
+} from './types';
+
+export type ParseRRuleOptions = {
+  /** Start used when the text has no DTSTART line. */
+  start?: RecurrenceDate;
+  /** Maps a TZID Temporal does not know (e.g. a Windows zone name) to an IANA id, or null. */
+  resolveTimeZone?: (tzid: string) => string | null;
+};
+export type ParseRRuleResult =
+  | { ok: true; rule: RecurrenceRule }
+  | { ok: false; unsupported: readonly string[] };
+
+const FREQS: Record<string, RecurrenceFrequency> = {
+  HOURLY: 'hourly',
+  DAILY: 'daily',
+  WEEKLY: 'weekly',
+  MONTHLY: 'monthly',
+  YEARLY: 'yearly',
+};
+const KNOWN_PARTS = new Set([
+  'FREQ',
+  'INTERVAL',
+  'BYDAY',
+  'BYMONTHDAY',
+  'BYSETPOS',
+  'COUNT',
+  'UNTIL',
+  'WKST',
+]);
+const NTHS: readonly number[] = [1, 2, 3, 4, -1];
+
+const pad = (n: number, len = 2) => String(n).padStart(len, '0');
+const dateText = (d: Temporal.PlainDate | Temporal.ZonedDateTime) =>
+  `${pad(d.year, 4)}${pad(d.month)}${pad(d.day)}`;
+const timeText = (d: Temporal.ZonedDateTime) => `T${pad(d.hour)}${pad(d.minute)}${pad(d.second)}`;
+const day = (w: RecurrenceWeekday) => w.toUpperCase();
+const fail = (msg: string, ...ctx: unknown[]): never => {
+  throw new JigError('recurrenceInput', msg, ...ctx);
+};
+
+/** Serializes a rule to a DTSTART line plus, for a recurring rule, an RRULE line. */
+export function toRRule(rule: RecurrenceRule): string {
+  const errors = recurrenceRuleErrors(rule);
+  if (errors.length) fail('Invalid recurrence rule.', errors);
+
+  const { start, freq, interval, byDay, monthly, end, weekStart } = rule;
+  let dtstart: string;
+  if (start instanceof Temporal.PlainDate) dtstart = `DTSTART;VALUE=DATE:${dateText(start)}`;
+  else if (start.timeZoneId === 'UTC') dtstart = `DTSTART:${dateText(start)}${timeText(start)}Z`;
+  else dtstart = `DTSTART;TZID=${start.timeZoneId}:${dateText(start)}${timeText(start)}`;
+  if (!freq) return dtstart;
+
+  const parts = [`FREQ=${freq.toUpperCase()}`];
+  if (interval && interval !== 1) parts.push(`INTERVAL=${interval}`);
+  if (byDay?.length) parts.push(`BYDAY=${byDay.map(day).join(',')}`);
+  if (monthly) {
+    parts.push(
+      'byMonthDay' in monthly
+        ? `BYMONTHDAY=${monthly.byMonthDay}`
+        : `BYDAY=${monthly.nth}${day(monthly.weekday)}`
+    );
+  }
+  if (end && 'count' in end) parts.push(`COUNT=${end.count}`);
+  else if (end) {
+    const { until } = end;
+    parts.push(
+      `UNTIL=${
+        until instanceof Temporal.PlainDate
+          ? dateText(until)
+          : `${dateText(until.withTimeZone('UTC'))}${timeText(until.withTimeZone('UTC'))}Z`
+      }`
+    );
+  }
+  if (weekStart && weekStart !== 'mo') parts.push(`WKST=${day(weekStart)}`);
+  return `${dtstart}\nRRULE:${parts.join(';')}`;
+}
+
+const DATE_RE = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?$/;
+
+function parseWeekday(text: string): RecurrenceWeekday | undefined {
+  const w = text.toLowerCase() as RecurrenceWeekday;
+  return RECURRENCE_WEEKDAYS.includes(w) ? w : undefined;
+}
+
+/** Parses a DTSTART line; returns the start or the unsupported descriptor. */
+function parseStart(
+  line: string,
+  resolve?: ParseRRuleOptions['resolveTimeZone']
+): RecurrenceDate | string {
+  const colon = line.indexOf(':');
+  if (colon < 0) return fail('Malformed DTSTART.', line);
+  const params = line.slice(0, colon).split(';').slice(1);
+  const m = DATE_RE.exec(line.slice(colon + 1).trim());
+  if (!m) return fail('Malformed DTSTART.', line);
+  const [year, month, dayNum, hour, minute, second] = m.slice(1, 7).map(Number) as [
+    number,
+    number,
+    number,
+    number | undefined,
+    number | undefined,
+    number | undefined,
+  ];
+  const tzid = params.find(p => p.toUpperCase().startsWith('TZID='))?.slice(5);
+
+  if (m[4] === undefined) return Temporal.PlainDate.from({ year, month, day: dayNum });
+  const fields = { year, month, day: dayNum, hour, minute, second };
+  if (m[7]) return Temporal.ZonedDateTime.from({ ...fields, timeZone: 'UTC' });
+  if (!tzid) return 'DTSTART (floating)';
+  try {
+    return Temporal.ZonedDateTime.from({ ...fields, timeZone: tzid });
+  } catch {
+    const iana = resolve?.(tzid);
+    if (!iana) return `DTSTART;TZID=${tzid}`;
+    return Temporal.ZonedDateTime.from({ ...fields, timeZone: iana });
+  }
+}
+
+function parseUntil(text: string, start: RecurrenceDate): RecurrenceDate {
+  const m = DATE_RE.exec(text);
+  if (!m) return fail('Malformed UNTIL.', text);
+  const [year, month, dayNum, hour, minute, second] = m.slice(1, 7).map(Number) as [
+    number,
+    number,
+    number,
+    number | undefined,
+    number | undefined,
+    number | undefined,
+  ];
+  const date = Temporal.PlainDate.from({ year, month, day: dayNum });
+  if (start instanceof Temporal.PlainDate) return date;
+  if (hour === undefined) {
+    return date.toZonedDateTime({ timeZone: start.timeZoneId, plainTime: start.toPlainTime() });
+  }
+  const fields = { year, month, day: dayNum, hour, minute, second };
+  return m[7]
+    ? Temporal.ZonedDateTime.from({ ...fields, timeZone: 'UTC' }).withTimeZone(start.timeZoneId)
+    : Temporal.ZonedDateTime.from({ ...fields, timeZone: start.timeZoneId });
+}
+
+/** Parses DTSTART/RRULE text; unsupported constructs are reported instead of silently dropped. */
+export function parseRRule(text: string, options: ParseRRuleOptions = {}): ParseRRuleResult {
+  const unsupported: string[] = [];
+  let start: RecurrenceDate | undefined;
+  let rrule: string | undefined;
+
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (/^DTSTART[;:]/i.test(line)) {
+      const parsed = parseStart(line, options.resolveTimeZone);
+      if (typeof parsed === 'string') unsupported.push(parsed);
+      else start = parsed;
+    } else if (/^RRULE:/i.test(line)) rrule = line.slice(6);
+    else unsupported.push(line.split(/[;:]/)[0]!.toUpperCase());
+  }
+  if (!start && !unsupported.some(u => u.startsWith('DTSTART'))) start = options.start;
+  if (!start && !unsupported.some(u => u.startsWith('DTSTART'))) {
+    return fail('Missing DTSTART and no start option given.', text);
+  }
+
+  const values = new Map<string, string>();
+  for (const part of rrule?.split(';') ?? []) {
+    const eq = part.indexOf('=');
+    const key = (eq < 0 ? part : part.slice(0, eq)).toUpperCase();
+    const value = eq < 0 ? '' : part.slice(eq + 1);
+    if (!value) fail('Malformed RRULE part.', part);
+    if (KNOWN_PARTS.has(key)) values.set(key, value);
+    else unsupported.push(key);
+  }
+  if (rrule !== undefined && !values.has('FREQ')) fail('RRULE requires FREQ.', rrule);
+
+  if (!start || !rrule) {
+    return unsupported.length ? { ok: false, unsupported } : { ok: true, rule: { start: start! } };
+  }
+
+  const freqText = values.get('FREQ')!.toUpperCase();
+  const freq = FREQS[freqText];
+  if (!freq) unsupported.push('FREQ');
+
+  const rule: RecurrenceRule = { start, ...(freq && { freq }) };
+  const mutable = rule as { -readonly [K in keyof RecurrenceRule]: RecurrenceRule[K] };
+
+  const intervalText = values.get('INTERVAL');
+  if (intervalText) {
+    const interval = Number(intervalText);
+    if (!Number.isInteger(interval) || interval < 1) fail('Malformed INTERVAL.', intervalText);
+    if (interval !== 1) mutable.interval = interval;
+  }
+
+  const byDayTokens = values
+    .get('BYDAY')
+    ?.split(',')
+    .map(t => /^([+-]?\d)?(MO|TU|WE|TH|FR|SA|SU)$/i.exec(t.trim()));
+  if (byDayTokens?.includes(null)) fail('Malformed BYDAY.', values.get('BYDAY'));
+  const byDay = byDayTokens?.map(m => ({
+    nth: m![1] ? Number(m![1]) : undefined,
+    weekday: parseWeekday(m![2]!)!,
+  }));
+  const setPos = values.get('BYSETPOS');
+  const monthDay = values.get('BYMONTHDAY');
+
+  if (freq === 'weekly' && byDay) {
+    if (byDay.some(d => d.nth !== undefined)) unsupported.push('BYDAY');
+    else mutable.byDay = byDay.map(d => d.weekday);
+  } else if (freq === 'monthly' && byDay) {
+    const [only] = byDay;
+    const nth = only?.nth ?? (setPos ? Number(setPos) : undefined);
+    if (
+      byDay.length === 1 &&
+      only &&
+      nth !== undefined &&
+      NTHS.includes(nth) &&
+      (only.nth === undefined || !setPos)
+    ) {
+      mutable.monthly = {
+        weekday: only.weekday,
+        nth: nth as RecurrenceNth,
+      } satisfies RecurrenceMonthly;
+    } else unsupported.push('BYDAY');
+    if (only?.nth !== undefined && setPos) unsupported.push('BYSETPOS');
+  } else if (byDay) unsupported.push('BYDAY');
+  else if (setPos) unsupported.push('BYSETPOS');
+  if (setPos && !(freq === 'monthly' && byDay)) unsupported.push('BYSETPOS');
+
+  if (monthDay) {
+    const n = Number(monthDay);
+    if (freq === 'monthly' && !byDay && Number.isInteger(n) && n >= 1 && n <= 31) {
+      mutable.monthly = { byMonthDay: n };
+    } else unsupported.push('BYMONTHDAY');
+  }
+
+  const count = values.get('COUNT');
+  const until = values.get('UNTIL');
+  if (count && until) fail('RRULE cannot have both COUNT and UNTIL.', rrule);
+  if (count) {
+    const n = Number(count);
+    if (!Number.isInteger(n) || n < 1) fail('Malformed COUNT.', count);
+    mutable.end = { count: n };
+  } else if (until) mutable.end = { until: parseUntil(until, start) };
+
+  const wkst = values.get('WKST');
+  if (wkst) {
+    const w = parseWeekday(wkst);
+    if (!w) fail('Malformed WKST.', wkst);
+    else if (w !== 'mo') mutable.weekStart = w;
+  }
+
+  if (unsupported.length) return { ok: false, unsupported: [...new Set(unsupported)] };
+  const errors = recurrenceRuleErrors(rule);
+  if (errors.length) fail('Invalid recurrence rule.', errors);
+  return { ok: true, rule };
+}
