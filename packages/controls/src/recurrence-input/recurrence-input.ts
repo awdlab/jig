@@ -36,7 +36,14 @@ import {
   type RecurrenceTranslate,
 } from './describe';
 import { expandRecurrence } from './expand';
-import { applyStart, clampMonthDay, MAX_MONTH_DAY, seedPattern, startPattern } from './seed';
+import {
+  applyStart,
+  clampMonthDay,
+  MAX_MONTH_DAY,
+  seedPattern,
+  snapToPattern,
+  startPattern,
+} from './seed';
 import {
   isDateOnly,
   RECURRENCE_WEEKDAYS,
@@ -79,6 +86,14 @@ function canonical(rule: RecurrenceRule): RecurrenceRule {
     )
   ) as RecurrenceRule;
 }
+
+/** Compares rules by content: key-order and default insensitive, Temporal values by string. */
+const ruleKey = (rule: RecurrenceRule) =>
+  JSON.stringify(canonical(rule), (_, v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? Object.fromEntries(Object.entries(v).sort())
+      : v
+  );
 
 /**
  * Edits a {@link RecurrenceRule}: start, frequency, interval, weekdays, pattern and series end,
@@ -183,6 +198,22 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   /** Pattern fields cleared by "Does not repeat", restored on the next frequency pick. */
   private readonly _remembered = signal<Omit<RecurrenceRule, 'start'> | null>(null);
   private _lastEmitted: RecurrenceRule | null = null;
+  /** The start every snap is measured from: the start last typed in the panel or received from outside. */
+  private readonly _anchor = signal<RecurrenceDate | null>(null);
+  private readonly _syncAnchor = effect(() => {
+    const value = this.value() ?? null;
+    untracked(() => {
+      const last = this._lastEmitted;
+      if (value === last || (value && last && ruleKey(value) === ruleKey(last))) return;
+      if (!value || !last || ruleKey({ ...value, start: last.start }) !== ruleKey(last)) {
+        return this._anchor.set(value?.start ?? null);
+      }
+      // A host start change is applied like a start typed in the panel.
+      const next = applyStart(value, value.start, this.anchorOf(value));
+      this._anchor.set(value.start);
+      if (ruleKey(next) !== ruleKey(value)) this.emit(next);
+    });
+  });
 
   private readonly _translate: RecurrenceTranslate = (key, params) =>
     this._i18n.translate(`recurrenceInput_${key}`, params);
@@ -267,21 +298,22 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const freq = this.rule()?.freq;
     return freq === 'monthly' || freq === 'yearly' ? freq : null;
   });
-  /** The checked choice shows the rule's pattern, the other one the start's suggestion. */
+  /** The checked choice shows the rule's pattern, the other one the anchor's suggestion. */
   protected readonly patternChoices = computed(() => {
     const rule = this.rule();
     const freq = this.patternFreq();
     if (!rule || !freq) return null;
     const { start, pattern: own } = rule;
+    const anchor = this.anchorOf(rule);
     const monthOf = (mode: PatternMode) =>
-      mode === this.patternMode() ? (rule.month ?? start.month) : start.month;
+      mode === this.patternMode() ? (rule.month ?? anchor.month) : anchor.month;
     const day: PatternChoice<{ byMonthDay: number }> = {
       month: monthOf('day'),
-      pattern: own && 'byMonthDay' in own ? own : startPattern(start, 'day'),
+      pattern: own && 'byMonthDay' in own ? own : startPattern(anchor, 'day'),
     };
     const nth: PatternChoice<{ nth: RecurrenceNth; day: RecurrenceDayKind }> = {
       month: monthOf('nth'),
-      pattern: own && 'nth' in own ? own : startPattern(start, 'nth'),
+      pattern: own && 'nth' in own ? own : startPattern(anchor, 'nth'),
     };
     const phrase = ({ month, pattern }: PatternChoice) =>
       onPhrase(
@@ -410,6 +442,14 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     this.value.set(this._lastEmitted);
   }
 
+  private anchorOf(rule: RecurrenceRule): RecurrenceDate {
+    return this._anchor() ?? rule.start;
+  }
+
+  private emitSnapped(rule: RecurrenceRule) {
+    this.emit(snapToPattern(rule, this.anchorOf(rule)));
+  }
+
   private defaultStart(): RecurrenceDate {
     return this.timed()
       ? Temporal.Now.zonedDateTimeISO().round({ smallestUnit: 'hour', roundingMode: 'ceil' })
@@ -423,15 +463,18 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
       date,
       rule?.start ?? (this.timed() ? { timeZone: Temporal.Now.timeZoneId() } : 'date')
     );
+    const anchor = rule && this.anchorOf(rule);
+    this._anchor.set(start);
     if (!rule) return this.emit({ start });
     if (sameDate(start, rule.start)) return;
-    this.emit(applyStart(rule, start, rule.start));
+    this.emit(applyStart(rule, start, anchor ?? start));
   }
 
   protected setFrequency(freq: FrequencyOption | null) {
     const rule = this.rule();
     if (!freq || freq === (rule?.freq ?? 'none')) return;
-    const start = rule?.start ?? this.defaultStart();
+    const start = rule ? this.anchorOf(rule) : this.defaultStart();
+    if (!rule) this._anchor.set(start);
     if (freq === 'none') {
       if (rule) {
         const { start: _, ...pattern } = rule;
@@ -450,7 +493,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
         : seedPattern(freq, start, this.patternModes()[0] ?? 'day');
     const [onlyEnd] = this.endModes().length === 1 ? this.endModes() : [];
     const end = rest.end ?? (onlyEnd && defaultEnd(onlyEnd, start));
-    this.emit({ ...rest, ...seeded, start, freq, end });
+    this.emitSnapped({ ...rest, ...seeded, start, freq, end });
   }
 
   /** Rounds to an integer >= 1; an empty input keeps `previous`. */
@@ -462,7 +505,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const rule = this.rule();
     if (!rule?.freq) return;
     const interval = this.wholeNumber(n, rule.interval ?? 1);
-    if (interval !== (rule.interval ?? 1)) this.emit({ ...rule, interval });
+    if (interval !== (rule.interval ?? 1)) this.emitSnapped({ ...rule, interval });
     // Written back after emitting, so the re-entrant valueChange already sees the new rule.
     if (interval !== n) input.value.set(interval);
   }
@@ -472,14 +515,14 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     if (!rule) return;
     const days = rule.byDay ?? [weekdayOf(rule.start)];
     const byDay = RECURRENCE_WEEKDAYS.filter(d => (d === day ? on : days.includes(d)));
-    if (byDay.length) this.emit({ ...rule, byDay });
+    if (byDay.length) this.emitSnapped({ ...rule, byDay });
   }
 
   protected setPatternMode(mode: PatternMode) {
     const rule = this.rule();
     const freq = this.patternFreq();
     if (!rule || !freq || mode === this.patternMode()) return;
-    this.emit({ ...rule, ...seedPattern(freq, rule.start, mode) });
+    this.emitSnapped({ ...rule, ...seedPattern(freq, this.anchorOf(rule), mode) });
   }
 
   private emitPattern(edit: (choice: PatternChoice) => Partial<PatternChoice>) {
@@ -487,7 +530,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const current = this.patternChoices()?.[this.patternMode()];
     if (!rule || !current) return;
     const { month, pattern } = { ...current, ...edit(current) };
-    this.emit({ ...rule, pattern, month: rule.freq === 'yearly' ? month : undefined });
+    this.emitSnapped({ ...rule, pattern, month: rule.freq === 'yearly' ? month : undefined });
   }
 
   protected setMonthDay(byMonthDay: number | null) {

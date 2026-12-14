@@ -68,7 +68,7 @@ test('IO', async ({ page }, testInfo) => {
 
 test('does not repeat restores', async ({ page }) => {
   const rule = {
-    start: '2026-12-16',
+    start: '2026-12-18',
     freq: 'weekly',
     interval: 2,
     byDay: ['mo', 'fr'],
@@ -318,6 +318,139 @@ test('start change keeps edited pattern and snaps', async ({ page }) => {
   await expectOutput(handle, 'value', [
     { start: '2026-12-21', freq: 'weekly', byDay: ['mo', 'we'] },
   ]);
+});
+
+const THIRD_WEDNESDAY = `({ start: ${START}, freq: 'monthly', pattern: { nth: 3, day: 'we' } })`;
+const FIRST_MONDAY = { freq: 'monthly', pattern: { nth: 1, day: 'mo' } };
+
+/** The `start` of every emitted value. */
+async function starts(handle: Awaited<ReturnType<typeof load>>['handle']) {
+  const values = ((await handle.getOutputLog())['value'] ?? []) as Record<string, unknown>[];
+  return values.map(({ start }) => start);
+}
+
+test('pattern edit snaps the start', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(THIRD_WEDNESDAY) });
+
+  await recurrence.setPatternSelect('nth', 'first');
+  await recurrence.setPatternSelect('dayKind', 'Monday');
+  await expect
+    .poll(async () => (await handle.getOutputLog())['value']?.at(-1))
+    .toEqual({ start: '2027-01-04', ...FIRST_MONDAY });
+
+  await recurrence.setPatternSelect('nth', 'second');
+  await expect.poll(async () => (await starts(handle)).at(-1)).toBe('2027-01-11');
+});
+
+test('snaps are measured from the anchor', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(THIRD_WEDNESDAY) });
+
+  await recurrence.setPatternSelect('nth', 'second');
+  await expect.poll(() => starts(handle)).toEqual(['2027-01-13']);
+  await recurrence.setPatternSelect('dayKind', 'Monday');
+  await expect.poll(() => starts(handle)).toEqual(['2027-01-13', '2027-01-11']);
+});
+
+test('weekly toggles never ratchet', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(`({ start: ${START}, freq: 'weekly', byDay: ['we'] })`),
+  });
+
+  await recurrence.toggleWeekday('mo');
+  await recurrence.toggleWeekday('we');
+  await recurrence.toggleWeekday('we');
+  await expectOutput(handle, 'value', [
+    { start: '2026-12-16', freq: 'weekly', byDay: ['mo', 'we'] },
+    { start: '2026-12-21', freq: 'weekly', byDay: ['mo'] },
+    { start: '2026-12-16', freq: 'weekly', byDay: ['mo', 'we'] },
+  ]);
+});
+
+test('start edit after a snap keeps the chosen weekday', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(`({ start: ${START}, freq: 'weekly', byDay: ['we'] })`),
+  });
+
+  await recurrence.toggleWeekday('mo');
+  await recurrence.toggleWeekday('we');
+  await expect.poll(() => starts(handle)).toEqual(['2026-12-16', '2026-12-21']);
+  await recurrence.start.click();
+  await recurrence.start.selectDay(24);
+  await expect
+    .poll(async () => (await handle.getOutputLog())['value']?.at(-1))
+    .toEqual({ start: '2026-12-28', freq: 'weekly', byDay: ['mo'] });
+});
+
+test('start edit snaps an edited pattern', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(THIRD_WEDNESDAY) });
+
+  await recurrence.setPatternSelect('nth', 'first');
+  await recurrence.setPatternSelect('dayKind', 'Monday');
+  await expect.poll(async () => (await starts(handle)).at(-1)).toBe('2027-01-04');
+  await recurrence.start.click();
+  await recurrence.start.selectDay(20);
+  await expect
+    .poll(async () => (await handle.getOutputLog())['value']?.at(-1))
+    .toEqual({ start: '2027-02-01', ...FIRST_MONDAY });
+});
+
+test('host start change snaps', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(
+      `({ start: ${START}, freq: 'monthly', pattern: { nth: 3, day: 'we' }, end: { count: 5 } })`
+    ),
+  });
+  const end = { count: 5 };
+
+  await recurrence.setPatternSelect('nth', 'first');
+  await recurrence.setPatternSelect('dayKind', 'Monday');
+  await expect.poll(async () => (await starts(handle)).at(-1)).toBe('2027-01-04');
+  await handle.setInputs({
+    value: evalValue(
+      `({ start: Temporal.PlainDate.from('2027-01-20'), freq: 'monthly', pattern: { nth: 1, day: 'mo' }, end: { count: 5 } })`
+    ),
+  });
+  await expectOutput(handle, 'value', [
+    { start: '2027-01-06', freq: 'monthly', pattern: { nth: 1, day: 'we' }, end },
+    { start: '2027-01-04', ...FIRST_MONDAY, end },
+    { start: '2027-02-01', ...FIRST_MONDAY, end },
+  ]);
+
+  await handle.setInputs({
+    value: evalValue(`({ start: ${START}, freq: 'monthly', pattern: { nth: 1, day: 'mo' } })`),
+  });
+  await expect(recurrence.count.locator).toHaveCount(0);
+  expect(await starts(handle)).toEqual(['2027-01-06', '2027-01-04', '2027-02-01']);
+});
+
+test('host start change reseeds an unedited pattern', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(`({ start: ${START} })`) });
+
+  await recurrence.setFrequency('weeks');
+  await expectOutput(handle, 'value', [{ start: '2026-12-16', freq: 'weekly', byDay: ['we'] }]);
+  await handle.setInputs({
+    value: evalValue(
+      `({ start: Temporal.PlainDate.from('2026-12-17'), freq: 'weekly', byDay: ['we'] })`
+    ),
+  });
+  await expectOutput(handle, 'value', [
+    { start: '2026-12-16', freq: 'weekly', byDay: ['we'] },
+    { start: '2026-12-17', freq: 'weekly', byDay: ['th'] },
+  ]);
+});
+
+test('never-matching yearly keeps the start', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(
+      `({ start: ${START}, freq: 'yearly', interval: 3, month: 2, pattern: { byMonthDay: 29 } })`
+    ),
+  });
+
+  await recurrence.setInterval(4);
+  await expectOutput(handle, 'value', [
+    { start: '2026-12-16', freq: 'yearly', interval: 4, month: 2, pattern: { byMonthDay: 29 } },
+  ]);
+  await recurrence.expectPreview(['Wed, Dec 16']);
 });
 
 test('feature restrictions', async ({ page }) => {
