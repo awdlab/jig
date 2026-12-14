@@ -134,7 +134,7 @@ test('restricted end mode shown as stored', async ({ page }) => {
   await recurrence.end('never').expectChecked(false);
   await recurrence.end('count').expectChecked();
   await recurrence.count.expectValue('5');
-  expect((await handle.getOutputLog())['value']).toBeUndefined();
+  expect(await handle.getOutputLog()).toEqual({});
 });
 
 test('mismatching import', async ({ page }) => {
@@ -145,7 +145,7 @@ test('mismatching import', async ({ page }) => {
   await recurrence.monthly('day').expectText('on day 20');
   await recurrence.monthly('day').expectChecked();
   await recurrence.monthly('weekday').expectText('on the third Wednesday');
-  expect((await handle.getOutputLog())['value']).toBeUndefined();
+  expect(await handle.getOutputLog()).toEqual({});
 });
 
 test('start change keeps edited pattern', async ({ page }) => {
@@ -342,6 +342,38 @@ test('touched once focus leaves field and popover', async ({ page }) => {
   await expect.poll(touched).toEqual([true]);
 });
 
+test('inline marks touched on blur', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(WEEKLY) });
+
+  await recurrence.interval.focus();
+  expect((await handle.getOutputLog())['touched']).toBeUndefined();
+  await recurrence.interval.blur();
+  await expect.poll(async () => (await handle.getOutputLog())['touched']).toEqual([true]);
+});
+
+test('disabling closes the popover', async ({ page }) => {
+  const { handle, recurrence } = await load(
+    page,
+    { value: evalValue(WEEKLY), disabled: false },
+    { field: true }
+  );
+
+  await recurrence.open();
+  await handle.setInputs({ disabled: true });
+  await recurrence.expectOpened(false);
+});
+
+test('invalid state is on the field', async ({ page }) => {
+  const { recurrence } = await load(
+    page,
+    { value: evalValue(WEEKLY), invalid: true, invalidOn: 'immediate' },
+    { field: true }
+  );
+
+  await expect(recurrence.field).toHaveAttribute('aria-invalid', 'true');
+  await expect(recurrence.field).toHaveClass(new RegExp(recurrence.classes.invalid.slice(1)));
+});
+
 test('disabled or readonly field does not open', async ({ page }) => {
   const { handle, recurrence } = await load(
     page,
@@ -381,5 +413,6 @@ test('field in a labelled input field', async ({ page }) => {
   await recurrence.expectOpened();
   const controls = await recurrence.field.getAttribute('aria-controls');
   await expect(page.locator(`[id="${controls}"]`).getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Repeat');
   await expectNoA11yViolations(page);
 });

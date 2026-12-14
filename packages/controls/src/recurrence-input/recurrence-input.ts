@@ -3,10 +3,12 @@ import {
   booleanAttribute,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { JigPt, provideSelf, ValueControlBase } from '@awdlab/jig/base';
@@ -153,6 +155,10 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
 
   private readonly _popover = viewChild(JigPopover);
   private readonly _field = viewChild('field', { read: ElementRef<HTMLElement> });
+  private readonly _inputField = inject(JigInputField, { optional: true });
+  private readonly _hideWhenDisabled = effect(() => {
+    if (this.disabled() && !this.inline()) untracked(() => this._popover()?.hide());
+  });
   public override readonly isFieldControl = true;
   public override readonly empty = computed(() => this.value() == null);
   protected get anchorElement(): HTMLElement {
@@ -175,6 +181,8 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const rule = this.rule();
     return rule ? describeRecurrence(rule, this._translate, this._locale()) : '';
   });
+  /** The panel's name: the control's own label, else the wrapping field's. */
+  protected readonly panelLabel = computed(() => this.label() ?? this._inputField?.label() ?? null);
   /** Names the field by its label, then the summary, so the visible text is part of the name. */
   protected readonly fieldLabelledBy = computed(() =>
     [this.labelledBy(), this.label() && this.inputId(), `${this.inputId()}_summary`]
@@ -306,6 +314,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   protected onKeyDown(event: KeyboardEvent) {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     event.preventDefault();
+    event.stopPropagation();
     if (this._popover()?.open()) this.hide();
     else this.show();
   }
