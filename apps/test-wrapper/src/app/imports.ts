@@ -53,6 +53,7 @@ export const IMPORTS = {
   radioGroup: () => import('@awdlab/jig/radio').then(m => m.JigRadioGroup),
   rating: () => import('@awdlab/jig/rating').then(m => m.JigRating),
   reactiveForms: () => import('@angular/forms').then(m => m.ReactiveFormsModule),
+  recurrenceInput: () => import('@awdlab/jig/recurrence-input').then(m => m.JigRecurrenceInput),
   resizable: () => import('@awdlab/jig/directives').then(m => m.JigResizable),
   rovingGroup: () => [
     import('@awdlab/jig/roving-group').then(m => m.JigRovingGroup),

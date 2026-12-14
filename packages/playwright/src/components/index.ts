@@ -34,6 +34,7 @@ export * from './paginator.js';
 export * from './popover.js';
 export * from './progress.js';
 export * from './radio.js';
+export * from './recurrence-input.js';
 export * from './rating.js';
 export * from './scroller.js';
 export * from './select-button.js';

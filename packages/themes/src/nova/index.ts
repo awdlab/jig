@@ -49,6 +49,7 @@ import { progressStyles } from '@awdlab/jig-themes/nova/progress';
 import { radioStyles } from '@awdlab/jig-themes/nova/radio';
 import { radioGroupStyles } from '@awdlab/jig-themes/nova/radio-group';
 import { ratingStyles } from '@awdlab/jig-themes/nova/rating';
+import { recurrenceInputStyles } from '@awdlab/jig-themes/nova/recurrence-input';
 import { scrollerStyles } from '@awdlab/jig-themes/nova/scroller';
 import { selectStyles } from '@awdlab/jig-themes/nova/select';
 import { selectButtonStyles } from '@awdlab/jig-themes/nova/select-button';
@@ -145,6 +146,7 @@ export const nova = createTheme(
     radioGroupStyles,
     radioStyles,
     ratingStyles,
+    recurrenceInputStyles,
     resizableStyles,
     ring,
     scrollerStyles,

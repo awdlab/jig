@@ -1,0 +1,329 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { booleanAttribute, Component, computed, inject, input, signal } from '@angular/core';
+import { JigPt, provideSelf, ValueControlBase } from '@awdlab/jig/base';
+import { JigButtonGroup } from '@awdlab/jig/button-group';
+import { JigCalendar, WEEK_DAYS, type WeekDay } from '@awdlab/jig/calendar';
+import { I18n } from '@awdlab/jig/i18n';
+import { JigInputField } from '@awdlab/jig/input-field';
+import { JigNumberInput } from '@awdlab/jig/number-input';
+import { JigRadio, JigRadioGroup } from '@awdlab/jig/radio';
+import { JigSelect } from '@awdlab/jig/select';
+import { JigToggleButton } from '@awdlab/jig/toggle-button';
+import { recurrenceInputControlTemplate } from '@awdlab/jig-themes/templates/recurrence-input';
+
+import { fromDate, toDate } from './date-bridge';
+import { onPhrase, type RecurrenceTranslate } from './describe';
+import { expandRecurrence } from './expand';
+import { reseedOnStartChange, seedPattern } from './seed';
+import {
+  isDateOnly,
+  RECURRENCE_WEEKDAYS,
+  recurrenceRuleErrors,
+  weekdayOf,
+  type RecurrenceDate,
+  type RecurrenceFrequency,
+  type RecurrenceRule,
+  type RecurrenceWeekday,
+} from './types';
+
+import type { JigItem } from '@awdlab/jig/api';
+
+type MonthlyMode = 'day' | 'weekday';
+type EndMode = 'never' | 'until' | 'count';
+type FrequencyOption = RecurrenceFrequency | 'none';
+
+const toRecurrenceWeekday = (day: WeekDay) => day.slice(0, 2) as RecurrenceWeekday;
+const sameDate = (a: RecurrenceDate, b: RecurrenceDate) => String(a) === String(b);
+
+/** Drops undefined fields and the defaults `interval: 1` / `weekStart: 'mo'`. */
+function canonical(rule: RecurrenceRule): RecurrenceRule {
+  return Object.fromEntries(
+    Object.entries(rule).filter(
+      ([key, v]) =>
+        v !== undefined && !(key === 'interval' && v === 1) && !(key === 'weekStart' && v === 'mo')
+    )
+  ) as RecurrenceRule;
+}
+
+/**
+ * Edits a {@link RecurrenceRule}: start, frequency, interval, weekdays, monthly variant and series end,
+ * with a preview of the next occurrences.
+ *
+ * @category control
+ */
+@Component({
+  selector: 'jig-recurrence-input',
+  templateUrl: './recurrence-input.html',
+  imports: [
+    NgTemplateOutlet,
+    JigPt,
+    JigButtonGroup,
+    JigCalendar,
+    JigInputField,
+    JigNumberInput,
+    JigRadio,
+    JigRadioGroup,
+    JigSelect,
+    JigToggleButton,
+  ],
+  providers: [provideSelf(JigRecurrenceInput)],
+  host: {
+    '[attr.aria-invalid]': 'invalidState() ? "true" : null',
+  },
+})
+export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', RecurrenceRule | null> {
+  /**
+   * Shows the panel inline instead of a field with a popover.
+   * @default false
+   */
+  public readonly inline = input(false, { transform: booleanAttribute });
+  /**
+   * The units offered in the unit select; a single entry hides the select. A stored `freq` outside the
+   * list is still shown.
+   * @default ['daily', 'weekly', 'monthly', 'yearly']
+   */
+  public readonly frequencies = input<readonly RecurrenceFrequency[]>([
+    'daily',
+    'weekly',
+    'monthly',
+    'yearly',
+  ]);
+  /**
+   * The monthly variants offered: on a day of the month, or on the nth weekday. A single entry hides the
+   * picker.
+   * @default ['day', 'weekday']
+   */
+  public readonly monthlyModes = input<readonly MonthlyMode[]>(['day', 'weekday']);
+  /**
+   * The series ends offered; a single entry hides the picker.
+   * @default ['never', 'until', 'count']
+   */
+  public readonly endModes = input<readonly EndMode[]>(['never', 'until', 'count']);
+  /**
+   * Hides the start row, for hosts that own the start date themselves.
+   * @default false
+   */
+  public readonly hideStart = input(false, { transform: booleanAttribute });
+  /**
+   * Whether a rule created from `null` starts with a time ({@link RecurrenceDate} `ZonedDateTime`). Once a
+   * value exists, the type of its `start` wins.
+   * @default false
+   */
+  public readonly timed = input(false, { transform: booleanAttribute });
+  /**
+   * The first weekday in the weekday picker; new rules also take it as their `weekStart`.
+   * @default monday
+   */
+  public readonly firstDayOfWeek = input<WeekDay>('monday');
+  /**
+   * How many upcoming occurrences the preview lists; `0` hides the preview.
+   * @default 3
+   */
+  public readonly previewCount = input(3);
+
+  private readonly _i18n = inject(I18n);
+  protected readonly i18n = this._i18n.translations;
+  protected readonly theme = this.injectThemeTemplate(recurrenceInputControlTemplate, {
+    root: true,
+    invalid: () => this.invalidState(),
+  });
+
+  /** Pattern fields cleared by "Does not repeat", restored on the next frequency pick. */
+  private readonly _remembered = signal<Omit<RecurrenceRule, 'start'> | null>(null);
+
+  private readonly _translate: RecurrenceTranslate = (key, params) =>
+    this._i18n.translate(`recurrenceInput_${key}`, params);
+  private readonly _locale = computed(() => this._i18n.language() || 'en');
+
+  protected readonly rule = computed(() => this.value() ?? null);
+  protected readonly isTimed = computed(() => {
+    const rule = this.rule();
+    return rule ? !isDateOnly(rule.start) : this.timed();
+  });
+  protected readonly dateFormat = computed(() =>
+    this.isTimed() ? 'MM/dd/yyyy HH:mm' : 'MM/dd/yyyy'
+  );
+  protected readonly startDate = computed(() => {
+    const rule = this.rule();
+    return rule ? toDate(rule.start) : null;
+  });
+  protected readonly count = computed(() => {
+    const end = this.rule()?.end;
+    return end && 'count' in end ? end.count : null;
+  });
+  protected readonly untilDate = computed(() => {
+    const end = this.rule()?.end;
+    return end && 'until' in end ? toDate(end.until) : null;
+  });
+
+  protected readonly frequencyOptions = computed<JigItem<unknown, FrequencyOption>[]>(() => {
+    const freq = this.rule()?.freq;
+    const allowed = this.frequencies();
+    const units = freq && !allowed.includes(freq) ? [...allowed, freq] : allowed;
+    return [
+      { label: this.i18n.recurrenceInput_doesNotRepeat, value: 'none' },
+      ...units.map(unit => ({
+        label: this.i18n[`recurrenceInput_unit_${unit}`],
+        value: unit,
+        disabled: unit === 'hourly' && !this.isTimed(),
+      })),
+    ];
+  });
+  protected readonly unitLabel = computed(() => {
+    const freq = this.rule()?.freq;
+    return freq ? this.i18n[`recurrenceInput_unit_${freq}`]() : '';
+  });
+  protected readonly showFrequencyPicker = computed(() => {
+    const freq = this.rule()?.freq;
+    return this.frequencies().length > 1 || (!!freq && !this.frequencies().includes(freq));
+  });
+
+  protected readonly weekdays = computed(() => {
+    const first = WEEK_DAYS.indexOf(this.firstDayOfWeek());
+    const rule = this.rule();
+    const active = rule ? (rule.byDay ?? [weekdayOf(rule.start)]) : [];
+    return [...WEEK_DAYS.slice(first), ...WEEK_DAYS.slice(0, first)].map(name => {
+      const day = toRecurrenceWeekday(name);
+      return {
+        day,
+        label: this.i18n[`calendar_weekdaysShort_${name}`](),
+        active: active.includes(day),
+        last: active.length === 1 && active[0] === day,
+      };
+    });
+  });
+
+  protected readonly monthlyMode = computed<MonthlyMode>(() => {
+    const monthly = this.rule()?.monthly;
+    return monthly && 'nth' in monthly ? 'weekday' : 'day';
+  });
+  protected readonly showMonthlyPicker = computed(
+    () => this.monthlyModes().length > 1 || !this.monthlyModes().includes(this.monthlyMode())
+  );
+  protected readonly monthlyLabels = computed(() => {
+    const rule = this.rule();
+    if (!rule) return { day: '', weekday: '' };
+    const label = (mode: MonthlyMode) => {
+      const monthly =
+        this.monthlyMode() === mode
+          ? rule.monthly
+          : seedPattern('monthly', rule.start, mode).monthly;
+      return onPhrase(
+        { start: rule.start, freq: 'monthly', monthly },
+        this._translate,
+        this._locale()
+      );
+    };
+    return { day: label('day'), weekday: label('weekday') };
+  });
+
+  protected readonly endMode = computed<EndMode>(() => {
+    const end = this.rule()?.end;
+    return end ? ('count' in end ? 'count' : 'until') : 'never';
+  });
+  protected readonly showEndPicker = computed(
+    () => this.endModes().length > 1 || !this.endModes().includes(this.endMode())
+  );
+
+  protected readonly preview = computed(() => {
+    const rule = this.rule();
+    const count = this.previewCount();
+    if (!rule?.freq || count <= 0 || recurrenceRuleErrors(rule).length) return [];
+    const to = rule.start.add({ years: 100 });
+    return expandRecurrence(rule, { from: rule.start, to }, count).map(date =>
+      date.toLocaleString(this._locale(), { weekday: 'short', month: 'short', day: 'numeric' })
+    );
+  });
+
+  private emit(rule: RecurrenceRule) {
+    this.value.set(canonical(rule));
+  }
+
+  private defaultStart(): RecurrenceDate {
+    return this.timed()
+      ? Temporal.Now.zonedDateTimeISO().round({ smallestUnit: 'hour', roundingMode: 'ceil' })
+      : Temporal.Now.plainDateISO();
+  }
+
+  protected setStart(date: Date | null) {
+    const rule = this.rule();
+    if (!date) return;
+    const start = fromDate(
+      date,
+      rule?.start ?? (this.timed() ? { timeZone: Temporal.Now.timeZoneId() } : 'date')
+    );
+    if (!rule) return this.emit({ start });
+    if (sameDate(start, rule.start)) return;
+    this.emit(reseedOnStartChange({ ...rule, start }, rule.start));
+  }
+
+  protected setFrequency(freq: FrequencyOption | null) {
+    const rule = this.rule();
+    if (!freq || freq === (rule?.freq ?? 'none')) return;
+    const start = rule?.start ?? this.defaultStart();
+    if (freq === 'none') {
+      if (rule) {
+        const { start: _, ...pattern } = rule;
+        this._remembered.set(pattern);
+      }
+      return this.emit({ start });
+    }
+    const weekStart = toRecurrenceWeekday(this.firstDayOfWeek());
+    const base: Omit<RecurrenceRule, 'start'> = rule?.freq
+      ? rule
+      : (this._remembered() ?? { weekStart });
+    this._remembered.set(null);
+    const { byDay, monthly, ...rest } = base;
+    const pattern =
+      base.freq === freq
+        ? { byDay, monthly }
+        : seedPattern(freq, start, this.monthlyModes()[0] ?? 'day');
+    this.emit({ ...rest, ...pattern, start, freq });
+  }
+
+  protected setInterval(interval: number | null) {
+    const rule = this.rule();
+    if (!rule?.freq || (interval ?? 1) === (rule.interval ?? 1)) return;
+    this.emit({ ...rule, interval: interval ?? 1 });
+  }
+
+  protected toggleWeekday(day: RecurrenceWeekday, on: boolean) {
+    const rule = this.rule();
+    if (!rule) return;
+    const days = rule.byDay ?? [weekdayOf(rule.start)];
+    const byDay = RECURRENCE_WEEKDAYS.filter(d => (d === day ? on : days.includes(d)));
+    if (byDay.length) this.emit({ ...rule, byDay });
+  }
+
+  protected setMonthlyMode(mode: MonthlyMode) {
+    const rule = this.rule();
+    if (!rule || mode === this.monthlyMode()) return;
+    this.emit({ ...rule, ...seedPattern('monthly', rule.start, mode) });
+  }
+
+  protected setEndMode(mode: EndMode) {
+    const rule = this.rule();
+    if (!rule || mode === this.endMode()) return;
+    const end =
+      mode === 'count'
+        ? { count: 10 }
+        : mode === 'until'
+          ? { until: rule.start.add({ months: 1 }) }
+          : undefined;
+    this.emit({ ...rule, end });
+  }
+
+  protected setCount(count: number | null) {
+    const rule = this.rule();
+    if (!rule || !count || (rule.end && 'count' in rule.end && rule.end.count === count)) return;
+    this.emit({ ...rule, end: { count } });
+  }
+
+  protected setUntil(date: Date | null) {
+    const rule = this.rule();
+    if (!rule || !date) return;
+    const until = fromDate(date, rule.start);
+    if (rule.end && 'until' in rule.end && sameDate(rule.end.until, until)) return;
+    this.emit({ ...rule, end: { until } });
+  }
+}

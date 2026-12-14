@@ -38,6 +38,7 @@ import { progressStyles } from '@awdlab/jig-themes/base/progress';
 import { radioStyles } from '@awdlab/jig-themes/base/radio';
 import { radioGroupStyles } from '@awdlab/jig-themes/base/radio-group';
 import { ratingStyles } from '@awdlab/jig-themes/base/rating';
+import { recurrenceInputStyles } from '@awdlab/jig-themes/base/recurrence-input';
 import { scrollerStyles } from '@awdlab/jig-themes/base/scroller';
 import { selectStyles } from '@awdlab/jig-themes/base/select';
 import { selectButtonStyles } from '@awdlab/jig-themes/base/select-button';
@@ -104,6 +105,7 @@ export const baseStyles = {
   radio: radioStyles,
   radioGroup: radioGroupStyles,
   rating: ratingStyles,
+  recurrenceInput: recurrenceInputStyles,
   resizable: resizableStyles,
   scroller: scrollerStyles,
   scrollShadow: scrollShadowStyles,

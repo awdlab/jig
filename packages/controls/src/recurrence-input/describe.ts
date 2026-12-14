@@ -17,7 +17,11 @@ function weekdayName(day: RecurrenceWeekday, locale: string, weekday: 'short' | 
     .toLocaleString(locale, { weekday });
 }
 
-function onPhrase(rule: RecurrenceRule, t: RecurrenceTranslate, locale: string): string | null {
+export function onPhrase(
+  rule: RecurrenceRule,
+  t: RecurrenceTranslate,
+  locale: string
+): string | null {
   if (rule.freq === 'weekly') {
     const first = RECURRENCE_WEEKDAYS.indexOf(rule.weekStart ?? 'mo');
     const days = new Set(rule.byDay ?? [weekdayOf(rule.start)]);

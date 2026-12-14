@@ -49,6 +49,7 @@ import { progressStyles } from '@awdlab/jig-themes/shade/progress';
 import { radioStyles } from '@awdlab/jig-themes/shade/radio';
 import { radioGroupStyles } from '@awdlab/jig-themes/shade/radio-group';
 import { ratingStyles } from '@awdlab/jig-themes/shade/rating';
+import { recurrenceInputStyles } from '@awdlab/jig-themes/shade/recurrence-input';
 import { scrollerStyles } from '@awdlab/jig-themes/shade/scroller';
 import { selectStyles } from '@awdlab/jig-themes/shade/select';
 import { selectButtonStyles } from '@awdlab/jig-themes/shade/select-button';
@@ -139,6 +140,7 @@ export const shade = createTheme(
     radioGroupStyles,
     radioStyles,
     ratingStyles,
+    recurrenceInputStyles,
     resizableStyles,
     scrollerStyles,
     scrollShadowStyles,

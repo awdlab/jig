@@ -1,0 +1,218 @@
+<ng-container *ngTemplateOutlet="panel"></ng-container>
+
+<ng-template #panel>
+  @let r = rule();
+  <div
+    [ptInt]="this"
+    [ptClass]="{ inline: inline() }"
+    [attr.role]="inline() ? 'group' : null"
+    [attr.id]="inline() ? inputId() : null"
+    [attr.aria-label]="inline() ? label() : null"
+    [attr.aria-labelledby]="inline() ? labelledBy() : null"
+  >
+    @if (!hideStart()) {
+      <div [ptInt]="this" [ptClass]="'row'">
+        <span [ptInt]="this" [ptClass]="'row-label'" [id]="inputId() + '_starts'">
+          {{ i18n.recurrenceInput_starts() }}
+        </span>
+        <div>
+          <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
+            <jig-calendar
+              [ptInt]="this"
+              [ptDep]="'start'"
+              [labelledBy]="inputId() + '_starts'"
+              [value]="startDate()"
+              [showTime]="isTimed()"
+              [format]="dateFormat()"
+              [firstDayOfWeek]="firstDayOfWeek()"
+              [disabled]="disabled()"
+              [readonly]="readonly()"
+              (valueChange)="setStart($event)"
+            />
+          </jig-input-field>
+        </div>
+      </div>
+    }
+
+    @if (showFrequencyPicker() || r?.freq) {
+      <div [ptInt]="this" [ptClass]="'row'">
+        <span [ptInt]="this" [ptClass]="'row-label'" [id]="inputId() + '_repeat'">
+          {{ i18n.recurrenceInput_repeatEvery() }}
+        </span>
+        <div>
+          @if (r?.freq) {
+            <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
+              <input
+                jigNumberInput
+                [ptInt]="this"
+                [ptDep]="'interval'"
+                [min]="1"
+                [labelledBy]="inputId() + '_repeat'"
+                [value]="r?.interval ?? 1"
+                [disabled]="disabled()"
+                [readonly]="readonly()"
+                (valueChange)="setInterval($event)"
+              />
+            </jig-input-field>
+          }
+          @if (showFrequencyPicker()) {
+            <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
+              <jig-select
+                [ptInt]="this"
+                [ptDep]="'frequency'"
+                [labelledBy]="inputId() + '_repeat'"
+                [options]="frequencyOptions()"
+                [value]="r?.freq ?? 'none'"
+                [disabled]="disabled()"
+                [readonly]="readonly()"
+                (valueChange)="setFrequency($event)"
+              />
+            </jig-input-field>
+          } @else {
+            <span>{{ unitLabel() }}</span>
+          }
+        </div>
+      </div>
+    }
+
+    @if (r?.freq === 'weekly') {
+      <div [ptInt]="this" [ptClass]="'row'">
+        <span [ptInt]="this" [ptClass]="'row-label'" [id]="inputId() + '_on'">
+          {{ i18n.recurrenceInput_on() }}
+        </span>
+        <div [ptInt]="this" [ptClass]="'weekdays'">
+          <jig-button-group
+            [ptInt]="this"
+            [ptDep]="'weekday-group'"
+            [attr.aria-labelledby]="inputId() + '_on'"
+          >
+            @for (w of weekdays(); track w.day) {
+              <jig-toggle-button
+                [ptInt]="this"
+                [ptDep]="'weekday'"
+                [attr.data-testid]="'recurrence-weekday-' + w.day"
+                [label]="w.label"
+                [value]="w.active"
+                [disabled]="disabled()"
+                [readonly]="readonly() || w.last"
+                (valueChange)="toggleWeekday(w.day, $event)"
+              />
+            }
+          </jig-button-group>
+        </div>
+      </div>
+    }
+
+    @if (r?.freq === 'monthly' && showMonthlyPicker()) {
+      <div [ptInt]="this" [ptClass]="'row'">
+        <span [ptInt]="this" [ptClass]="'row-label'" [id]="inputId() + '_monthly'">
+          {{ i18n.recurrenceInput_on() }}
+        </span>
+        <div>
+          <jig-radio-group
+            [ptInt]="this"
+            [ptDep]="'monthly'"
+            [labelledBy]="inputId() + '_monthly'"
+            [value]="monthlyMode()"
+            [disabled]="disabled()"
+            [readonly]="readonly()"
+            (valueChange)="setMonthlyMode($event)"
+          >
+            @for (mode of monthlyModes(); track mode) {
+              <jig-radio [value]="mode" [attr.data-testid]="'recurrence-monthly-' + mode">
+                {{ monthlyLabels()[mode] }}
+              </jig-radio>
+            }
+            @if (!monthlyModes().includes(monthlyMode())) {
+              <jig-radio
+                [value]="monthlyMode()"
+                [attr.data-testid]="'recurrence-monthly-' + monthlyMode()"
+              >
+                {{ monthlyLabels()[monthlyMode()] }}
+              </jig-radio>
+            }
+          </jig-radio-group>
+        </div>
+      </div>
+    }
+
+    @if (r?.freq && (showEndPicker() || endMode() !== 'never')) {
+      <div [ptInt]="this" [ptClass]="'row'">
+        <span [ptInt]="this" [ptClass]="'row-label'" [id]="inputId() + '_ends'">
+          {{ i18n.recurrenceInput_ends() }}
+        </span>
+        <div>
+          @if (showEndPicker()) {
+            <jig-radio-group
+              [ptInt]="this"
+              [ptDep]="'end'"
+              [labelledBy]="inputId() + '_ends'"
+              [value]="endMode()"
+              [disabled]="disabled()"
+              [readonly]="readonly()"
+              (valueChange)="setEndMode($event)"
+            >
+              @for (mode of endModes(); track mode) {
+                <jig-radio [value]="mode" [attr.data-testid]="'recurrence-end-' + mode">
+                  @switch (mode) {
+                    @case ('never') {
+                      {{ i18n.recurrenceInput_never() }}
+                    }
+                    @case ('until') {
+                      {{ i18n.recurrenceInput_onDate() }}
+                    }
+                    @case ('count') {
+                      {{ i18n.recurrenceInput_after() }}
+                    }
+                  }
+                </jig-radio>
+              }
+            </jig-radio-group>
+          }
+          @if (endMode() === 'until') {
+            <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
+              <jig-calendar
+                [ptInt]="this"
+                [ptDep]="'until'"
+                [label]="i18n.recurrenceInput_onDate()"
+                [value]="untilDate()"
+                [showTime]="isTimed()"
+                [format]="dateFormat()"
+                [firstDayOfWeek]="firstDayOfWeek()"
+                [disabled]="disabled()"
+                [readonly]="readonly()"
+                (valueChange)="setUntil($event)"
+              />
+            </jig-input-field>
+          } @else if (endMode() === 'count') {
+            <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
+              <input
+                jigNumberInput
+                [ptInt]="this"
+                [ptDep]="'count'"
+                [min]="1"
+                [label]="i18n.recurrenceInput_times()"
+                [value]="count()"
+                [disabled]="disabled()"
+                [readonly]="readonly()"
+                (valueChange)="setCount($event)"
+              />
+            </jig-input-field>
+            <span>{{ i18n.recurrenceInput_times() }}</span>
+          }
+        </div>
+      </div>
+    }
+
+    @if (preview().length) {
+      <div [ptInt]="this" [ptClass]="'row'">
+        <span [ptInt]="this" [ptClass]="'row-label'">{{ i18n.recurrenceInput_next() }}</span>
+        <div [ptInt]="this" [ptClass]="'preview'">
+          @for (item of preview(); track $index) {
+            <span [ptInt]="this" [ptClass]="'preview-item'">{{ item }}</span>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</ng-template>
