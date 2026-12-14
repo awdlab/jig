@@ -24,6 +24,16 @@ With native Temporal (no polyfill), add `"esnext.temporal"` to the `lib` option 
 - `timed` makes a rule created from `null` start with a time; once a value
   exists, the type of its `start` wins.
 
+- Monthly and yearly rules pick a day with `pattern`: `{ byMonthDay: 15 }` (`-1` is the
+  last day; a month without that day is skipped) or `{ nth: 2, day: 'su' }` (`nth` is 1 to 4 or `-1`;
+  `day` is a weekday, `'weekday'` or `'weekendDay'`). Yearly rules also set `month` (1 to 12).
+
+### Snapping the start
+
+When the picked pattern does not match `start`, the start moves forward to the first match,
+measured from the start the user last typed. A host change of only `start` snaps the same
+way; a new value or an imported rule is never touched.
+
 ### Basic Usage
 
 {{ demo: Demo_RecurrenceInput_Base }}
@@ -31,6 +41,10 @@ With native Temporal (no polyfill), add `"esnext.temporal"` to the `lib` option 
 ### Inline
 
 {{ demo: Demo_RecurrenceInput_Inline }}
+
+### Monthly and yearly patterns
+
+{{ demo: Demo_RecurrenceInput_Patterns }}
 
 ### Restricting choices
 
@@ -60,6 +74,9 @@ toRRule({ start: Temporal.PlainDate.from('2026-01-05'), freq: 'weekly', byDay: [
 // DTSTART;VALUE=DATE:20260105
 // RRULE:FREQ=WEEKLY;BYDAY=MO
 ```
+
+Besides the basic forms, `toRRule` and `parseRRule` handle `BYSETPOS` with a
+weekday or weekend-day set, `BYMONTHDAY=-1` and `BYMONTH`.
 
 `parseRRule(text, { start?, resolveTimeZone? })` reads one back. It never alters
 an imported rule: anything it cannot represent comes back as

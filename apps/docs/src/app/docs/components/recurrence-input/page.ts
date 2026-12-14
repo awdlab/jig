@@ -2,6 +2,7 @@ import { JigDocsRecurrenceInputPlayground } from './playground';
 import { Demo_RecurrenceInput_Base } from '../../../demos/recurrence-input/base';
 import { Demo_RecurrenceInput_EventForm } from '../../../demos/recurrence-input/event-form';
 import { Demo_RecurrenceInput_Inline } from '../../../demos/recurrence-input/inline';
+import { Demo_RecurrenceInput_Patterns } from '../../../demos/recurrence-input/patterns';
 import { Demo_RecurrenceInput_Restricted } from '../../../demos/recurrence-input/restricted';
 import { Demo_RecurrenceInput_Rrule } from '../../../demos/recurrence-input/rrule';
 import { i18nKeys } from '../../../utils/i18n-doc';
@@ -21,6 +22,7 @@ export const RecurrenceInputPage: JigDocsPage = {
       components: [
         Demo_RecurrenceInput_Base,
         Demo_RecurrenceInput_Inline,
+        Demo_RecurrenceInput_Patterns,
         Demo_RecurrenceInput_Restricted,
         Demo_RecurrenceInput_EventForm,
         Demo_RecurrenceInput_Rrule,
