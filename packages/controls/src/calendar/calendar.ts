@@ -272,8 +272,10 @@ export class JigCalendar extends CalendarTemplates {
    * calendar is wrapped in a `jig-input-field` — the outer field delegates the
    * click here (with the real coordinates) instead of synthesising a
    * coordinate-less click. Invoked by the calendar's own field click too.
+   * An inline calendar claims the click so its days and buttons handle it themselves.
    */
   public override focusFromPointer(event: MouseEvent): boolean {
+    if (this.inline()) return true;
     const isTouch = this._platform.isTouchDevice();
     if (isTouch && this._trigger()?.nativeElement.contains(event.target as Node)) {
       this.show();
