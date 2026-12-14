@@ -285,19 +285,39 @@ describe('parseRRule patterns', () => {
     expect(result.rule.month).toBeUndefined();
   });
 
+  const W = 'MO,TU,WE,TH,FR';
   it.each([
-    ['FREQ=MONTHLY;BYMONTHDAY=-2', 'BYMONTHDAY'],
-    ['FREQ=MONTHLY;BYDAY=MO,WE;BYSETPOS=2', 'BYDAY'],
-    ['FREQ=YEARLY;BYMONTH=1,7', 'BYMONTH'],
-    ['FREQ=MONTHLY;BYMONTH=5', 'BYMONTH'],
-    ['FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1,2', 'BYSETPOS'],
-    ['FREQ=YEARLY;BYDAY=2SU', 'BYDAY'],
-    ['FREQ=YEARLY;BYMONTHDAY=16', 'BYMONTHDAY'],
-    ['FREQ=YEARLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=1', 'BYDAY'],
-  ])('reports %s as unsupported %s', (r, part) => {
-    const result = parse(r);
-    expect(result.ok).toBe(false);
-    expect(!result.ok && result.unsupported).toContain(part);
+    ['FREQ=MONTHLY;BYMONTHDAY=-2', ['BYMONTHDAY']],
+    ['FREQ=MONTHLY;BYDAY=MO,WE;BYSETPOS=2', ['BYDAY']],
+    ['FREQ=YEARLY;BYMONTH=1,7', ['BYMONTH']],
+    ['FREQ=YEARLY;BYMONTH=13', ['BYMONTH']],
+    ['FREQ=MONTHLY;BYMONTH=5', ['BYMONTH']],
+    [`FREQ=MONTHLY;BYDAY=${W};BYSETPOS=1,2`, ['BYSETPOS']],
+    [`FREQ=MONTHLY;BYDAY=${W};BYSETPOS=0`, ['BYSETPOS']],
+    [`FREQ=MONTHLY;BYDAY=${W};BYSETPOS=5`, ['BYSETPOS']],
+    ['FREQ=MONTHLY;BYDAY=2MO;BYSETPOS=1', ['BYSETPOS']],
+    ['FREQ=MONTHLY;BYDAY=MO,MO,TU,WE,TH;BYSETPOS=1', ['BYDAY']],
+    [`FREQ=MONTHLY;BYDAY=${W}`, ['BYDAY']],
+    ['FREQ=WEEKLY;BYDAY=MO;BYSETPOS=1', ['BYSETPOS']],
+    ['FREQ=YEARLY;BYDAY=2SU', ['BYDAY']],
+    ['FREQ=YEARLY;BYMONTHDAY=16', ['BYMONTHDAY']],
+    [`FREQ=YEARLY;BYDAY=${W};BYSETPOS=1`, ['BYDAY', 'BYSETPOS']],
+  ])('reports %s as unsupported', (r, parts) =>
+    expect(parse(r)).toEqual({ ok: false, unsupported: parts })
+  );
+
+  it('reads SU,SA as a weekend day', () =>
+    expect(parse('FREQ=MONTHLY;BYDAY=SU,SA;BYSETPOS=1')).toMatchObject({
+      ok: true,
+      rule: { pattern: { nth: 1, day: 'weekendDay' } },
+    }));
+
+  it('round-trips the last day of February', () => {
+    const text = `${D16}FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1`;
+    const result = parseRRule(text);
+    if (!result.ok) throw new Error('not ok');
+    expect(result.rule).toMatchObject({ month: 2, pattern: { byMonthDay: -1 } });
+    expect(toRRule(result.rule)).toBe(text);
   });
 
   it('throws on an impossible yearly day', () =>

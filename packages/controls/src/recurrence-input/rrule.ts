@@ -80,9 +80,9 @@ export function toRRule(rule: RecurrenceRule): string {
   const parts = [`FREQ=${freq.toUpperCase()}`];
   if (interval && interval !== 1) parts.push(`INTERVAL=${interval}`);
   if (byDay?.length) parts.push(`BYDAY=${byDay.map(day).join(',')}`);
-  const yearly = freq === 'yearly' && (pattern || rule.month);
-  if (yearly) parts.push(`BYMONTH=${rule.month ?? start.month}`);
-  const shape = pattern ?? (yearly ? { byMonthDay: start.day } : undefined);
+  const hasYearlyParts = freq === 'yearly' && Boolean(pattern || rule.month);
+  if (hasYearlyParts) parts.push(`BYMONTH=${rule.month ?? start.month}`);
+  const shape = pattern ?? (hasYearlyParts ? { byMonthDay: start.day } : undefined);
   if (shape) {
     if ('byMonthDay' in shape) parts.push(`BYMONTHDAY=${shape.byMonthDay}`);
     else if (shape.day === 'weekday' || shape.day === 'weekendDay') {
@@ -183,6 +183,18 @@ function parseUntil(text: string, start: RecurrenceDate): RecurrenceDate {
   );
 }
 
+/** Maps a BYDAY list to one weekday or the exact weekday / weekend-day set, else undefined. */
+function dayKind(byDay: readonly { nth?: number; weekday: RecurrenceWeekday }[]) {
+  if (byDay.length === 1) return byDay[0]!.weekday;
+  if (byDay.some(d => d.nth !== undefined)) return undefined;
+  const days = new Set(byDay.map(d => d.weekday));
+  if (days.size !== byDay.length) return undefined;
+  const isSet = (set: readonly RecurrenceWeekday[]) =>
+    days.size === set.length && set.every(w => days.has(w));
+  if (isSet(KIND_DAYS.weekday)) return 'weekday';
+  return isSet(KIND_DAYS.weekendDay) ? 'weekendDay' : undefined;
+}
+
 /** Parses DTSTART/RRULE text; unsupported constructs are reported instead of silently dropped. */
 export function parseRRule(text: string, options: ParseRRuleOptions = {}): ParseRRuleResult {
   const unsupported: string[] = [];
@@ -273,19 +285,7 @@ export function parseRRule(text: string, options: ParseRRuleOptions = {}): Parse
     } else mutable.byDay = byDay.map(d => d.weekday);
   } else if (periodic && byDay) {
     const [only] = byDay;
-    const days = new Set(byDay.map(d => d.weekday));
-    const isSet = (set: readonly RecurrenceWeekday[]) =>
-      days.size === byDay.length && days.size === set.length && set.every(w => days.has(w));
-    const kind: RecurrenceDayKind | undefined =
-      byDay.length === 1
-        ? only?.weekday
-        : byDay.some(d => d.nth !== undefined)
-          ? undefined
-          : isSet(KIND_DAYS.weekday)
-            ? 'weekday'
-            : isSet(KIND_DAYS.weekendDay)
-              ? 'weekendDay'
-              : undefined;
+    const kind: RecurrenceDayKind | undefined = dayKind(byDay);
     const nth = only?.nth ?? (setPos ? Number(setPos) : undefined);
     if (only?.nth !== undefined && setPos) unsupported.push('BYSETPOS');
     else if (!kind) unsupported.push('BYDAY');
@@ -293,7 +293,6 @@ export function parseRRule(text: string, options: ParseRRuleOptions = {}): Parse
       unsupported.push(setPos ? 'BYSETPOS' : 'BYDAY');
     else mutable.pattern = { nth: nth as RecurrenceNth, day: kind } satisfies RecurrencePattern;
   } else if (byDay) unsupported.push('BYDAY');
-  else if (setPos) unsupported.push('BYSETPOS');
   if (setPos && !(periodic && byDay)) unsupported.push('BYSETPOS');
 
   if (monthDay) {
