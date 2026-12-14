@@ -57,12 +57,12 @@ test('does not repeat restores', async ({ page }) => {
     start: '2026-12-16',
     freq: 'weekly',
     interval: 2,
-    byDay: ['we'],
+    byDay: ['mo', 'fr'],
     end: { count: 5 },
   };
   const { handle, recurrence } = await load(page, {
     value: evalValue(
-      `({ start: ${START}, freq: 'weekly', interval: 2, byDay: ['we'], end: { count: 5 } })`
+      `({ start: ${START}, freq: 'weekly', interval: 2, byDay: ['mo', 'fr'], end: { count: 5 } })`
     ),
   });
 
@@ -76,6 +76,27 @@ test('does not repeat restores', async ({ page }) => {
   await recurrence.count.expectValue('5');
 });
 
+test('remembered pattern is dropped when the host sets a new value', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(
+      `({ start: ${START}, freq: 'weekly', interval: 2, byDay: ['mo', 'fr'], end: { count: 5 } })`
+    ),
+  });
+
+  await recurrence.setFrequency('Does not repeat');
+  await expectOutput(handle, 'value', [{ start: '2026-12-16' }]);
+  await handle.setInputs({
+    value: evalValue("({ start: Temporal.PlainDate.from('2026-12-17') })"),
+  });
+  await recurrence.start.expectVisible();
+
+  await recurrence.setFrequency('weeks');
+  await expectOutput(handle, 'value', [
+    { start: '2026-12-16' },
+    { start: '2026-12-17', freq: 'weekly', byDay: ['th'] },
+  ]);
+});
+
 test('restricted value shown as stored', async ({ page }) => {
   const { handle, recurrence } = await load(page, {
     value: evalValue(
@@ -84,10 +105,27 @@ test('restricted value shown as stored', async ({ page }) => {
   });
 
   await recurrence.frequency.expectSelectedItemText('hours');
+  await recurrence.expectPreview([
+    /^Wed, Dec 16, 10:00\sAM$/,
+    /^Wed, Dec 16, 11:00\sAM$/,
+    /^Wed, Dec 16, 12:00\sPM$/,
+  ]);
   await recurrence.frequency.open();
   await recurrence.frequency.close();
   await recurrence.interval.focus();
   await recurrence.interval.blur();
+  expect(await handle.getOutputLog()).toEqual({});
+});
+
+test('restricted end mode shown as stored', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(`({ start: ${START}, freq: 'weekly', byDay: ['we'], end: { count: 5 } })`),
+    endModes: ['never'],
+  });
+
+  await recurrence.end('never').expectChecked(false);
+  await recurrence.end('count').expectChecked();
+  await recurrence.count.expectValue('5');
   expect(await handle.getOutputLog()).toEqual({});
 });
 
@@ -184,10 +222,23 @@ test('hideStart', async ({ page }) => {
 
 test('a11y', async ({ page }, testInfo) => {
   await useRtl(page);
-  await load(page, {
+  const { handle, recurrence } = await load(page, {
     value: evalValue(`({ start: ${START}, freq: 'monthly', end: { count: 5 } })`),
   });
 
+  await expect(recurrence.count.locator).toHaveAccessibleName('Ends After times');
   await expectNoA11yViolations(page);
   await expectScreenshot(page, testInfo, 'rtl');
+
+  await handle.setInputs({
+    value: evalValue(
+      `({ start: ${START}, freq: 'weekly', byDay: ['mo', 'we'], end: { until: Temporal.PlainDate.from('2027-01-31') } })`
+    ),
+  });
+  await recurrence.weekday('mo').expectVisible();
+  await recurrence.until.expectVisible();
+  await expect(recurrence.weekday('mo').locator.getByRole('switch')).toHaveAccessibleName('Monday');
+  await expect(recurrence.count.locator).toHaveCount(0);
+  await expect(recurrence.until.locator.getByRole('textbox')).toHaveAccessibleName('Ends On');
+  await expectNoA11yViolations(page);
 });

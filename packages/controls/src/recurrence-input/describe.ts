@@ -11,7 +11,7 @@ const NTH: Record<RecurrenceNth, string> = {
   [-1]: 'last',
 };
 
-function weekdayName(day: RecurrenceWeekday, locale: string, weekday: 'short' | 'long') {
+export function weekdayName(day: RecurrenceWeekday, locale: string, weekday: 'short' | 'long') {
   return Temporal.PlainDate.from('2024-01-01')
     .add({ days: RECURRENCE_WEEKDAYS.indexOf(day) })
     .toLocaleString(locale, { weekday });

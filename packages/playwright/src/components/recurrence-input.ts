@@ -83,7 +83,7 @@ export class JigRecurrenceInputHarness extends JigHarness {
     return expect(this.summary).toHaveText(text, { useInnerText: true });
   }
 
-  public expectPreview(texts: string[]): Promise<void> {
+  public expectPreview(texts: (string | RegExp)[]): Promise<void> {
     return expect(this.previewItems).toHaveText(texts);
   }
 }

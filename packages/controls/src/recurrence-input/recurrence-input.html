@@ -86,7 +86,9 @@
                 [ptInt]="this"
                 [ptDep]="'weekday'"
                 [attr.data-testid]="'recurrence-weekday-' + w.day"
-                [label]="w.label"
+                [label]="w.name"
+                [labelOn]="w.label"
+                [labelOff]="w.label"
                 [value]="w.active"
                 [disabled]="disabled()"
                 [readonly]="readonly() || w.last"
@@ -113,17 +115,9 @@
             [readonly]="readonly()"
             (valueChange)="setMonthlyMode($event)"
           >
-            @for (mode of monthlyModes(); track mode) {
+            @for (mode of monthlyOptions(); track mode) {
               <jig-radio [value]="mode" [attr.data-testid]="'recurrence-monthly-' + mode">
                 {{ monthlyLabels()[mode] }}
-              </jig-radio>
-            }
-            @if (!monthlyModes().includes(monthlyMode())) {
-              <jig-radio
-                [value]="monthlyMode()"
-                [attr.data-testid]="'recurrence-monthly-' + monthlyMode()"
-              >
-                {{ monthlyLabels()[monthlyMode()] }}
               </jig-radio>
             }
           </jig-radio-group>
@@ -147,8 +141,12 @@
               [readonly]="readonly()"
               (valueChange)="setEndMode($event)"
             >
-              @for (mode of endModes(); track mode) {
-                <jig-radio [value]="mode" [attr.data-testid]="'recurrence-end-' + mode">
+              @for (mode of endOptions(); track mode) {
+                <jig-radio
+                  [value]="mode"
+                  [attr.id]="inputId() + '_end_' + mode"
+                  [attr.data-testid]="'recurrence-end-' + mode"
+                >
                   @switch (mode) {
                     @case ('never') {
                       {{ i18n.recurrenceInput_never() }}
@@ -169,7 +167,7 @@
               <jig-calendar
                 [ptInt]="this"
                 [ptDep]="'until'"
-                [label]="i18n.recurrenceInput_onDate()"
+                [labelledBy]="inputId() + '_ends ' + inputId() + '_end_until'"
                 [value]="untilDate()"
                 [showTime]="isTimed()"
                 [format]="dateFormat()"
@@ -187,14 +185,16 @@
                 [ptInt]="this"
                 [ptDep]="'count'"
                 [min]="1"
-                [label]="i18n.recurrenceInput_times()"
+                [labelledBy]="
+                  inputId() + '_ends ' + inputId() + '_end_count ' + inputId() + '_times'
+                "
                 [value]="count()"
                 [disabled]="disabled()"
                 [readonly]="readonly()"
                 (valueChange)="setCount($event, countInput)"
               />
             </jig-input-field>
-            <span>{{ i18n.recurrenceInput_times() }}</span>
+            <span [id]="inputId() + '_times'">{{ i18n.recurrenceInput_times() }}</span>
           }
         </div>
       </div>
