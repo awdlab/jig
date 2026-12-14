@@ -40,6 +40,7 @@ import { PaginatorPage } from './paginator/page';
 import { PopoverPage } from './popover/page';
 import { ProgressPage } from './progress/page';
 import { RadioPage } from './radio/page';
+import { RecurrenceInputPage } from './recurrence-input/page';
 import { RatingPage } from './rating/page';
 import { ResizablePage } from './resizable/page';
 import { RovingGroupPage } from './roving-group/page';
@@ -91,6 +92,7 @@ export const COMPONENT_GROUPS: JigDocsGroup[] = [
       NumberInputPage,
       OtpPage,
       RadioPage,
+      RecurrenceInputPage,
       RatingPage,
       SelectPage,
       SliderPage,

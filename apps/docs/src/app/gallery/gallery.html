@@ -250,6 +250,17 @@
       <jig-list-box [items]="items" class="h-[240px]" />
     </section>
 
+    <!-- Recurrence input -->
+    <section class="card flex flex-col gap-3 p-4">
+      <span class="text-xs font-semibold tracking-wide uppercase opacity-50">Recurrence input</span>
+      <jig-recurrence-input
+        [inputId]="'gallery-recurrence'"
+        [inline]="true"
+        [value]="recurrenceValue()"
+        (valueChange)="recurrenceValue.set($event)"
+      />
+    </section>
+
     <!-- Calendar -->
     <section class="card flex flex-col gap-3 p-4">
       <span class="text-xs font-semibold tracking-wide uppercase opacity-50">Calendar</span>

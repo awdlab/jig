@@ -1,3 +1,4 @@
+import 'temporal-polyfill/global';
 import { bootstrapApplication } from '@angular/platform-browser';
 
 import { App } from './app/app';
