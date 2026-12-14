@@ -1,4 +1,4 @@
-import { weekdayOf } from './types';
+import { MAX_MONTH_DAYS, weekdayOf } from './types';
 import { firstMatch } from './expand';
 import type {
   RecurrenceDate,
@@ -55,12 +55,10 @@ export function isSeeded(rule: RecurrenceRule, anchor: RecurrenceDate): boolean 
   return !(rule.month && rule.month !== seed.month);
 }
 
-export const MAX_MONTH_DAY = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
 /** Clamps a month day above the month's longest length; `-1` and nth patterns are unchanged. */
 export function clampMonthDay(pattern: RecurrencePattern, month: number): RecurrencePattern {
   if (!('byMonthDay' in pattern)) return pattern;
-  const max = MAX_MONTH_DAY[month - 1] ?? 31;
+  const max = MAX_MONTH_DAYS[month - 1] ?? 31;
   return pattern.byMonthDay > max ? { byMonthDay: max } : pattern;
 }
 

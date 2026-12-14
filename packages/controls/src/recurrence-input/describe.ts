@@ -1,4 +1,4 @@
-import { RECURRENCE_WEEKDAYS, weekdayOf } from './types';
+import { RECURRENCE_WEEKDAYS, recurrenceRuleErrors, weekdayOf } from './types';
 import type { RecurrenceDayKind, RecurrenceNth, RecurrenceRule, RecurrenceWeekday } from './types';
 
 export type RecurrenceTranslate = (key: string, params?: Record<string, string | number>) => string;
@@ -60,6 +60,7 @@ export function onPhrase(
   t: RecurrenceTranslate,
   locale: string
 ): string | null {
+  if (recurrenceRuleErrors(rule).length) return null;
   if (rule.freq === 'weekly') {
     const first = RECURRENCE_WEEKDAYS.indexOf(rule.weekStart ?? 'mo');
     const days = new Set(rule.byDay ?? [weekdayOf(rule.start)]);

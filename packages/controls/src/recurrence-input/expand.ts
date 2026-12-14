@@ -60,9 +60,10 @@ function periodPlan(rule: RecurrenceRule, freq: Freq) {
   return { first, candidates };
 }
 
-/** The first date on or after `rule.start` the pattern produces, or null within the period cap. */
+/** The first date on or after `rule.start` the pattern produces; null if the rule is invalid or never matches. */
 export function firstMatch(rule: RecurrenceRule): RecurrenceDate | null {
   const { start, freq, interval = 1 } = rule;
+  if (recurrenceRuleErrors(rule).length) return null;
   if (!freq) return start;
   const { first, candidates } = periodPlan(rule, freq);
   try {

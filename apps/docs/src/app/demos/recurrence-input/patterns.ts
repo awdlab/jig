@@ -1,22 +1,23 @@
 import { Component, computed, signal } from '@angular/core';
-import { JigInputField } from '@awdlab/jig/input-field';
 import { JigRecurrenceInput, toRRule } from '@awdlab/jig/recurrence-input';
 
 import type { RecurrenceRule } from '@awdlab/jig/recurrence-input';
 
 @Component({
   selector: 'jig-demo-recurrence-input-patterns',
-  imports: [JigRecurrenceInput, JigInputField],
+  imports: [JigRecurrenceInput],
   template: `
-    <div class="flex flex-col gap-4">
-      <jig-input-field [label]="'Monthly on the last weekday'">
-        <jig-recurrence-input inline [(value)]="monthly" />
-      </jig-input-field>
-      <pre class="font-mono">{{ monthlyText() }}</pre>
-      <jig-input-field [label]="'Yearly on the second Sunday of May'">
-        <jig-recurrence-input inline [(value)]="yearly" />
-      </jig-input-field>
-      <pre class="font-mono">{{ yearlyText() }}</pre>
+    <div class="flex flex-col gap-6">
+      <div>
+        <p id="patterns-monthly" class="mb-2">Monthly on the last weekday</p>
+        <jig-recurrence-input inline labelledBy="patterns-monthly" [(value)]="monthly" />
+        <pre class="mt-2 font-mono">{{ monthlyText() }}</pre>
+      </div>
+      <div>
+        <p id="patterns-yearly" class="mb-2">Yearly on the second Sunday of May</p>
+        <jig-recurrence-input inline labelledBy="patterns-yearly" [(value)]="yearly" />
+        <pre class="mt-2 font-mono">{{ yearlyText() }}</pre>
+      </div>
     </div>
   `,
 })

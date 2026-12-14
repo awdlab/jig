@@ -186,7 +186,7 @@ test('pattern controls', async ({ page }) => {
   await recurrence.expectSummary('Every month on the last weekday');
 
   await recurrence.pattern('day').click();
-  await recurrence.setPatternSelect('monthDay', 'last');
+  await recurrence.setPatternSelect('monthDay', 'last day');
   await expect
     .poll(async () => (await patterns(handle)).slice(3))
     .toEqual([{ pattern: { byMonthDay: 16 } }, { pattern: { byMonthDay: -1 } }]);
@@ -213,7 +213,7 @@ test('yearly pattern controls', async ({ page }, testInfo) => {
   await recurrence.monthDay.open();
   await recurrence.monthDay.listBox.scroller.expectItemsTexts([
     ...Array.from({ length: 29 }, (_, i) => String(i + 1)),
-    'last',
+    'last day',
   ]);
   await recurrence.monthDay.close();
 
@@ -271,6 +271,7 @@ test('last day radio shows the word of its name', async ({ page }) => {
 
   await expect(recurrence.pattern('day').locator).toHaveAccessibleName('on the last day');
   await expect(recurrence.pattern('day').locator).toHaveText('on the');
+  await recurrence.monthDay.expectSelectedItemText('last day');
   await expect(recurrence.patternGroup).toHaveAccessibleName('Pattern');
 });
 
@@ -472,6 +473,33 @@ test('host start change snaps', async ({ page }) => {
   expect(await starts(handle)).toEqual(['2027-01-06', '2027-01-04', '2027-02-01']);
 });
 
+test('host start change after an outside value', async ({ page }) => {
+  const { handle } = await load(page, { value: evalValue(WEEKLY) });
+
+  await handle.setInputs({
+    value: evalValue(
+      `({ start: Temporal.PlainDate.from('2026-12-17'), freq: 'weekly', byDay: ['we'] })`
+    ),
+  });
+  await expectOutput(handle, 'value', [{ start: '2026-12-17', freq: 'weekly', byDay: ['th'] }]);
+
+  await handle.setInputs({
+    value: evalValue(
+      `({ start: Temporal.PlainDate.from('2026-12-17'), freq: 'weekly', byDay: ['mo', 'th'] })`
+    ),
+  });
+  await expect.poll(() => starts(handle)).toEqual(['2026-12-17']);
+  await handle.setInputs({
+    value: evalValue(
+      `({ start: Temporal.PlainDate.from('2026-12-18'), freq: 'weekly', byDay: ['mo', 'th'] })`
+    ),
+  });
+  await expectOutput(handle, 'value', [
+    { start: '2026-12-17', freq: 'weekly', byDay: ['th'] },
+    { start: '2026-12-21', freq: 'weekly', byDay: ['mo', 'th'] },
+  ]);
+});
+
 test('host start change reseeds an unedited pattern', async ({ page }) => {
   const { handle, recurrence } = await load(page, { value: evalValue(`({ start: ${START} })`) });
 
@@ -500,6 +528,24 @@ test('never-matching yearly keeps the start', async ({ page }) => {
     { start: '2026-12-16', freq: 'yearly', interval: 4, month: 2, pattern: { byMonthDay: 29 } },
   ]);
   await recurrence.expectPreview(['Wed, Dec 16']);
+});
+
+test('invalid value renders without errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', msg => msg.type() === 'error' && errors.push(msg.text()));
+  page.on('pageerror', err => errors.push(err.message));
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(`({ start: ${START}, freq: 'yearly', month: 0 })`),
+  });
+
+  await recurrence.frequency.expectSelectedItemText('years');
+  await recurrence.monthDay.expectVisible();
+  await handle.setInputs({
+    value: evalValue(`({ start: ${START}, freq: 'monthly', pattern: { byMonthDay: 0 } })`),
+  });
+  await recurrence.frequency.expectSelectedItemText('months');
+  await recurrence.expectPreview([]);
+  expect(errors).toEqual([]);
 });
 
 test('feature restrictions', async ({ page }) => {
@@ -672,6 +718,14 @@ test('a11y', async ({ page }, testInfo) => {
 });
 
 const WEEKLY = `({ start: ${START}, freq: 'weekly', byDay: ['we'] })`;
+
+test('inline in an input field keeps clicks on the panel controls', async ({ page }) => {
+  const { recurrence } = await load(page, { value: evalValue(WEEKLY) }, { label: 'Repeat' });
+
+  await recurrence.interval.locator.click();
+  await expect(recurrence.interval.locator).toBeFocused();
+  await recurrence.frequency.expectOpened(false);
+});
 
 test('field and popover', async ({ page }, testInfo) => {
   const { recurrence } = await load(

@@ -12,6 +12,6 @@ export {
   type RecurrenceWeekday,
 } from './types';
 export * from './rrule';
-export * from './expand';
+export { expandRecurrence, type RecurrenceRange } from './expand';
 export { describeRecurrence, type RecurrenceTranslate } from './describe';
 export * from './recurrence-input';

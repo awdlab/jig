@@ -68,6 +68,7 @@ describe('recurrenceRuleErrors patterns and months', () => {
     ok({ freq: 'monthly', pattern: { nth: 1, day: 'weekendDay' } });
     ok({ freq: 'yearly', month: 5, pattern: { nth: 2, day: 'su' } });
     ok({ freq: 'yearly', month: 2, pattern: { byMonthDay: 29 } });
+    ok({ start: Temporal.PlainDate.from('2026-01-29'), freq: 'yearly', month: 2 });
   });
   it('rejects invalid patterns and months', () => {
     const bad = (r: object) => expect(errors(r)).toHaveLength(1);
@@ -82,6 +83,7 @@ describe('recurrenceRuleErrors patterns and months', () => {
     bad({ freq: 'yearly', month: 2.5 });
     bad({ freq: 'yearly', month: 2, pattern: { byMonthDay: 30 } });
     bad({ freq: 'yearly', month: 4, pattern: { byMonthDay: 31 } });
+    bad({ start: Temporal.PlainDate.from('2026-01-31'), freq: 'yearly', month: 2 });
     bad({
       start: Temporal.PlainDate.from('2026-02-10'),
       freq: 'yearly',

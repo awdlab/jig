@@ -1,7 +1,8 @@
 The Recurrence Input edits a repeating date: "every 2 weeks on Monday, ending
 after 10 times". Its value is a `RecurrenceRule | null` two-way `[(value)]`
-model. By default it renders a field that opens a popover; wrap it in a
-`jig-input-field` for a label, or set `inline` to render the panel directly.
+model. By default it renders a field that opens a popover; wrap that field in a
+`jig-input-field` for a label. Set `inline` to render the panel directly, and name it
+with `label` or `labelledBy` instead of a `jig-input-field`.
 
 ### Temporal
 
@@ -23,16 +24,18 @@ With native Temporal (no polyfill), add `"esnext.temporal"` to the `lib` option 
   monthly or yearly, `month` needs yearly.
 - `timed` makes a rule created from `null` start with a time; once a value
   exists, the type of its `start` wins.
-
 - Monthly and yearly rules pick a day with `pattern`: `{ byMonthDay: 15 }` (`-1` is the
   last day; a month without that day is skipped) or `{ nth: 2, day: 'su' }` (`nth` is 1 to 4 or `-1`;
-  `day` is a weekday, `'weekday'` or `'weekendDay'`). Yearly rules also set `month` (1 to 12).
+  `day` is a weekday, `'weekday'` or `'weekendDay'`). Yearly rules also set `month` (1 to 12);
+  the validator rejects a yearly day that never exists in its month, such as February 30.
 
 ### Snapping the start
 
 When the picked pattern does not match `start`, the start moves forward to the first match,
-measured from the start the user last typed. A host change of only `start` snaps the same
-way; a new value or an imported rule is never touched.
+measured from the start the user last typed. A pattern the user hasn't edited follows a new
+start instead of snapping. A host change of only `start`, compared with the last value the
+control emitted or received, is treated like editing the start. Any other new value, such as
+an imported rule, is never touched.
 
 ### Basic Usage
 

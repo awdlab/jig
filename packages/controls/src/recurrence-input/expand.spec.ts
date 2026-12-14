@@ -318,6 +318,9 @@ describe('firstMatch', () => {
   it('returns the start for a single event', () => {
     expect(String(firstMatch({ start: d('2026-12-16') }))).toBe('2026-12-16');
   });
+  it('returns null for an invalid rule', () => {
+    expect(firstMatch({ start: d('2026-12-16'), freq: 'yearly', month: 0 })).toBeNull();
+  });
   it('returns null when nothing ever matches', () => {
     expect(
       firstMatch({

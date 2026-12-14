@@ -36,16 +36,10 @@ import {
   type RecurrenceTranslate,
 } from './describe';
 import { expandRecurrence } from './expand';
-import {
-  applyStart,
-  clampMonthDay,
-  MAX_MONTH_DAY,
-  seedPattern,
-  snapToPattern,
-  startPattern,
-} from './seed';
+import { applyStart, clampMonthDay, seedPattern, snapToPattern, startPattern } from './seed';
 import {
   isDateOnly,
+  MAX_MONTH_DAYS,
   RECURRENCE_WEEKDAYS,
   recurrenceRuleErrors,
   weekdayOf,
@@ -200,12 +194,15 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   /** Pattern fields cleared by "Does not repeat", restored on the next frequency pick. */
   private readonly _remembered = signal<Omit<RecurrenceRule, 'start'> | null>(null);
   private _lastEmitted: RecurrenceRule | null = null;
+  /** The last value emitted by the panel or received from outside. */
+  private _lastSeen: RecurrenceRule | null = null;
   /** The start every snap is measured from: the start last typed in the panel or received from outside. */
   private readonly _anchor = signal<RecurrenceDate | null>(null);
   private readonly _syncAnchor = effect(() => {
     const value = this.value() ?? null;
     untracked(() => {
-      const last = this._lastEmitted;
+      const last = this._lastSeen;
+      this._lastSeen = value;
       if (value === last || (value && last && ruleKey(value) === ruleKey(last))) return;
       if (!value || !last || ruleKey({ ...value, start: last.start }) !== ruleKey(last)) {
         this._lastEmitted = null;
@@ -352,7 +349,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
 
   protected readonly monthDayOptions = computed<JigItem<unknown, number>[]>(() => {
     const month = this.patternChoices()?.day.month ?? 1;
-    const max = this.patternFreq() === 'yearly' ? (MAX_MONTH_DAY[month - 1] ?? 31) : 31;
+    const max = this.patternFreq() === 'yearly' ? (MAX_MONTH_DAYS[month - 1] ?? 31) : 31;
     return [
       ...Array.from({ length: max }, (_, i) => ({ label: String(i + 1), value: i + 1 })),
       { label: this.i18n.recurrenceInput_lastDay, value: -1 },
@@ -410,9 +407,10 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     );
   });
 
-  /** Focuses the field and opens the popover; a wrapping `jig-input-field` delegates its clicks here. */
+  /** Focuses the field and opens the popover; inline, the panel's own controls handle their clicks. */
   public override focusFromPointer(_event: MouseEvent): boolean {
-    if (this.inline() || this.disabled()) return false;
+    if (this.inline()) return true;
+    if (this.disabled()) return false;
     this._field()?.nativeElement.focus();
     this.show();
     return true;
@@ -455,6 +453,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
 
   private emit(rule: RecurrenceRule) {
     this._lastEmitted = canonical(rule);
+    this._lastSeen = this._lastEmitted;
     this.value.set(this._lastEmitted);
   }
 

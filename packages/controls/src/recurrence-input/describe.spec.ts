@@ -17,6 +17,19 @@ const day = (locale: string, iso: string, weekday: 'short' | 'long') =>
   d(iso).toLocaleString(locale, { weekday });
 
 describe('describeRecurrence', () => {
+  it('skips the pattern phrase of an invalid rule', () => {
+    expect(
+      describeRecurrence({ start: d('2026-12-16'), freq: 'yearly', month: 0 }, tEn, 'en')
+    ).toBe('Every year');
+    expect(
+      describeRecurrence(
+        { start: d('2026-12-16'), freq: 'monthly', pattern: { byMonthDay: 0 } },
+        tEn,
+        'en'
+      )
+    ).toBe('Every month');
+  });
+
   it('describes a single date', () => {
     expect(describeRecurrence({ start: d('2026-12-14') }, tEn, 'en')).toBe('Does not repeat');
   });

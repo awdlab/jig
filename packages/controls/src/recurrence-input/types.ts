@@ -33,7 +33,8 @@ export type RecurrenceRule = {
 };
 
 const DAY_KINDS: readonly string[] = [...RECURRENCE_WEEKDAYS, 'weekday', 'weekendDay'];
-const MAX_MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+/** @internal The longest length of each month, leap years included. */
+export const MAX_MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
 /** @internal */
 export const isDateOnly = (date: RecurrenceDate) => date instanceof Temporal.PlainDate;
@@ -65,19 +66,19 @@ export function recurrenceRuleErrors(rule: RecurrenceRule): string[] {
   if (month !== undefined && !(Number.isInteger(month) && month >= 1 && month <= 12)) {
     errors.push('month must be an integer from 1 to 12.');
   }
+  const effectiveMonth = month !== undefined && Number.isInteger(month) ? month : start.month;
   if (pattern && 'byMonthDay' in pattern) {
     const day = pattern.byMonthDay;
     if (!(day === -1 || (Number.isInteger(day) && day >= 1 && day <= 31))) {
       errors.push('pattern.byMonthDay must be an integer from 1 to 31, or -1.');
-    } else if (freq === 'yearly' && day > 0) {
-      const effective = month !== undefined && Number.isInteger(month) ? month : start.month;
-      if (day > (MAX_MONTH_DAYS[effective - 1] ?? 31)) {
-        errors.push('pattern.byMonthDay does not exist in the month.');
-      }
+    } else if (freq === 'yearly' && day > (MAX_MONTH_DAYS[effectiveMonth - 1] ?? 31)) {
+      errors.push('pattern.byMonthDay does not exist in the month.');
     }
   } else if (pattern) {
     if (!DAY_KINDS.includes(pattern.day)) errors.push('pattern.day is invalid.');
     if (![1, 2, 3, 4, -1].includes(pattern.nth)) errors.push('pattern.nth must be 1-4 or -1.');
+  } else if (freq === 'yearly' && start.day > (MAX_MONTH_DAYS[effectiveMonth - 1] ?? 31)) {
+    errors.push('the day of start does not exist in month.');
   }
   if (end && 'count' in end && !(Number.isInteger(end.count) && end.count >= 1)) {
     errors.push('end.count must be an integer >= 1.');
