@@ -40,6 +40,7 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "runner": "vitest",
+            "setupFiles": ["src/test-setup.ts"],
             "buildTarget": "::development",
             "coverage": true,
             "coverageReporters": [["lcov", { "projectRoot": "../../" }]],

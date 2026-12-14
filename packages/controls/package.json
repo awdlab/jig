@@ -48,10 +48,14 @@
     "@iconify/icons-tabler": "^1.0.0",
     "@awdlab/jig-themes": "workspace:*",
     "@ngneers/signal-translate": "^22.0.0",
-    "rxjs": "~7.8.0"
+    "rxjs": "~7.8.0",
+    "temporal-polyfill": "*"
   },
   "peerDependenciesMeta": {
     "@iconify/icons-tabler": {
+      "optional": true
+    },
+    "temporal-polyfill": {
       "optional": true
     }
   },
@@ -61,6 +65,7 @@
     "@angular/compiler-cli": "catalog:",
     "@iconify/icons-tabler": "^1.2.95",
     "ng-packagr": "^22.2.4",
+    "temporal-polyfill": "^1.0.9",
     "typescript": "catalog:",
     "vitest": "^5.0.5"
   },

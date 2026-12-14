@@ -14,7 +14,7 @@
     "resolveJsonModule": true,
     "importHelpers": true,
     "target": "ES2023",
-    "lib": ["es2024", "DOM"],
+    "lib": ["es2024", "esnext.temporal", "DOM"],
     "module": "preserve",
     "paths": {
       "@awdlab/jig/i18n/translations/*": ["./packages/controls/src/i18n/translations/*"],

@@ -44,6 +44,9 @@ export type ThemeTemplate = {
   paginator: Awaited<typeof import('./paginator/index.js')>['paginatorControlTemplate'];
   popover: Awaited<typeof import('./popover/index.js')>['popoverControlTemplate'];
   progress: Awaited<typeof import('./progress/index.js')>['progressControlTemplate'];
+  recurrenceInput: Awaited<
+    typeof import('./recurrence-input/index.js')
+  >['recurrenceInputControlTemplate'];
   radioGroup: Awaited<typeof import('./radio-group/index.js')>['radioGroupControlTemplate'];
   radio: Awaited<typeof import('./radio/index.js')>['radioControlTemplate'];
   rating: Awaited<typeof import('./rating/index.js')>['ratingControlTemplate'];
