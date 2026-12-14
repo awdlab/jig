@@ -28,6 +28,9 @@ export const recurrenceInputStyles = createThemePart({
       ${c('row')} > :not(${c('row-label')}) {
         gap: ${v('size.padding.sm')};
       }
+      ${c('pattern-fields')} {
+        gap: ${v('size.padding.sm')};
+      }
       ${c('row-label')} {
         font-weight: ${v('font.weight.semibold')};
       }

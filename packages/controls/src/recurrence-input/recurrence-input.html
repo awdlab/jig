@@ -137,27 +137,104 @@
       </div>
     }
 
-    @if (r?.freq === 'monthly' && showPatternPicker()) {
+    @let choices = patternChoices();
+    @if (choices) {
       <div [ptInt]="this" [ptClass]="'row'">
         <span [ptInt]="this" [ptClass]="'row-label'" [id]="inputId() + '_pattern'">
           {{ i18n.recurrenceInput_on() }}
         </span>
-        <div>
-          <jig-radio-group
-            [ptInt]="this"
-            [ptDep]="'pattern'"
-            [labelledBy]="inputId() + '_pattern'"
-            [value]="patternMode()"
-            [disabled]="disabled()"
-            [readonly]="readonly()"
-            (valueChange)="setPatternMode($event)"
-          >
-            @for (mode of patternOptions(); track mode) {
-              <jig-radio [value]="mode" [attr.data-testid]="'recurrence-pattern-' + mode">
-                {{ patternLabels()[mode] }}
-              </jig-radio>
-            }
-          </jig-radio-group>
+        <div [ptInt]="this" [ptClass]="'patterns'">
+          @if (showPatternPicker()) {
+            <jig-radio-group
+              [ptInt]="this"
+              [ptDep]="'pattern'"
+              orientation="vertical"
+              [labelledBy]="inputId() + '_pattern'"
+              [value]="patternMode()"
+              [disabled]="disabled()"
+              [readonly]="readonly()"
+              (valueChange)="setPatternMode($event)"
+            >
+              @for (mode of patternRows(); track mode) {
+                <jig-radio
+                  [value]="mode"
+                  [attr.data-testid]="'recurrence-pattern-' + mode"
+                  [label]="patternWords()[mode] ? null : i18n.recurrenceInput_date()"
+                >
+                  {{ patternWords()[mode] }}
+                </jig-radio>
+              }
+            </jig-radio-group>
+          }
+          @for (mode of patternRows(); track mode) {
+            @let off = disabled() || mode !== patternMode();
+            <div
+              [ptInt]="this"
+              [ptClass]="'pattern-fields'"
+              [attr.data-pattern]="mode"
+              [attr.data-active]="mode === patternMode() ? '' : null"
+            >
+              @if (!showPatternPicker() && patternWords()[mode]) {
+                <span>{{ patternWords()[mode] }}</span>
+              }
+              @if (mode === 'day') {
+                @if (r?.freq === 'yearly') {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      monthSelect;
+                      context: { $implicit: choices[mode].month, off }
+                    "
+                  ></ng-container>
+                }
+                <jig-input-field [disabled]="off" [readonly]="readonly()">
+                  <jig-select
+                    [ptInt]="this"
+                    [ptDep]="'month-day'"
+                    [label]="i18n.recurrenceInput_dayOfMonth()"
+                    [options]="monthDayOptions()"
+                    [value]="choices.day.pattern.byMonthDay"
+                    [disabled]="off"
+                    [readonly]="readonly()"
+                    (valueChange)="setMonthDay($event)"
+                  />
+                </jig-input-field>
+              } @else {
+                <jig-input-field [disabled]="off" [readonly]="readonly()">
+                  <jig-select
+                    [ptInt]="this"
+                    [ptDep]="'nth'"
+                    [label]="i18n.recurrenceInput_ordinal()"
+                    [options]="nthOptions()"
+                    [value]="choices.nth.pattern.nth"
+                    [disabled]="off"
+                    [readonly]="readonly()"
+                    (valueChange)="setNth($event)"
+                  />
+                </jig-input-field>
+                <jig-input-field [disabled]="off" [readonly]="readonly()">
+                  <jig-select
+                    [ptInt]="this"
+                    [ptDep]="'day-kind'"
+                    [label]="i18n.recurrenceInput_dayKindLabel()"
+                    [options]="dayKindOptions()"
+                    [value]="choices.nth.pattern.day"
+                    [disabled]="off"
+                    [readonly]="readonly()"
+                    (valueChange)="setDayKind($event)"
+                  />
+                </jig-input-field>
+                @if (r?.freq === 'yearly') {
+                  <span>{{ i18n.recurrenceInput_of() }}</span>
+                  <ng-container
+                    *ngTemplateOutlet="
+                      monthSelect;
+                      context: { $implicit: choices[mode].month, off }
+                    "
+                  ></ng-container>
+                }
+              }
+            </div>
+          }
         </div>
       </div>
     }
@@ -249,4 +326,19 @@
       </div>
     }
   </div>
+</ng-template>
+
+<ng-template #monthSelect let-month let-off="off">
+  <jig-input-field [disabled]="off" [readonly]="readonly()">
+    <jig-select
+      [ptInt]="this"
+      [ptDep]="'month'"
+      [label]="i18n.recurrenceInput_month()"
+      [options]="monthOptions()"
+      [value]="month"
+      [disabled]="off"
+      [readonly]="readonly()"
+      (valueChange)="setMonth($event)"
+    />
+  </jig-input-field>
 </ng-template>

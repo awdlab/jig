@@ -3,13 +3,13 @@ import type { RecurrenceDayKind, RecurrenceNth, RecurrenceRule, RecurrenceWeekda
 
 export type RecurrenceTranslate = (key: string, params?: Record<string, string | number>) => string;
 
-const NTH: Record<RecurrenceNth, string> = {
+export const NTH = {
   1: 'first',
   2: 'second',
   3: 'third',
   4: 'fourth',
   [-1]: 'last',
-};
+} as const satisfies Record<RecurrenceNth, string>;
 
 export function weekdayName(day: RecurrenceWeekday, locale: string, weekday: 'short' | 'long') {
   return Temporal.PlainDate.from('2024-01-01')
@@ -17,7 +17,13 @@ export function weekdayName(day: RecurrenceWeekday, locale: string, weekday: 'sh
     .toLocaleString(locale, { weekday });
 }
 
-function dayKindName(day: RecurrenceDayKind, t: RecurrenceTranslate, locale: string) {
+export function monthName(month: number, locale: string) {
+  return Temporal.PlainDate.from({ year: 2024, month, day: 1 }).toLocaleString(locale, {
+    month: 'long',
+  });
+}
+
+export function dayKindName(day: RecurrenceDayKind, t: RecurrenceTranslate, locale: string) {
   return day === 'weekday' || day === 'weekendDay'
     ? t(`dayKind_${day}`)
     : weekdayName(day, locale, 'long');
@@ -31,20 +37,18 @@ function patternPhrase(
 ): string {
   const { pattern, start } = rule;
   const month = rule.month ?? start.month;
-  const monthName = () =>
-    Temporal.PlainDate.from({ year: 2024, month, day: 1 }).toLocaleString(locale, {
-      month: 'long',
-    });
   if (pattern && 'nth' in pattern) {
     const nth = t(`nth_${NTH[pattern.nth]}`);
     const day = dayKindName(pattern.day, t, locale);
     return freq === 'monthly'
       ? t('onNthWeekday', { nth, weekday: day })
-      : t('onYearNthWeekday', { nth, weekday: day, month: monthName() });
+      : t('onYearNthWeekday', { nth, weekday: day, month: monthName(month, locale) });
   }
   const byMonthDay = pattern?.byMonthDay ?? start.day;
   if (byMonthDay === -1) {
-    return freq === 'monthly' ? t('onLastDay') : t('onYearLastDay', { month: monthName() });
+    return freq === 'monthly'
+      ? t('onLastDay')
+      : t('onYearLastDay', { month: monthName(month, locale) });
   }
   if (freq === 'monthly') return t('onMonthDay', { day: byMonthDay });
   const date = Temporal.PlainDate.from({ year: 2024, month, day: byMonthDay });

@@ -257,6 +257,8 @@ export const de = {
     onYearLastDay: 'am letzten Tag im {{ month }}',
     onYearDate: 'am {{ date }}',
     dayKind: { weekday: 'Werktag', weekendDay: 'Wochenendtag' },
+    day: 'Tag',
+    date: 'Datum',
     lastDay: 'letzter',
     the: 'am',
     of: 'im',

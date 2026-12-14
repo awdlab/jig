@@ -55,6 +55,27 @@ export const recurrenceInputStyles = createThemePart({
         flex-wrap: wrap;
         align-items: center;
       }
+      ${c('row')} > ${c('patterns')} {
+        display: grid;
+        justify-content: start;
+        align-items: center;
+      }
+      /* Subgrid rows line each radio up with its field row. */
+      ${c('patterns')} > ${d('pattern')} {
+        grid-row: span 2;
+        display: grid;
+        grid-template-rows: subgrid;
+        gap: normal;
+        align-items: center;
+      }
+      ${d('pattern')} ~ ${c('pattern-fields')} {
+        grid-column: 2;
+      }
+      ${c('pattern-fields')} {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+      }
       ${c('row')} jig-input-field:has(${d('interval')}, ${d('count')}) {
         width: 4rem;
       }

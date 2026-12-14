@@ -37,6 +37,12 @@ async function load(
   };
 }
 
+/** The `pattern` and `month` of every emitted value, so later start snapping doesn't affect them. */
+async function patterns(handle: Awaited<ReturnType<typeof load>>['handle']) {
+  const values = ((await handle.getOutputLog())['value'] ?? []) as Record<string, unknown>[];
+  return values.map(({ pattern, month }) => ({ pattern, month }));
+}
+
 test('IO', async ({ page }, testInfo) => {
   const { handle, recurrence } = await load(page, { value: null });
   const start = '2026-12-16';
@@ -142,9 +148,122 @@ test('mismatching import', async ({ page }) => {
     value: evalValue(`({ start: ${START}, freq: 'monthly', pattern: { byMonthDay: 20 } })`),
   });
 
-  await recurrence.pattern('day').expectText('on day 20');
   await recurrence.pattern('day').expectChecked();
-  await recurrence.pattern('nth').expectText('on the third Wednesday');
+  await recurrence.monthDay.expectSelectedItemText('20');
+  await recurrence.nth.expectSelectedItemText('third');
+  await recurrence.dayKind.expectSelectedItemText('Wednesday');
+  expect(await handle.getOutputLog()).toEqual({});
+});
+
+test('pattern controls', async ({ page }) => {
+  const { handle, recurrence } = await load(
+    page,
+    { value: evalValue(`({ start: ${START}, freq: 'monthly', pattern: { byMonthDay: 16 } })`) },
+    { field: true }
+  );
+  await recurrence.open();
+
+  await recurrence.pattern('day').expectChecked();
+  await recurrence.monthDay.expectSelectedItemText('16');
+  await recurrence.monthDay.expectDisabled(false);
+  await recurrence.nth.expectSelectedItemText('third');
+  await recurrence.dayKind.expectSelectedItemText('Wednesday');
+  await recurrence.nth.expectDisabled();
+  await recurrence.dayKind.expectDisabled();
+
+  await recurrence.pattern('nth').click();
+  await recurrence.nth.expectDisabled(false);
+  await recurrence.monthDay.expectDisabled();
+  await recurrence.setPatternSelect('dayKind', 'weekday');
+  await recurrence.setPatternSelect('nth', 'last');
+  await expect
+    .poll(() => patterns(handle))
+    .toEqual([
+      { pattern: { nth: 3, day: 'we' } },
+      { pattern: { nth: 3, day: 'weekday' } },
+      { pattern: { nth: -1, day: 'weekday' } },
+    ]);
+  await recurrence.expectSummary('Every month on the last weekday');
+
+  await recurrence.pattern('day').click();
+  await recurrence.setPatternSelect('monthDay', 'last');
+  await expect
+    .poll(async () => (await patterns(handle)).slice(3))
+    .toEqual([{ pattern: { byMonthDay: 16 } }, { pattern: { byMonthDay: -1 } }]);
+  await recurrence.expectSummary('Every month on the last day');
+});
+
+test('yearly pattern controls', async ({ page }, testInfo) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(
+      `({ start: Temporal.PlainDate.from('2026-12-31'), freq: 'monthly', pattern: { byMonthDay: 31 } })`
+    ),
+  });
+
+  await recurrence.setFrequency('years');
+  await expect.poll(() => patterns(handle)).toEqual([{ month: 12, pattern: { byMonthDay: 31 } }]);
+  await recurrence.month.expectSelectedItemText('December');
+  await recurrence.monthDay.expectSelectedItemText('31');
+
+  await recurrence.setPatternSelect('month', 'February');
+  await expect
+    .poll(async () => (await patterns(handle)).at(-1))
+    .toEqual({ month: 2, pattern: { byMonthDay: 29 } });
+  await recurrence.monthDay.expectSelectedItemText('29');
+  await recurrence.monthDay.open();
+  await recurrence.monthDay.listBox.scroller.expectItemsTexts([
+    ...Array.from({ length: 29 }, (_, i) => String(i + 1)),
+    'last',
+  ]);
+  await recurrence.monthDay.close();
+
+  const nthMonth = recurrence.patternFields('nth').locator('.jig-recurrence-input-month');
+  await expect(nthMonth).toHaveCount(1);
+  await expect(recurrence.patternFields('nth')).toContainText('of');
+  await recurrence.pattern('nth').click();
+  await recurrence.setPatternSelect('nth', 'second');
+  await recurrence.setPatternSelect('dayKind', 'Sunday');
+  await recurrence.setPatternSelect('month', 'May');
+  await expect
+    .poll(async () => (await patterns(handle)).slice(2))
+    .toEqual([
+      { month: 12, pattern: { nth: -1, day: 'th' } },
+      { month: 12, pattern: { nth: 2, day: 'th' } },
+      { month: 12, pattern: { nth: 2, day: 'su' } },
+      { month: 5, pattern: { nth: 2, day: 'su' } },
+    ]);
+
+  await recurrence.month.blur();
+  await expectScreenshot(page, testInfo);
+});
+
+test('single pattern mode', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(`({ start: ${START}, freq: 'weekly', byDay: ['we'] })`),
+    patternModes: ['nth'],
+  });
+
+  await recurrence.setFrequency('months');
+  await expect(recurrence.patternGroup).toHaveCount(0);
+  await expect(recurrence.monthDay.locator).toHaveCount(0);
+  await recurrence.nth.expectSelectedItemText('third');
+  await recurrence.nth.expectDisabled(false);
+  await recurrence.setFrequency('years');
+  await expect
+    .poll(() => patterns(handle))
+    .toEqual([{ pattern: { nth: 3, day: 'we' } }, { month: 12, pattern: { nth: 3, day: 'we' } }]);
+  await recurrence.month.expectSelectedItemText('December');
+});
+
+test('restricted pattern mode shown as stored', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(`({ start: ${START}, freq: 'monthly', pattern: { byMonthDay: 20 } })`),
+    patternModes: ['nth'],
+  });
+
+  await expect(recurrence.patternGroup).toHaveCount(1);
+  await recurrence.pattern('day').expectChecked();
+  await recurrence.monthDay.expectSelectedItemText('20');
   expect(await handle.getOutputLog()).toEqual({});
 });
 
@@ -235,8 +354,20 @@ test('a11y', async ({ page }, testInfo) => {
   });
 
   await expect(recurrence.count.locator).toHaveAccessibleName('Ends After times');
+  await expect(recurrence.pattern('day').locator).toHaveAccessibleName('day');
+  await expect(recurrence.pattern('nth').locator).toHaveAccessibleName('the');
+  await expect(recurrence.monthDay.combobox).toHaveAccessibleName('Day of month');
+  await expect(recurrence.nth.combobox).toHaveAccessibleName('Ordinal');
+  await expect(recurrence.dayKind.combobox).toHaveAccessibleName('Day type');
   await expectNoA11yViolations(page);
   await expectScreenshot(page, testInfo, 'rtl');
+
+  await handle.setInputs({
+    value: evalValue(`({ start: ${START}, freq: 'yearly', pattern: { nth: 3, day: 'we' } })`),
+  });
+  await expect(recurrence.pattern('day').locator).toHaveAccessibleName('date');
+  await expect(recurrence.month.combobox).toHaveAccessibleName('Month');
+  await expectNoA11yViolations(page);
 
   await handle.setInputs({
     value: evalValue(

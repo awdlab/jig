@@ -23,14 +23,19 @@ export class JigRecurrenceInputHarness extends JigHarness {
   public readonly until: JigCalendarHarness;
   public readonly weekdays: Locator;
   public readonly patternGroup: Locator;
+  public readonly monthDay: JigSelectHarness;
+  public readonly nth: JigSelectHarness;
+  public readonly dayKind: JigSelectHarness;
+  /** The month select of the checked pattern choice; yearly rules show one per choice. */
+  public readonly month: JigSelectHarness;
   public readonly endGroup: Locator;
   public readonly preview: Locator;
   public readonly previewItems: Locator;
 
   constructor(locator: Locator) {
     super(locator);
-    const dep = (name: string) =>
-      locator.locator(`.jig-${recurrenceInputControlTemplate.scope}-${name}`);
+    const depClass = (name: string) => `.jig-${recurrenceInputControlTemplate.scope}-${name}`;
+    const dep = (name: string) => locator.locator(depClass(name));
     this.field = locator.locator(this.classes['input-field']);
     this.summary = locator.locator(this.classes.summary);
     this.panel = locator.locator(this.classes.panel);
@@ -41,6 +46,12 @@ export class JigRecurrenceInputHarness extends JigHarness {
     this.until = new JigCalendarHarness(dep('until'));
     this.weekdays = locator.locator(this.classes.weekdays);
     this.patternGroup = dep('pattern');
+    this.monthDay = new JigSelectHarness(dep('month-day'));
+    this.nth = new JigSelectHarness(dep('nth'));
+    this.dayKind = new JigSelectHarness(dep('day-kind'));
+    this.month = new JigSelectHarness(
+      locator.locator(`${this.classes['pattern-fields']}[data-active] ${depClass('month')}`)
+    );
     this.endGroup = dep('end');
     this.preview = locator.locator(this.classes.preview);
     this.previewItems = locator.locator(this.classes['preview-item']);
@@ -52,6 +63,20 @@ export class JigRecurrenceInputHarness extends JigHarness {
 
   public pattern(mode: 'day' | 'nth'): JigRadioHarness {
     return new JigRadioHarness(this.locator.getByTestId(`recurrence-pattern-${mode}`));
+  }
+
+  /** The selects of one pattern choice. */
+  public patternFields(mode: 'day' | 'nth'): Locator {
+    return this.locator.locator(`${this.classes['pattern-fields']}[data-pattern="${mode}"]`);
+  }
+
+  /** Picks an option by its label in one of the pattern selects, e.g. `('nth', 'last')`. */
+  public async setPatternSelect(
+    select: 'monthDay' | 'nth' | 'dayKind' | 'month',
+    label: string
+  ): Promise<void> {
+    await this[select].open();
+    await this[select].clickItemByText(label);
   }
 
   public end(mode: 'never' | 'until' | 'count'): JigRadioHarness {

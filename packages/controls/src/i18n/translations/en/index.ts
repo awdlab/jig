@@ -253,6 +253,8 @@ export const en = {
     onYearLastDay: 'on the last day of {{ month }}',
     onYearDate: 'on {{ date }}',
     dayKind: { weekday: 'weekday', weekendDay: 'weekend day' },
+    day: 'day',
+    date: 'date',
     lastDay: 'last',
     the: 'the',
     of: 'of',

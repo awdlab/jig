@@ -26,16 +26,26 @@ import { JigError } from '@awdlab/jig/utils';
 import { recurrenceInputControlTemplate } from '@awdlab/jig-themes/templates/recurrence-input';
 
 import { fromDate, toDate } from './date-bridge';
-import { describeRecurrence, onPhrase, weekdayName, type RecurrenceTranslate } from './describe';
+import {
+  dayKindName,
+  describeRecurrence,
+  monthName,
+  NTH,
+  weekdayName,
+  type RecurrenceTranslate,
+} from './describe';
 import { expandRecurrence } from './expand';
-import { applyStart, seedPattern } from './seed';
+import { applyStart, clampMonthDay, MAX_MONTH_DAY, seedPattern } from './seed';
 import {
   isDateOnly,
   RECURRENCE_WEEKDAYS,
   recurrenceRuleErrors,
   weekdayOf,
   type RecurrenceDate,
+  type RecurrenceDayKind,
   type RecurrenceFrequency,
+  type RecurrenceNth,
+  type RecurrencePattern,
   type RecurrenceRule,
   type RecurrenceWeekday,
 } from './types';
@@ -43,6 +53,7 @@ import {
 import type { JigItem } from '@awdlab/jig/api';
 
 type PatternMode = 'day' | 'nth';
+type PatternChoice<P extends RecurrencePattern = RecurrencePattern> = { month: number; pattern: P };
 type EndMode = 'never' | 'until' | 'count';
 type FrequencyOption = RecurrenceFrequency | 'none';
 
@@ -248,22 +259,65 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   protected readonly showPatternPicker = computed(
     () => this.patternModes().length > 1 || !this.patternModes().includes(this.patternMode())
   );
-  protected readonly patternLabels = computed(() => {
-    const rule = this.rule();
-    if (!rule) return { day: '', nth: '' };
-    const label = (mode: PatternMode) => {
-      const pattern =
-        this.patternMode() === mode
-          ? rule.pattern
-          : seedPattern('monthly', rule.start, mode).pattern;
-      return onPhrase(
-        { start: rule.start, freq: 'monthly', pattern },
-        this._translate,
-        this._locale()
-      );
-    };
-    return { day: label('day'), nth: label('nth') };
+  protected readonly patternFreq = computed(() => {
+    const freq = this.rule()?.freq;
+    return freq === 'monthly' || freq === 'yearly' ? freq : null;
   });
+  /** The checked choice shows the rule's pattern, the other one the start's suggestion. */
+  protected readonly patternChoices = computed(() => {
+    const rule = this.rule();
+    const freq = this.patternFreq();
+    if (!rule || !freq) return null;
+    const choice = <P extends RecurrencePattern>(mode: PatternMode) => {
+      const { pattern } = seedPattern(freq, rule.start, mode) as { pattern: P };
+      return (
+        mode === this.patternMode()
+          ? { month: rule.month ?? rule.start.month, pattern: rule.pattern ?? pattern }
+          : { month: rule.start.month, pattern }
+      ) as PatternChoice<P>;
+    };
+    return {
+      day: choice<{ byMonthDay: number }>('day'),
+      nth: choice<{ nth: RecurrenceNth; day: RecurrenceDayKind }>('nth'),
+    };
+  });
+  /** The word leading each pattern choice; the yearly date choice starts with its month select. */
+  protected readonly patternWords = computed(() => ({
+    day: this.patternFreq() === 'monthly' ? this.i18n.recurrenceInput_day() : '',
+    nth: this.i18n.recurrenceInput_the(),
+  }));
+  /** The pattern choices on screen, in a fixed order so radios and field rows line up. */
+  protected readonly patternRows = computed(() => {
+    const shown = this.showPatternPicker() ? this.patternOptions() : [this.patternMode()];
+    return (['day', 'nth'] as const).filter(mode => shown.includes(mode));
+  });
+
+  protected readonly monthDayOptions = computed<JigItem<unknown, number>[]>(() => {
+    const month = this.patternChoices()?.day.month ?? 1;
+    const max = this.patternFreq() === 'yearly' ? (MAX_MONTH_DAY[month - 1] ?? 31) : 31;
+    return [
+      ...Array.from({ length: max }, (_, i) => ({ label: String(i + 1), value: i + 1 })),
+      { label: this.i18n.recurrenceInput_lastDay, value: -1 },
+    ];
+  });
+  protected readonly nthOptions = computed<JigItem<unknown, RecurrenceNth>[]>(() =>
+    ([1, 2, 3, 4, -1] as const).map(nth => ({
+      label: this.i18n[`recurrenceInput_nth_${NTH[nth]}`],
+      value: nth,
+    }))
+  );
+  protected readonly dayKindOptions = computed<JigItem<unknown, RecurrenceDayKind>[]>(() =>
+    [...this.weekdays().map(w => w.day), 'weekday' as const, 'weekendDay' as const].map(day => ({
+      label: dayKindName(day, this._translate, this._locale()),
+      value: day,
+    }))
+  );
+  protected readonly monthOptions = computed<JigItem<unknown, number>[]>(() =>
+    Array.from({ length: 12 }, (_, i) => ({
+      label: monthName(i + 1, this._locale()),
+      value: i + 1,
+    }))
+  );
 
   protected readonly endMode = computed<EndMode>(() => {
     const end = this.rule()?.end;
@@ -411,8 +465,36 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
 
   protected setPatternMode(mode: PatternMode) {
     const rule = this.rule();
-    if (!rule || mode === this.patternMode()) return;
-    this.emit({ ...rule, ...seedPattern('monthly', rule.start, mode) });
+    const freq = this.patternFreq();
+    if (!rule || !freq || mode === this.patternMode()) return;
+    this.emit({ ...rule, ...seedPattern(freq, rule.start, mode) });
+  }
+
+  private emitPattern(edit: (choice: PatternChoice) => Partial<PatternChoice>) {
+    const rule = this.rule();
+    const current = this.patternChoices()?.[this.patternMode()];
+    if (!rule || !current) return;
+    const { month, pattern } = { ...current, ...edit(current) };
+    this.emit({ ...rule, pattern, month: rule.freq === 'yearly' ? month : undefined });
+  }
+
+  protected setMonthDay(byMonthDay: number | null) {
+    if (byMonthDay != null) this.emitPattern(() => ({ pattern: { byMonthDay } }));
+  }
+
+  protected setNth(nth: RecurrenceNth | null) {
+    if (nth == null) return;
+    this.emitPattern(({ pattern }) => ('nth' in pattern ? { pattern: { ...pattern, nth } } : {}));
+  }
+
+  protected setDayKind(day: RecurrenceDayKind | null) {
+    if (day == null) return;
+    this.emitPattern(({ pattern }) => ('nth' in pattern ? { pattern: { ...pattern, day } } : {}));
+  }
+
+  protected setMonth(month: number | null) {
+    if (month == null) return;
+    this.emitPattern(({ pattern }) => ({ month, pattern: clampMonthDay(pattern, month) }));
   }
 
   protected setEndMode(mode: EndMode) {

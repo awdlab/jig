@@ -69,6 +69,8 @@ export const RecurrenceInputPage: JigDocsPage = {
           weekday: 'Name for Monday to Friday in the nth-day summary and select.',
           weekendDay: 'Name for Saturday and Sunday in the nth-day summary and select.',
         },
+        day: 'Label of the day-of-month choice in the monthly pattern row.',
+        date: 'Accessible label of the month-and-day choice in the yearly pattern row.',
         lastDay: 'Day-of-month select option for the last day of the month.',
         the: 'Word placed before the ordinal select in the pattern row, such as "the" or "am".',
         of: 'Word joining the day select and the month select in the yearly pattern row, such as "of" or "im".',
