@@ -96,4 +96,62 @@ describe('describeRecurrence', () => {
     };
     expect(describeRecurrence(rule, tEn, 'en')).toBe('Every month on day 5');
   });
+
+  describe('patterns', () => {
+    const start = d('2026-12-16');
+    const en = (rule: Omit<RecurrenceRule, 'start'>) =>
+      describeRecurrence({ start, ...rule }, tEn, 'en');
+    const de_ = (rule: Omit<RecurrenceRule, 'start'>) =>
+      describeRecurrence({ start, ...rule }, translator(de), 'de');
+
+    it('describes weekday, weekend day and last day in English', () => {
+      expect(en({ freq: 'monthly', pattern: { nth: -1, day: 'weekday' } })).toBe(
+        'Every month on the last weekday'
+      );
+      expect(en({ freq: 'monthly', pattern: { nth: 1, day: 'weekendDay' } })).toBe(
+        'Every month on the first weekend day'
+      );
+      expect(en({ freq: 'monthly', pattern: { byMonthDay: -1 } })).toBe(
+        'Every month on the last day'
+      );
+      expect(en({ freq: 'monthly', interval: 2, pattern: { byMonthDay: 31 } })).toBe(
+        'Every 2 months on day 31'
+      );
+    });
+
+    it('describes yearly patterns in English', () => {
+      expect(en({ freq: 'yearly', month: 5, pattern: { nth: 2, day: 'su' } })).toBe(
+        'Every year on the second Sunday of May'
+      );
+      expect(en({ freq: 'yearly', month: 5, pattern: { byMonthDay: 14 } })).toBe(
+        'Every year on May 14'
+      );
+      expect(en({ freq: 'yearly', month: 2, pattern: { byMonthDay: -1 } })).toBe(
+        'Every year on the last day of February'
+      );
+      expect(en({ freq: 'yearly' })).toBe('Every year on December 16');
+    });
+
+    it('describes the new patterns in German', () => {
+      expect(de_({ freq: 'monthly', pattern: { nth: -1, day: 'weekday' } })).toBe(
+        'Monatlich am letzten Werktag'
+      );
+      expect(de_({ freq: 'monthly', pattern: { nth: 1, day: 'weekendDay' } })).toBe(
+        'Monatlich am ersten Wochenendtag'
+      );
+      expect(de_({ freq: 'monthly', pattern: { byMonthDay: -1 } })).toBe(
+        'Monatlich am letzten Tag'
+      );
+      expect(de_({ freq: 'yearly', month: 5, pattern: { nth: 2, day: 'su' } })).toBe(
+        `Jährlich am zweiten ${day('de', '2026-12-13', 'long')} im Mai`
+      );
+      expect(de_({ freq: 'yearly', month: 5, pattern: { byMonthDay: 14 } })).toBe(
+        'Jährlich am 14. Mai'
+      );
+      expect(de_({ freq: 'yearly', month: 2, pattern: { byMonthDay: -1 } })).toBe(
+        'Jährlich am letzten Tag im Februar'
+      );
+      expect(de_({ freq: 'yearly' })).toBe('Jährlich am 16. Dezember');
+    });
+  });
 });

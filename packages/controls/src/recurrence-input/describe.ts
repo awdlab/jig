@@ -1,5 +1,5 @@
 import { RECURRENCE_WEEKDAYS, weekdayOf } from './types';
-import type { RecurrenceNth, RecurrenceRule, RecurrenceWeekday } from './types';
+import type { RecurrenceDayKind, RecurrenceNth, RecurrenceRule, RecurrenceWeekday } from './types';
 
 export type RecurrenceTranslate = (key: string, params?: Record<string, string | number>) => string;
 
@@ -17,6 +17,40 @@ export function weekdayName(day: RecurrenceWeekday, locale: string, weekday: 'sh
     .toLocaleString(locale, { weekday });
 }
 
+function dayKindName(day: RecurrenceDayKind, t: RecurrenceTranslate, locale: string) {
+  return day === 'weekday' || day === 'weekendDay'
+    ? t(`dayKind_${day}`)
+    : weekdayName(day, locale, 'long');
+}
+
+function patternPhrase(
+  rule: RecurrenceRule,
+  t: RecurrenceTranslate,
+  locale: string,
+  freq: 'monthly' | 'yearly'
+): string {
+  const { pattern, start } = rule;
+  const month = rule.month ?? start.month;
+  const monthName = () =>
+    Temporal.PlainDate.from({ year: 2024, month, day: 1 }).toLocaleString(locale, {
+      month: 'long',
+    });
+  if (pattern && 'nth' in pattern) {
+    const nth = t(`nth_${NTH[pattern.nth]}`);
+    const day = dayKindName(pattern.day, t, locale);
+    return freq === 'monthly'
+      ? t('onNthWeekday', { nth, weekday: day })
+      : t('onYearNthWeekday', { nth, weekday: day, month: monthName() });
+  }
+  const byMonthDay = pattern?.byMonthDay ?? start.day;
+  if (byMonthDay === -1) {
+    return freq === 'monthly' ? t('onLastDay') : t('onYearLastDay', { month: monthName() });
+  }
+  if (freq === 'monthly') return t('onMonthDay', { day: byMonthDay });
+  const date = Temporal.PlainDate.from({ year: 2024, month, day: byMonthDay });
+  return t('onYearDate', { date: date.toLocaleString(locale, { month: 'long', day: 'numeric' }) });
+}
+
 export function onPhrase(
   rule: RecurrenceRule,
   t: RecurrenceTranslate,
@@ -31,16 +65,8 @@ export function onPhrase(
     ].filter(d => days.has(d));
     return t('onDays', { days: ordered.map(d => weekdayName(d, locale, 'short')).join(', ') });
   }
-  if (rule.freq === 'monthly') {
-    const m = rule.pattern;
-    if (m && 'nth' in m) {
-      return t('onNthWeekday', {
-        nth: t(`nth_${NTH[m.nth]}`),
-        weekday: weekdayName(m.day as RecurrenceWeekday, locale, 'long'),
-      });
-    }
-    return t('onMonthDay', { day: m ? m.byMonthDay : rule.start.day });
-  }
+  if (rule.freq === 'monthly') return patternPhrase(rule, t, locale, 'monthly');
+  if (rule.freq === 'yearly') return patternPhrase(rule, t, locale, 'yearly');
   return null;
 }
 
