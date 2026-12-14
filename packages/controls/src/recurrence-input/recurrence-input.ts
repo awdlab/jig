@@ -31,11 +31,12 @@ import {
   describeRecurrence,
   monthName,
   NTH,
+  onPhrase,
   weekdayName,
   type RecurrenceTranslate,
 } from './describe';
 import { expandRecurrence } from './expand';
-import { applyStart, clampMonthDay, MAX_MONTH_DAY, seedPattern } from './seed';
+import { applyStart, clampMonthDay, MAX_MONTH_DAY, seedPattern, startPattern } from './seed';
 import {
   isDateOnly,
   RECURRENCE_WEEKDAYS,
@@ -233,11 +234,14 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
       })),
     ];
   });
-  protected readonly weekdays = computed(() => {
+  private readonly _weekOrder = computed(() => {
     const first = WEEK_DAYS.indexOf(this.firstDayOfWeek());
+    return [...WEEK_DAYS.slice(first), ...WEEK_DAYS.slice(0, first)];
+  });
+  protected readonly weekdays = computed(() => {
     const rule = this.rule();
     const active = rule ? (rule.byDay ?? [weekdayOf(rule.start)]) : [];
-    return [...WEEK_DAYS.slice(first), ...WEEK_DAYS.slice(0, first)].map(name => {
+    return this._weekOrder().map(name => {
       const day = toRecurrenceWeekday(name);
       return {
         day,
@@ -268,20 +272,26 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const rule = this.rule();
     const freq = this.patternFreq();
     if (!rule || !freq) return null;
-    const choice = <P extends RecurrencePattern>(mode: PatternMode) => {
-      const { pattern } = seedPattern(freq, rule.start, mode) as { pattern: P };
-      return (
-        mode === this.patternMode()
-          ? { month: rule.month ?? rule.start.month, pattern: rule.pattern ?? pattern }
-          : { month: rule.start.month, pattern }
-      ) as PatternChoice<P>;
+    const { start, pattern: own } = rule;
+    const monthOf = (mode: PatternMode) =>
+      mode === this.patternMode() ? (rule.month ?? start.month) : start.month;
+    const day: PatternChoice<{ byMonthDay: number }> = {
+      month: monthOf('day'),
+      pattern: own && 'byMonthDay' in own ? own : startPattern(start, 'day'),
     };
-    return {
-      day: choice<{ byMonthDay: number }>('day'),
-      nth: choice<{ nth: RecurrenceNth; day: RecurrenceDayKind }>('nth'),
+    const nth: PatternChoice<{ nth: RecurrenceNth; day: RecurrenceDayKind }> = {
+      month: monthOf('nth'),
+      pattern: own && 'nth' in own ? own : startPattern(start, 'nth'),
     };
+    const phrase = ({ month, pattern }: PatternChoice) =>
+      onPhrase(
+        { start, freq, pattern, month: freq === 'yearly' ? month : undefined },
+        this._translate,
+        this._locale()
+      ) ?? '';
+    return { day: { ...day, phrase: phrase(day) }, nth: { ...nth, phrase: phrase(nth) } };
   });
-  /** The word leading each pattern choice; the yearly date choice starts with its month select. */
+  /** The visible word leading each pattern choice; the yearly date choice starts with its month select. */
   protected readonly patternWords = computed(() => ({
     day: this.patternFreq() === 'monthly' ? this.i18n.recurrenceInput_day() : '',
     nth: this.i18n.recurrenceInput_the(),
@@ -307,10 +317,12 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     }))
   );
   protected readonly dayKindOptions = computed<JigItem<unknown, RecurrenceDayKind>[]>(() =>
-    [...this.weekdays().map(w => w.day), 'weekday' as const, 'weekendDay' as const].map(day => ({
-      label: dayKindName(day, this._translate, this._locale()),
-      value: day,
-    }))
+    [...this._weekOrder().map(toRecurrenceWeekday), 'weekday' as const, 'weekendDay' as const].map(
+      day => ({
+        label: dayKindName(day, this._translate, this._locale()),
+        value: day,
+      })
+    )
   );
   protected readonly monthOptions = computed<JigItem<unknown, number>[]>(() =>
     Array.from({ length: 12 }, (_, i) => ({

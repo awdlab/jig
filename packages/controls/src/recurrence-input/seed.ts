@@ -10,6 +10,19 @@ import type {
 
 export type SeededPattern = Pick<RecurrenceRule, 'byDay' | 'pattern' | 'month'>;
 
+type DayPattern = Extract<RecurrencePattern, { byMonthDay: number }>;
+type NthPattern = Extract<RecurrencePattern, { nth: RecurrenceNth }>;
+
+/** The start's own day of the month, or its nth weekday (a fifth week counts as the last). */
+export function startPattern(start: RecurrenceDate, mode: 'day'): DayPattern;
+export function startPattern(start: RecurrenceDate, mode: 'nth'): NthPattern;
+export function startPattern(start: RecurrenceDate, mode: 'day' | 'nth'): RecurrencePattern;
+export function startPattern(start: RecurrenceDate, mode: 'day' | 'nth'): RecurrencePattern {
+  if (mode === 'day') return { byMonthDay: start.day };
+  const nth = Math.ceil(start.day / 7);
+  return { nth: (nth === 5 ? -1 : nth) as RecurrenceNth, day: weekdayOf(start) };
+}
+
 /** Derives the default weekly/monthly pattern from the start date. */
 export function seedPattern(
   freq: RecurrenceFrequency,
@@ -18,11 +31,7 @@ export function seedPattern(
 ): SeededPattern {
   if (freq === 'weekly') return { byDay: [weekdayOf(start)] };
   if (freq !== 'monthly' && freq !== 'yearly') return {};
-  const nth = Math.ceil(start.day / 7);
-  const pattern: RecurrencePattern =
-    mode === 'day'
-      ? { byMonthDay: start.day }
-      : { nth: (nth === 5 ? -1 : nth) as RecurrenceNth, day: weekdayOf(start) };
+  const pattern = startPattern(start, mode);
   return freq === 'yearly' ? { month: start.month, pattern } : { pattern };
 }
 

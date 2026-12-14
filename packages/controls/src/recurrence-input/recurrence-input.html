@@ -159,7 +159,7 @@
                 <jig-radio
                   [value]="mode"
                   [attr.data-testid]="'recurrence-pattern-' + mode"
-                  [label]="patternWords()[mode] ? null : i18n.recurrenceInput_date()"
+                  [label]="choices[mode].phrase"
                 >
                   {{ patternWords()[mode] }}
                 </jig-radio>
