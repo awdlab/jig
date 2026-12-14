@@ -148,7 +148,7 @@ test('mismatching import', async ({ page }) => {
   expect(await handle.getOutputLog()).toEqual({});
 });
 
-test('start change keeps edited pattern', async ({ page }) => {
+test('start change keeps edited pattern and snaps', async ({ page }) => {
   const { handle, recurrence } = await load(page, {
     value: evalValue(`({ start: ${START}, freq: 'weekly', byDay: ['mo', 'we'] })`),
   });

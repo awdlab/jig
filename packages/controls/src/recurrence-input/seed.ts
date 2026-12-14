@@ -76,6 +76,5 @@ export function applyStart(
 
 /** Moves start to the first date the pattern produces on or after `anchor`. */
 export function snapToPattern(rule: RecurrenceRule, anchor: RecurrenceDate): RecurrenceRule {
-  if (!rule.freq) return { ...rule, start: anchor };
   return { ...rule, start: firstMatch({ ...rule, start: anchor }) ?? anchor };
 }

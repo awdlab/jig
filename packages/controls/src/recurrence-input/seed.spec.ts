@@ -61,6 +61,18 @@ describe('isSeeded', () => {
     expect(isSeeded({ start: anchor, freq: 'weekly', byDay: ['mo'] }, anchor)).toBe(false);
     expect(isSeeded({ start: anchor, freq: 'daily' }, anchor)).toBe(true);
   });
+  it('compares nth, day kinds and last-day patterns', () => {
+    const fifth = d('2026-12-30');
+    expect(
+      isSeeded({ start: fifth, freq: 'monthly', pattern: { nth: -1, day: 'we' } }, fifth)
+    ).toBe(true);
+    expect(
+      isSeeded({ start: anchor, freq: 'monthly', pattern: { nth: 3, day: 'weekday' } }, anchor)
+    ).toBe(false);
+    expect(isSeeded({ start: anchor, freq: 'monthly', pattern: { byMonthDay: -1 } }, anchor)).toBe(
+      false
+    );
+  });
 });
 
 describe('applyStart', () => {
@@ -68,6 +80,16 @@ describe('applyStart', () => {
     const rule = { start: d('2026-12-16'), freq: 'weekly', byDay: ['we'] } as const;
     const out = applyStart(rule, d('2026-12-17'), d('2026-12-16'));
     expect(out.byDay).toEqual(['th']);
+    expect(out.start.toString()).toBe('2026-12-17');
+  });
+  it('reseeds a weekday-mode monthly pattern', () => {
+    const rule = {
+      start: d('2026-12-16'),
+      freq: 'monthly',
+      pattern: { nth: 3, day: 'we' },
+    } as const;
+    const out = applyStart(rule, d('2026-12-17'), d('2026-12-16'));
+    expect(out.pattern).toEqual({ nth: 3, day: 'th' });
     expect(out.start.toString()).toBe('2026-12-17');
   });
   it('reseeds yearly month and pattern', () => {
