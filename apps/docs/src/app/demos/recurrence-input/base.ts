@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { JigInputField } from '@awdlab/jig/input-field';
 import { JigRecurrenceInput, toRRule } from '@awdlab/jig/recurrence-input';
 
@@ -19,5 +19,8 @@ export class Demo_RecurrenceInput_Base {
     start: Temporal.Now.plainDateISO(),
     freq: 'weekly',
   });
-  protected readonly text = () => (this.value() ? toRRule(this.value()!) : 'unset');
+  protected readonly text = computed(() => {
+    const rule = this.value();
+    return rule ? toRRule(rule) : 'unset';
+  });
 }

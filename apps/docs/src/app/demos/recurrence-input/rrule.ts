@@ -46,8 +46,12 @@ export class Demo_RecurrenceInput_Rrule {
 
   protected setText(text: string) {
     this.text.set(text);
-    const result = parseRRule(text);
-    this.unsupported.set(result.ok ? [] : result.unsupported);
-    if (result.ok) this.value.set(result.rule);
+    try {
+      const result = parseRRule(text);
+      this.unsupported.set(result.ok ? [] : result.unsupported);
+      if (result.ok) this.value.set(result.rule);
+    } catch (e) {
+      this.unsupported.set([e instanceof Error ? e.message : 'Invalid RRULE']);
+    }
   }
 }

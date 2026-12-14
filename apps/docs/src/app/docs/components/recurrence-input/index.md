@@ -1,7 +1,7 @@
 The Recurrence Input edits a repeating date: "every 2 weeks on Monday, ending
 after 10 times". Its value is a `RecurrenceRule | null` two-way `[(value)]`
-model. Wrap `jig-recurrence-input` in a `jig-input-field` for a field with a
-popover, or set `inline` to render the panel directly.
+model. By default it renders a field that opens a popover; wrap it in a
+`jig-input-field` for a label, or set `inline` to render the panel directly.
 
 ### Temporal
 
@@ -31,9 +31,10 @@ import 'temporal-polyfill/global';
 
 ### Restricting choices
 
-`frequencies` and `endModes` limit the units and series ends on offer;
-`monthlyModes` does the same for monthly variants. A single entry hides its
-picker and seeds new rules with it.
+`frequencies` limits the units in the unit select, which always also offers
+"Does not repeat". `endModes` and `monthlyModes` limit the series ends and
+monthly variants; a single entry hides the radio picker and seeds new rules with
+it (the count or until field stays editable).
 
 {{ demo: Demo_RecurrenceInput_Restricted }}
 
@@ -53,6 +54,8 @@ the component.
 
 ```ts
 toRRule({ start: Temporal.PlainDate.from('2026-01-05'), freq: 'weekly', byDay: ['mo'] });
+// DTSTART;VALUE=DATE:20260105
+// RRULE:FREQ=WEEKLY;BYDAY=MO
 ```
 
 `parseRRule(text, { start?, resolveTimeZone? })` reads one back. It never alters
@@ -72,6 +75,9 @@ half-open range:
 expandRecurrence(rule, { from, to }, 5);
 ```
 
-`describeRecurrence(rule, translate)` builds the human summary the trigger shows.
+`describeRecurrence(rule, translate, locale)` builds the human summary the
+trigger shows. `translate(key, params?)` receives flat underscore-joined keys
+below `recurrenceInput` (`every_weekly`, `everyN_daily` with `{ n }`), not the
+nested i18n tree; `locale` formats dates and weekday names.
 
 {{ demo: Demo_RecurrenceInput_Rrule }}
