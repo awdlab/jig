@@ -9,8 +9,41 @@ export const recurrenceInputStyles = createThemePart({
       ${c('root')} {
         display: block;
       }
+      ${c('root')}:has(> ${c('input-field')}) {
+        width: 100%;
+      }
+      ${c('panel')} {
+        display: flex;
+        flex-direction: column;
+      }
       ${c('inline')} {
         width: fit-content;
+      }
+      ${c('input-field')} {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 1lh;
+        cursor: pointer;
+        user-select: none;
+      }
+      /* A wrapping field draws the focus ring. */
+      jig-input-field ${c('input-field')} {
+        outline: none;
+      }
+      ${c('input-field')}[aria-disabled='true'] {
+        cursor: default;
+      }
+      ${c('summary')} {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      ${d('trigger-icon')} {
+        flex: none;
       }
       ${c('row')} {
         display: grid;

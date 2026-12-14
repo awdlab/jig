@@ -1,14 +1,50 @@
-<ng-container *ngTemplateOutlet="panel"></ng-container>
+@if (inline()) {
+  <ng-container *ngTemplateOutlet="panel"></ng-container>
+} @else {
+  <div
+    #field
+    role="button"
+    aria-haspopup="dialog"
+    [ptInt]="this"
+    [ptClass]="'input-field'"
+    [id]="inputId()"
+    [attr.tabindex]="disabled() ? -1 : 0"
+    [attr.aria-expanded]="popover.open()"
+    [attr.aria-controls]="inputId() + '_popover'"
+    [attr.aria-label]="label()"
+    [attr.aria-labelledby]="fieldLabelledBy()"
+    [attr.aria-disabled]="disabled() ? 'true' : null"
+    (click)="focusFromPointer($event)"
+    (keydown)="onKeyDown($event)"
+    (focusout)="potentiallyBlurred()"
+  >
+    <span [ptInt]="this" [ptClass]="'summary'" [id]="inputId() + '_summary'">{{ summary() }}</span>
+    <jig-icon defaultIcon="recurrence-trigger" [ptInt]="this" [ptDep]="'trigger-icon'" />
+  </div>
+  <jig-popover
+    #popover
+    [ptInt]="this"
+    [ptDep]="'popover'"
+    [anchor]="anchorElement"
+    [id]="inputId() + '_popover'"
+    (closing)="potentiallyBlurred()"
+  >
+    <ng-template #lazy>
+      <ng-container *ngTemplateOutlet="panel"></ng-container>
+    </ng-template>
+  </jig-popover>
+}
 
 <ng-template #panel>
   @let r = rule();
   <div
     [ptInt]="this"
-    [ptClass]="{ inline: inline() }"
-    [attr.role]="inline() ? 'group' : null"
+    [ptClass]="{ panel: true, inline: inline() }"
+    [attr.role]="inline() ? 'group' : 'dialog'"
     [attr.id]="inline() ? inputId() : null"
-    [attr.aria-label]="inline() ? label() : null"
-    [attr.aria-labelledby]="inline() ? labelledBy() : null"
+    [attr.aria-label]="label()"
+    [attr.aria-labelledby]="labelledBy()"
+    (focusout)="potentiallyBlurred()"
   >
     @if (!hideStart()) {
       <div [ptInt]="this" [ptClass]="'row'">

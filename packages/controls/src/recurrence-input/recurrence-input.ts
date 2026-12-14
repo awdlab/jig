@@ -1,18 +1,30 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { booleanAttribute, Component, computed, inject, input, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { JigPt, provideSelf, ValueControlBase } from '@awdlab/jig/base';
 import { JigButtonGroup } from '@awdlab/jig/button-group';
 import { JigCalendar, WEEK_DAYS, type WeekDay } from '@awdlab/jig/calendar';
 import { I18n } from '@awdlab/jig/i18n';
+import { JigIcon } from '@awdlab/jig/icon';
 import { JigInputField } from '@awdlab/jig/input-field';
 import { JigNumberInput } from '@awdlab/jig/number-input';
+import { JigPopover } from '@awdlab/jig/popover';
 import { JigRadio, JigRadioGroup } from '@awdlab/jig/radio';
 import { JigSelect } from '@awdlab/jig/select';
 import { JigToggleButton } from '@awdlab/jig/toggle-button';
+import { JigError } from '@awdlab/jig/utils';
 import { recurrenceInputControlTemplate } from '@awdlab/jig-themes/templates/recurrence-input';
 
 import { fromDate, toDate } from './date-bridge';
-import { onPhrase, weekdayName, type RecurrenceTranslate } from './describe';
+import { describeRecurrence, onPhrase, weekdayName, type RecurrenceTranslate } from './describe';
 import { expandRecurrence } from './expand';
 import { reseedOnStartChange, seedPattern } from './seed';
 import {
@@ -68,8 +80,10 @@ function canonical(rule: RecurrenceRule): RecurrenceRule {
     JigPt,
     JigButtonGroup,
     JigCalendar,
+    JigIcon,
     JigInputField,
     JigNumberInput,
+    JigPopover,
     JigRadio,
     JigRadioGroup,
     JigSelect,
@@ -137,6 +151,17 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     invalid: () => this.invalidState(),
   });
 
+  private readonly _popover = viewChild(JigPopover);
+  private readonly _field = viewChild('field', { read: ElementRef<HTMLElement> });
+  public override readonly isFieldControl = true;
+  public override readonly empty = computed(() => this.value() == null);
+  protected get anchorElement(): HTMLElement {
+    return (
+      (this.element.nativeElement.closest('jig-input-field') as HTMLElement | null) ??
+      this.element.nativeElement
+    );
+  }
+
   /** Pattern fields cleared by "Does not repeat", restored on the next frequency pick. */
   private readonly _remembered = signal<Omit<RecurrenceRule, 'start'> | null>(null);
   private _lastEmitted: RecurrenceRule | null = null;
@@ -146,6 +171,16 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   private readonly _locale = computed(() => this._i18n.language() || 'en');
 
   protected readonly rule = computed(() => this.value() ?? null);
+  protected readonly summary = computed(() => {
+    const rule = this.rule();
+    return rule ? describeRecurrence(rule, this._translate, this._locale()) : '';
+  });
+  /** Names the field by its label, then the summary, so the visible text is part of the name. */
+  protected readonly fieldLabelledBy = computed(() =>
+    [this.labelledBy(), this.label() && this.inputId(), `${this.inputId()}_summary`]
+      .filter(Boolean)
+      .join(' ')
+  );
   protected readonly isTimed = computed(() => {
     const rule = this.rule();
     return rule ? !isDateOnly(rule.start) : this.timed();
@@ -242,6 +277,48 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
       date.toLocaleString(this._locale(), format)
     );
   });
+
+  /** Focuses the field and opens the popover; a wrapping `jig-input-field` delegates its clicks here. */
+  public override focusFromPointer(_event: MouseEvent): boolean {
+    if (this.inline() || this.disabled()) return false;
+    this._field()?.nativeElement.focus();
+    this.show();
+    return true;
+  }
+
+  /** Opens the popover; does nothing while disabled or readonly. Throws when {@link inline}. */
+  public show() {
+    if (this.inline()) {
+      throw new JigError('recurrenceInput', 'cannot open inline recurrence input');
+    }
+    if (this.disabled() || this.readonly()) return;
+    this._popover()?.show();
+  }
+
+  /** Closes the popover. Throws when {@link inline}. */
+  public hide() {
+    if (this.inline()) {
+      throw new JigError('recurrenceInput', 'cannot close inline recurrence input');
+    }
+    this._popover()?.hide();
+  }
+
+  protected onKeyDown(event: KeyboardEvent) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    if (this._popover()?.open()) this.hide();
+    else this.show();
+  }
+
+  /** Marks touched once focus has left both the field and the popover. */
+  protected potentiallyBlurred() {
+    setTimeout(() => {
+      if (this.element.nativeElement.contains(document.activeElement) || this._popover()?.open()) {
+        return;
+      }
+      this.markTouched();
+    });
+  }
 
   private emit(rule: RecurrenceRule) {
     this._lastEmitted = canonical(rule);

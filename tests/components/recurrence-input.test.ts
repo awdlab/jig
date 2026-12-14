@@ -8,18 +8,26 @@ import { expectScreenshot } from '../helper/screenshot';
 
 const START = "Temporal.PlainDate.from('2026-12-16')";
 
-/** Loads an inline recurrence input binding each of `inputs`; outputs are logged as JSON. */
-async function load(page: Page, inputs: Record<string, unknown>) {
+/**
+ * Loads a recurrence input binding each of `inputs`; outputs are logged as JSON. Inline unless `field`
+ * is set; `label` wraps it in a labelled `jig-input-field`.
+ */
+async function load(
+  page: Page,
+  inputs: Record<string, unknown>,
+  { field = false, label }: { field?: boolean; label?: string } = {}
+) {
   await page.clock.setFixedTime(new Date('2026-12-16T12:00:00'));
   const bindings = Object.keys(inputs)
     .map(key => `[${key}]="inputs().${key}"`)
     .join(' ');
+  const control = `<jig-recurrence-input [inline]="${!field}" ${bindings} (valueChange)="output('value', inputs().json($event))" (touchedChange)="output('touched', $event)" />`;
   const handle = await loadComponent(
     page,
     {
       // Rendered only once the inputs have landed, so no binding ever reads a missing input.
-      template: `@if (inputs().json) { <jig-recurrence-input [inline]="true" ${bindings} (valueChange)="output('value', inputs().json($event))" /> }`,
-      imports: ['recurrenceInput'],
+      template: `@if (inputs().json) { ${label ? `<jig-input-field label="${label}" style="width: 320px">${control}</jig-input-field>` : control} }`,
+      imports: label ? ['recurrenceInput', 'inputField'] : ['recurrenceInput'],
     },
     { inputs: { ...inputs, json: evalValue('v => JSON.parse(JSON.stringify(v))') } }
   );
@@ -114,7 +122,7 @@ test('restricted value shown as stored', async ({ page }) => {
   await recurrence.frequency.close();
   await recurrence.interval.focus();
   await recurrence.interval.blur();
-  expect(await handle.getOutputLog()).toEqual({});
+  expect((await handle.getOutputLog())['value']).toBeUndefined();
 });
 
 test('restricted end mode shown as stored', async ({ page }) => {
@@ -126,7 +134,7 @@ test('restricted end mode shown as stored', async ({ page }) => {
   await recurrence.end('never').expectChecked(false);
   await recurrence.end('count').expectChecked();
   await recurrence.count.expectValue('5');
-  expect(await handle.getOutputLog()).toEqual({});
+  expect((await handle.getOutputLog())['value']).toBeUndefined();
 });
 
 test('mismatching import', async ({ page }) => {
@@ -137,7 +145,7 @@ test('mismatching import', async ({ page }) => {
   await recurrence.monthly('day').expectText('on day 20');
   await recurrence.monthly('day').expectChecked();
   await recurrence.monthly('weekday').expectText('on the third Wednesday');
-  expect(await handle.getOutputLog()).toEqual({});
+  expect((await handle.getOutputLog())['value']).toBeUndefined();
 });
 
 test('start change keeps edited pattern', async ({ page }) => {
@@ -240,5 +248,138 @@ test('a11y', async ({ page }, testInfo) => {
   await expect(recurrence.weekday('mo').locator.getByRole('switch')).toHaveAccessibleName('Monday');
   await expect(recurrence.count.locator).toHaveCount(0);
   await expect(recurrence.until.locator.getByRole('textbox')).toHaveAccessibleName('Ends On');
+  await expectNoA11yViolations(page);
+});
+
+const WEEKLY = `({ start: ${START}, freq: 'weekly', byDay: ['we'] })`;
+
+test('field and popover', async ({ page }, testInfo) => {
+  const { recurrence } = await load(
+    page,
+    { value: evalValue(WEEKLY) },
+    { field: true, label: 'Repeat' }
+  );
+
+  await recurrence.expectSummary('Every week on Wed');
+  await recurrence.expectOpened(false);
+  await recurrence.open();
+  await recurrence.toggleWeekday('mo');
+  await recurrence.expectSummary('Every week on Mon, Wed');
+  await expectScreenshot(page, testInfo);
+
+  await page.keyboard.press('Escape');
+  await recurrence.expectOpened(false);
+  await expect(recurrence.field).toBeFocused();
+});
+
+test('field keyboard', async ({ page }) => {
+  const { recurrence } = await load(
+    page,
+    { value: evalValue(WEEKLY), label: 'Series' },
+    { field: true }
+  );
+
+  await expect(recurrence.field).toHaveAccessibleName('Series Every week on Wed');
+
+  await recurrence.field.focus();
+  await page.keyboard.press('Enter');
+  await recurrence.expectOpened();
+  await page.keyboard.press('Enter');
+  await recurrence.expectOpened(false);
+  await page.keyboard.press(' ');
+  await recurrence.expectOpened();
+  await page.keyboard.press('Tab');
+  await expect(recurrence.field).not.toBeFocused();
+  await page.keyboard.press('Escape');
+  await recurrence.expectOpened(false);
+  await expect(recurrence.field).toBeFocused();
+});
+
+test('field summary', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: null }, { field: true });
+
+  await expect(recurrence.summary).toHaveText('');
+  await handle.setInputs({ value: evalValue(`({ start: ${START} })`) });
+  await recurrence.expectSummary('Does not repeat');
+  await handle.setInputs({
+    value: evalValue(`({ start: ${START}, freq: 'daily', interval: 2, end: { count: 5 } })`),
+  });
+  await recurrence.expectSummary('Every 2 days, 5 times');
+});
+
+test('show and hide throw when inline', async ({ page }) => {
+  await load(page, { value: null });
+
+  const errors = await page.evaluate(() => {
+    const control = (window as any).ng.getComponent(document.querySelector('jig-recurrence-input'));
+    return ['show', 'hide'].map(method => {
+      try {
+        control[method]();
+        return null;
+      } catch (err) {
+        return (err as Error).message;
+      }
+    });
+  });
+  expect(errors).toEqual([
+    '[recurrenceInput] cannot open inline recurrence input',
+    '[recurrenceInput] cannot close inline recurrence input',
+  ]);
+});
+
+test('touched once focus leaves field and popover', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(WEEKLY) }, { field: true });
+  const touched = async () => (await handle.getOutputLog())['touched'];
+
+  await recurrence.open();
+  await recurrence.toggleWeekday('mo');
+  await page.keyboard.press('Escape');
+  await recurrence.expectOpened(false);
+  await expect(recurrence.field).toBeFocused();
+  expect(await touched()).toBeUndefined();
+
+  await recurrence.field.blur();
+  await expect.poll(touched).toEqual([true]);
+});
+
+test('disabled or readonly field does not open', async ({ page }) => {
+  const { handle, recurrence } = await load(
+    page,
+    { value: evalValue(WEEKLY), disabled: true, readonly: false },
+    { field: true }
+  );
+
+  await expect(recurrence.field).toHaveAttribute('aria-disabled', 'true');
+  await recurrence.field.click({ force: true });
+  await recurrence.field.focus();
+  await page.keyboard.press('Enter');
+  await expect(recurrence.panel).toHaveCount(0);
+
+  await handle.setInputs({ disabled: false, readonly: true });
+  await recurrence.field.click();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press(' ');
+  await expect(recurrence.panel).toHaveCount(0);
+  await expect(recurrence.field).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('field in a labelled input field', async ({ page }) => {
+  const { recurrence } = await load(
+    page,
+    { value: evalValue(WEEKLY) },
+    { field: true, label: 'Repeat' }
+  );
+
+  await expect(recurrence.field).toHaveAccessibleName('Repeat Every week on Wed');
+  await expect(recurrence.field).toHaveAttribute('aria-haspopup', 'dialog');
+  await page.locator('jig-input-field').getByText('Repeat').click();
+  await expect(recurrence.field).toBeFocused();
+
+  const fieldRoot = page.locator('jig-input-field .jig-input-field-root');
+  const { height } = (await fieldRoot.boundingBox())!;
+  await fieldRoot.click({ position: { x: 4, y: height / 2 } });
+  await recurrence.expectOpened();
+  const controls = await recurrence.field.getAttribute('aria-controls');
+  await expect(page.locator(`[id="${controls}"]`).getByRole('dialog')).toBeVisible();
   await expectNoA11yViolations(page);
 });

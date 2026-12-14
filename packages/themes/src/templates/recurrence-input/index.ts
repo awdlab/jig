@@ -12,6 +12,7 @@ export const recurrenceInputControlTemplate = createControlTemplate({
   scope: 'recurrence-input',
   classNames: [
     'root',
+    'panel',
     'inline',
     'invalid',
     'input-field',

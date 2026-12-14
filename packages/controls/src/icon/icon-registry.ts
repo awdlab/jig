@@ -34,6 +34,7 @@ export const JIG_ICON_KEYS = [
   'paginator-next',
   'rating-full',
   'rating-empty',
+  'recurrence-trigger',
   'search',
   'sort-neutral',
   'sort-ascending',

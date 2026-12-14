@@ -14,7 +14,7 @@ export class JigRecurrenceInputHarness extends JigHarness {
 
   public readonly field: Locator;
   public readonly summary: Locator;
-  /** The panel: the inline container, or the popover in field mode. */
+  /** The panel: the inline container, or the popover content in field mode. */
   public readonly panel: Locator;
   public readonly start: JigCalendarHarness;
   public readonly frequency: JigSelectHarness;
@@ -33,7 +33,7 @@ export class JigRecurrenceInputHarness extends JigHarness {
       locator.locator(`.jig-${recurrenceInputControlTemplate.scope}-${name}`);
     this.field = locator.locator(this.classes['input-field']);
     this.summary = locator.locator(this.classes.summary);
-    this.panel = locator.locator(this.classes.inline).or(dep('popover'));
+    this.panel = locator.locator(this.classes.panel);
     this.start = new JigCalendarHarness(dep('start'));
     this.frequency = new JigSelectHarness(dep('frequency'));
     this.interval = new JigNumberInputHarness(dep('interval'));
@@ -60,7 +60,13 @@ export class JigRecurrenceInputHarness extends JigHarness {
 
   public async open(): Promise<void> {
     await this.field.click();
-    await expect(this.panel).toBeVisible();
+    await this.expectOpened();
+  }
+
+  /** Waits on the field's `aria-expanded` as well, so a following Escape can't race the opening. */
+  public async expectOpened(opened = true): Promise<void> {
+    await expect(this.field).toHaveAttribute('aria-expanded', String(opened));
+    await expect(this.panel).toBeVisible({ visible: opened });
   }
 
   /** Picks a unit by its label, e.g. `weeks` or `Does not repeat`. */

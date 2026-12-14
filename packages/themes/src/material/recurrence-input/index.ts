@@ -9,16 +9,18 @@ export const recurrenceInputStyles = createThemePart({
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c }) => css`
-      ${c('root')} {
-        background: ${v('color.background')};
+      ${c('panel')} {
+        gap: ${v('size.padding.md')};
       }
       ${c('inline')} {
-        display: flex;
-        flex-direction: column;
-        gap: ${v('size.padding.md')};
+        background: ${v('color.background')};
         padding: ${v('size.padding.md')};
         border: 1px solid ${v('color.border')};
         border-radius: ${v('size.rounded.md')};
+      }
+      ${c('input-field')} {
+        --icon-size: 14px;
+        gap: ${v('size.padding.md')};
       }
       ${c('row')} {
         column-gap: ${v('size.padding.md')};

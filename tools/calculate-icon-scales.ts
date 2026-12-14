@@ -102,6 +102,11 @@ const ICON_MAPPINGS: IconMapping[] = [
     importName: 'tablerChevronRight',
     importPath: '@iconify/icons-tabler/chevron-right.js',
   },
+  {
+    key: 'recurrence-trigger',
+    importName: 'tablerRepeat',
+    importPath: '@iconify/icons-tabler/repeat.js',
+  },
   { key: 'search', importName: 'tablerSearch', importPath: '@iconify/icons-tabler/search.js' },
   {
     key: 'sort-neutral',
