@@ -1,0 +1,86 @@
+import { JigError } from '@awdlab/jig/utils';
+
+import { RECURRENCE_WEEKDAYS, recurrenceRuleErrors, weekdayOf } from './types';
+import type { RecurrenceDate, RecurrenceRule, RecurrenceWeekday } from './types';
+
+/** `from` inclusive, `to` exclusive; same Temporal type as `rule.start`, else JigError. */
+export type RecurrenceRange = { from: RecurrenceDate; to: RecurrenceDate };
+
+const UNITS = {
+  hourly: 'hours',
+  daily: 'days',
+  weekly: 'weeks',
+  monthly: 'months',
+  yearly: 'years',
+} as const;
+const MAX_PERIODS = 10_000;
+
+const isDate = (d: RecurrenceDate): d is Temporal.PlainDate => d instanceof Temporal.PlainDate;
+const compare = (a: RecurrenceDate, b: RecurrenceDate) =>
+  isDate(a)
+    ? Temporal.PlainDate.compare(a, b as Temporal.PlainDate)
+    : Temporal.ZonedDateTime.compare(a, b as Temporal.ZonedDateTime);
+const dayIndex = (w: RecurrenceWeekday) => RECURRENCE_WEEKDAYS.indexOf(w) + 1;
+
+/** Lists the occurrences of `rule` inside `range`, in order, at most `limit` of them. */
+export function expandRecurrence(
+  rule: RecurrenceRule,
+  range: RecurrenceRange,
+  limit = Infinity
+): RecurrenceDate[] {
+  const errors = recurrenceRuleErrors(rule);
+  if (errors.length) throw new JigError('recurrenceInput', 'Invalid recurrence rule.', errors);
+  const { start, freq, interval = 1, end } = rule;
+  if (isDate(range.from) !== isDate(start) || isDate(range.to) !== isDate(start)) {
+    throw new JigError('recurrenceInput', 'range must be the same type as rule.start.', range);
+  }
+
+  const result: RecurrenceDate[] = [];
+  let seen = 0;
+  /** Returns false once the expansion is done. */
+  const emit = (date: RecurrenceDate) => {
+    if (end && 'until' in end && compare(date, end.until) > 0) return false;
+    if (compare(date, range.to) >= 0) return false;
+    if (compare(date, range.from) >= 0) result.push(date);
+    seen++;
+    return !(end && 'count' in end && seen >= end.count) && result.length < limit;
+  };
+
+  if (limit < 1 || !emit(start) || !freq) return result;
+
+  const weekStart = dayIndex(rule.weekStart ?? 'mo');
+  let first: RecurrenceDate = start;
+  if (freq === 'weekly') first = start.subtract({ days: (start.dayOfWeek - weekStart + 7) % 7 });
+  if (freq === 'monthly' || freq === 'yearly') first = start.with({ day: 1 });
+  const offsets = (rule.byDay ?? [weekdayOf(start)])
+    .map(w => (dayIndex(w) - weekStart + 7) % 7)
+    .sort((a, b) => a - b);
+  const monthly = rule.monthly ?? { byMonthDay: start.day };
+
+  const candidates = (period: RecurrenceDate): RecurrenceDate[] => {
+    if (freq === 'weekly') return offsets.map(days => period.add({ days }));
+    if (freq !== 'monthly' && freq !== 'yearly') return [period];
+    if ('byMonthDay' in monthly) {
+      return monthly.byMonthDay <= period.daysInMonth
+        ? [period.with({ day: monthly.byMonthDay })]
+        : [];
+    }
+    const target = dayIndex(monthly.weekday);
+    const day =
+      monthly.nth > 0
+        ? 1 + ((target - period.dayOfWeek + 7) % 7) + (monthly.nth - 1) * 7
+        : period.daysInMonth -
+          ((period.with({ day: period.daysInMonth }).dayOfWeek - target + 7) % 7);
+    return [period.with({ day })];
+  };
+
+  // ponytail: fixed period cap, derive from range if huge ranges matter
+  for (let i = 0; i < MAX_PERIODS; i++) {
+    const period = first.add({ [UNITS[freq]]: i * interval });
+    if (compare(period, range.to) >= 0) break;
+    for (const date of candidates(period)) {
+      if (compare(date, start) > 0 && !emit(date)) return result;
+    }
+  }
+  return result;
+}

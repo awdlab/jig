@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+
+import { JigError } from '@awdlab/jig/utils';
+
+import { expandRecurrence } from './expand';
+import type { RecurrenceRange } from './expand';
+import type { RecurrenceRule } from './types';
+
+const d = (s: string) => Temporal.PlainDate.from(s);
+const z = (s: string) => Temporal.ZonedDateTime.from(s);
+const dates: RecurrenceRange = { from: d('1900-01-01'), to: d('2100-01-01') };
+const zoned: RecurrenceRange = {
+  from: z('1900-01-01T00:00[Europe/Berlin]'),
+  to: z('2100-01-01T00:00[Europe/Berlin]'),
+};
+const expand = (rule: RecurrenceRule, range = dates, limit?: number) =>
+  expandRecurrence(rule, range, limit).map(String);
+
+describe('expandRecurrence', () => {
+  it('single', () => {
+    expect(expand({ start: d('2026-12-24') })).toEqual(['2026-12-24']);
+    expect(
+      expand({ start: d('2026-12-24') }, { from: d('2027-01-01'), to: d('2028-01-01') })
+    ).toEqual([]);
+  });
+
+  it('daily count', () => {
+    expect(expand({ start: d('2026-12-16'), freq: 'daily', end: { count: 3 } })).toEqual([
+      '2026-12-16',
+      '2026-12-17',
+      '2026-12-18',
+    ]);
+  });
+
+  it('weekly byDay', () => {
+    expect(
+      expand({ start: d('2026-12-16'), freq: 'weekly', byDay: ['mo', 'we'], end: { count: 4 } })
+    ).toEqual(['2026-12-16', '2026-12-21', '2026-12-23', '2026-12-28']);
+  });
+
+  it('weekly interval 2 + WKST (RFC 5545 §3.3.10 example)', () => {
+    const rule: RecurrenceRule = {
+      start: d('1997-08-05'),
+      freq: 'weekly',
+      interval: 2,
+      byDay: ['tu', 'su'],
+      end: { count: 4 },
+    };
+    expect(expand({ ...rule, weekStart: 'mo' })).toEqual([
+      '1997-08-05',
+      '1997-08-10',
+      '1997-08-19',
+      '1997-08-24',
+    ]);
+    expect(expand({ ...rule, weekStart: 'su' })).toEqual([
+      '1997-08-05',
+      '1997-08-17',
+      '1997-08-19',
+      '1997-08-31',
+    ]);
+  });
+
+  it('start not matching pattern', () => {
+    expect(
+      expand({ start: d('2026-12-16'), freq: 'weekly', byDay: ['fr'], end: { count: 2 } })
+    ).toEqual(['2026-12-16', '2026-12-18']);
+  });
+
+  it('monthly 31st skips', () => {
+    expect(
+      expand({
+        start: d('2027-01-31'),
+        freq: 'monthly',
+        monthly: { byMonthDay: 31 },
+        end: { count: 3 },
+      })
+    ).toEqual(['2027-01-31', '2027-03-31', '2027-05-31']);
+  });
+
+  it('monthly 2nd Tue', () => {
+    expect(
+      expand({
+        start: d('2026-12-08'),
+        freq: 'monthly',
+        monthly: { weekday: 'tu', nth: 2 },
+        end: { count: 3 },
+      })
+    ).toEqual(['2026-12-08', '2027-01-12', '2027-02-09']);
+  });
+
+  it('monthly last Fri', () => {
+    expect(
+      expand({
+        start: d('2026-12-25'),
+        freq: 'monthly',
+        monthly: { weekday: 'fr', nth: -1 },
+        end: { count: 2 },
+      })
+    ).toEqual(['2026-12-25', '2027-01-29']);
+  });
+
+  it('yearly Feb 29', () => {
+    expect(expand({ start: d('2028-02-29'), freq: 'yearly', end: { count: 2 } })).toEqual([
+      '2028-02-29',
+      '2032-02-29',
+    ]);
+  });
+
+  it('until inclusive', () => {
+    expect(
+      expand({ start: d('2026-12-16'), freq: 'daily', end: { until: d('2026-12-18') } })
+    ).toEqual(['2026-12-16', '2026-12-17', '2026-12-18']);
+  });
+
+  it('DST', () => {
+    const result = expand(
+      { start: z('2027-03-24T10:00[Europe/Berlin]'), freq: 'weekly', end: { count: 2 } },
+      zoned
+    );
+    expect(result[1]).toBe(z('2027-03-31T10:00[Europe/Berlin]').toString());
+  });
+
+  it('hourly exact', () => {
+    const [first, second] = expandRecurrence(
+      {
+        start: z('2027-03-28T01:00[Europe/Berlin]'),
+        freq: 'hourly',
+        interval: 1,
+        end: { count: 2 },
+      },
+      zoned
+    ) as Temporal.ZonedDateTime[];
+    expect(second!.epochMilliseconds - first!.epochMilliseconds).toBe(3_600_000);
+  });
+
+  it('range window + count', () => {
+    expect(
+      expand(
+        { start: d('2026-12-01'), freq: 'daily', end: { count: 10 } },
+        { from: d('2026-12-05'), to: d('2026-12-08') }
+      )
+    ).toEqual(['2026-12-05', '2026-12-06', '2026-12-07']);
+  });
+
+  it('limit', () => {
+    expect(expand({ start: d('2026-12-16'), freq: 'daily' }, dates, 5)).toHaveLength(5);
+  });
+
+  it('never matches terminates', () => {
+    expect(
+      expand(
+        { start: d('2027-02-28'), freq: 'monthly', interval: 12, monthly: { byMonthDay: 31 } },
+        { from: d('2027-01-01'), to: d('2127-01-01') }
+      )
+    ).toEqual(['2027-02-28']);
+  });
+
+  it('range type mismatch', () => {
+    expect(() => expandRecurrence({ start: d('2026-12-16'), freq: 'daily' }, zoned)).toThrow(
+      JigError
+    );
+  });
+});
