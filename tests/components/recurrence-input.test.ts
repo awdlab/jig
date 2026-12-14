@@ -1,5 +1,5 @@
 import test, { expect, type Page } from '@playwright/test';
-import { JigRecurrenceInputHarness } from '@awdlab/jig-playwright';
+import { JigMaskInputHarness, JigRecurrenceInputHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
 import { useRtl } from '../helper/direction';
@@ -458,7 +458,7 @@ test('host start change snaps', async ({ page }) => {
   await handle.setInputs({
     value: evalValue(`({ start: ${START}, freq: 'monthly', pattern: { nth: 1, day: 'mo' } })`),
   });
-  await expect(recurrence.count.locator).toHaveCount(0);
+  await recurrence.end('never').expectChecked();
   expect(await starts(handle)).toEqual(['2027-01-06', '2027-01-04', '2027-02-01']);
 });
 
@@ -527,6 +527,43 @@ test('single end mode is seeded', async ({ page }) => {
   await recurrence.count.expectValue('10');
 });
 
+test('inactive end fields are disabled with their defaults', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(WEEKLY) });
+
+  await recurrence.end('never').expectChecked();
+  await recurrence.until.expectDisabled();
+  await new JigMaskInputHarness(recurrence.until.locator.locator('jig-mask-input')).expectText(
+    '01/16/2027'
+  );
+  await recurrence.count.expectDisabled();
+  await recurrence.count.expectValue('10');
+  expect(await handle.getOutputLog()).toEqual({});
+});
+
+test('picking After emits count 10', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(WEEKLY) });
+
+  await recurrence.end('count').click();
+  await expectOutput(handle, 'value', [
+    { start: '2026-12-16', freq: 'weekly', byDay: ['we'], end: { count: 10 } },
+  ]);
+  await recurrence.count.expectDisabled(false);
+  await recurrence.until.expectDisabled();
+});
+
+test('range section hides when empty', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(`({ start: ${START} })`),
+    hideStart: true,
+  });
+  const sections = recurrence.locator.locator(recurrence.classes.section);
+
+  await expect(sections).toHaveCount(1);
+  await expect(page.getByText('Range', { exact: true })).toHaveCount(0);
+  await handle.setInputs({ hideStart: false });
+  await expect(sections).toHaveCount(2);
+});
+
 test('interval and count are whole numbers', async ({ page }) => {
   const { handle, recurrence } = await load(page, {
     value: evalValue(`({ start: ${START}, freq: 'daily', end: { count: 5 } })`),
@@ -593,7 +630,7 @@ test('a11y', async ({ page }, testInfo) => {
   await recurrence.weekday('mo').expectVisible();
   await recurrence.until.expectVisible();
   await expect(recurrence.weekday('mo').locator.getByRole('switch')).toHaveAccessibleName('Monday');
-  await expect(recurrence.count.locator).toHaveCount(0);
+  await recurrence.count.expectDisabled();
   await expect(recurrence.until.locator.getByRole('textbox')).toHaveAccessibleName('Ends On');
   await expectNoA11yViolations(page);
 });

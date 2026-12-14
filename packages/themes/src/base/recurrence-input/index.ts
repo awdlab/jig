@@ -13,8 +13,8 @@ export const recurrenceInputStyles = createThemePart({
         width: 100%;
       }
       ${c('panel')} {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
       }
       ${c('inline')} {
         width: fit-content;
@@ -45,43 +45,62 @@ export const recurrenceInputStyles = createThemePart({
       ${d('trigger-icon')} {
         flex: none;
       }
-      ${c('row')} {
+      ${d('popover', 'content')} {
+        padding: 0;
+      }
+      /* Sections share the panel's columns, so words and controls line up across sections. */
+      ${c('section')} {
+        grid-column: 1 / -1;
         display: grid;
-        grid-template-columns: 8rem minmax(0, 1fr);
+        grid-template-columns: subgrid;
         align-items: center;
       }
-      ${c('row')} > :not(${c('row-label')}) {
+      ${c('section-title')} {
+        grid-column: 1 / -1;
+      }
+      ${c('controls')} {
+        grid-column: 2;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
       }
-      ${c('row')} > ${c('patterns')} {
-        display: grid;
-        justify-content: start;
-        align-items: center;
-      }
-      /* Subgrid rows line each radio up with its field row. */
-      ${c('patterns')} > ${d('pattern')} {
+      /* Each radio spans its own row, beside its fields in the control column. */
+      ${c('section')} > ${d('pattern')} {
+        grid-column: 1;
         grid-row: span 2;
         display: grid;
         grid-template-rows: subgrid;
         gap: normal;
         align-items: center;
       }
-      ${d('pattern')} ~ ${c('pattern-fields')} {
+      ${c('end-options')} {
         grid-column: 2;
-      }
-      ${c('pattern-fields')} {
-        display: flex;
-        flex-wrap: wrap;
+        grid-row: span 2;
+        display: grid;
+        grid-template-columns: max-content max-content;
+        grid-template-rows: subgrid;
+        row-gap: normal;
         align-items: center;
       }
-      ${c('row')} jig-input-field:has(${d('interval')}, ${d('count')}) {
+      ${c('end-options')}:has(> :nth-child(4)) {
+        grid-row: span 3;
+      }
+      ${c('end-options')} > ${d('end')} {
+        grid-column: 1;
+        grid-row: 1 / -1;
+        display: grid;
+        grid-template-rows: subgrid;
+        gap: normal;
+        align-items: center;
+      }
+      ${c('controls')} jig-input-field:has(${d('interval')}, ${d('count')}) {
         width: 4rem;
       }
       ${c('preview')} {
+        grid-column: 1 / -1;
         display: flex;
         flex-wrap: wrap;
+        align-items: center;
       }
       ${c('preview-item')} + ${c('preview-item')}::before {
         content: '·';

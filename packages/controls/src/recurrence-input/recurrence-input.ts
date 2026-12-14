@@ -67,11 +67,13 @@ type FrequencyOption = RecurrenceFrequency | 'none';
 
 const toRecurrenceWeekday = (day: WeekDay) => day.slice(0, 2) as RecurrenceWeekday;
 const sameDate = (a: RecurrenceDate, b: RecurrenceDate) => String(a) === String(b);
+const DEFAULT_COUNT = 10;
+const defaultUntil = (start: RecurrenceDate) => start.add({ months: 1 });
 const defaultEnd = (mode: EndMode, start: RecurrenceDate): RecurrenceRule['end'] =>
   mode === 'count'
-    ? { count: 10 }
+    ? { count: DEFAULT_COUNT }
     : mode === 'until'
-      ? { until: start.add({ months: 1 }) }
+      ? { until: defaultUntil(start) }
       : undefined;
 
 const withStored = <T>(allowed: readonly T[], stored: T) =>
@@ -244,13 +246,17 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const rule = this.rule();
     return rule ? toDate(rule.start) : null;
   });
+  /** The rule's count, else the count picking "After" would set. */
   protected readonly count = computed(() => {
     const end = this.rule()?.end;
-    return end && 'count' in end ? end.count : null;
+    return end && 'count' in end ? end.count : DEFAULT_COUNT;
   });
+  /** The rule's end date, else the date picking "On" would set. */
   protected readonly untilDate = computed(() => {
-    const end = this.rule()?.end;
-    return end && 'until' in end ? toDate(end.until) : null;
+    const rule = this.rule();
+    if (!rule) return null;
+    const end = rule.end;
+    return toDate(end && 'until' in end ? end.until : defaultUntil(rule.start));
   });
 
   protected readonly frequencyOptions = computed<JigItem<unknown, FrequencyOption>[]>(() => {
@@ -324,9 +330,12 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
       ) ?? '';
     return { day: { ...day, phrase: phrase(day) }, nth: { ...nth, phrase: phrase(nth) } };
   });
-  /** The visible word leading each pattern choice; the yearly date choice starts with its month select. */
+  /** The visible word leading each pattern choice, contained in the choice's phrase. */
   protected readonly patternWords = computed(() => ({
-    day: this.patternFreq() === 'monthly' ? this.i18n.recurrenceInput_day() : '',
+    day:
+      this.patternFreq() === 'monthly'
+        ? this.i18n.recurrenceInput_day()
+        : this.i18n.recurrenceInput_on(),
     nth: this.i18n.recurrenceInput_the(),
   }));
   /** The pattern choices on screen, in a fixed order so radios and field rows line up. */
@@ -564,8 +573,8 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
 
   protected setCount(n: number | null, input: JigNumberInput) {
     const rule = this.rule();
+    if (!rule || this.endMode() !== 'count') return;
     const previous = this.count();
-    if (!rule || previous == null) return;
     const count = this.wholeNumber(n, previous);
     if (count !== previous) this.emit({ ...rule, end: { count } });
     // Written back after emitting, so the re-entrant valueChange already sees the new rule.
@@ -574,7 +583,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
 
   protected setUntil(date: Date | null) {
     const rule = this.rule();
-    if (!rule || !date) return;
+    if (!rule || !date || this.endMode() !== 'until') return;
     const until = fromDate(date, rule.start);
     if (rule.end && 'until' in rule.end && sameDate(rule.end.until, until)) return;
     this.emit({ ...rule, end: { until } });
