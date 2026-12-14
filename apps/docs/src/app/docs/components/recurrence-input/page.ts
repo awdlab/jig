@@ -78,6 +78,7 @@ export const RecurrenceInputPage: JigDocsPage = {
         dayOfMonth: 'Accessible label of the day-of-month select.',
         ordinal: 'Accessible label of the ordinal select.',
         dayKindLabel: 'Accessible label of the weekday-kind select.',
+        patternLabel: 'Accessible label of the pattern radio group.',
         month: 'Accessible label of the month select.',
         nth: {
           first: 'Ordinal used in the nth-weekday summary and select.',

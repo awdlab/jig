@@ -8,7 +8,7 @@ export const recurrenceInputStyles = createThemePart({
   base: baseStyles.recurrenceInput,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
-    css: ({ v, c }) => css`
+    css: ({ v, c, d }) => css`
       ${c('panel')} {
         font-size: ${v('font.size.sm')};
         color: ${v('color.foreground')};
@@ -38,6 +38,9 @@ export const recurrenceInputStyles = createThemePart({
       }
       ${c('controls')} {
         gap: ${v('size.padding.md')};
+      }
+      ${c('controls')}:has(${d('count')}:disabled) {
+        color: ${v('color.muted.foreground')};
       }
       ${c('end-options')} {
         column-gap: ${v('size.padding.lg')};

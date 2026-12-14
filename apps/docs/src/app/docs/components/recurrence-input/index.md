@@ -40,6 +40,8 @@ way; a new value or an imported rule is never touched.
 
 ### Inline
 
+The panel needs about 360px of width.
+
 {{ demo: Demo_RecurrenceInput_Inline }}
 
 ### Monthly and yearly patterns

@@ -8,7 +8,7 @@ export const recurrenceInputStyles = createThemePart({
   base: baseStyles.recurrenceInput,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
-    css: ({ v, c }) => css`
+    css: ({ v, c, d }) => css`
       ${c('inline')} {
         background: ${v('color.background')};
         border: 1px solid ${v('color.border')};
@@ -35,6 +35,9 @@ export const recurrenceInputStyles = createThemePart({
       ${c('controls')} {
         gap: ${v('size.padding.md')};
       }
+      ${c('controls')}:has(${d('count')}:disabled) {
+        color: ${v('color.disabled.text')};
+      }
       ${c('end-options')} {
         column-gap: ${v('size.padding.lg')};
       }
@@ -44,10 +47,6 @@ export const recurrenceInputStyles = createThemePart({
         background: ${v('color.surface.50')};
         color: ${v('color.surface.600')};
         font-size: ${v('font.size.sm')};
-        border-end-start-radius: calc(${v('size.rounded.lg')} - 1px);
-        border-end-end-radius: calc(${v('size.rounded.lg')} - 1px);
-      }
-      ${c('inline')} > ${c('preview')} {
         border-end-start-radius: calc(${v('size.rounded.lg')} - 1px);
         border-end-end-radius: calc(${v('size.rounded.lg')} - 1px);
       }

@@ -19,6 +19,7 @@ export const recurrenceInputControlTemplate = createControlTemplate({
     'summary',
     'section',
     'section-title',
+    'word',
     'controls',
     'weekdays',
     'pattern-fields',

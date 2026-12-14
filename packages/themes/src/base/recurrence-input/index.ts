@@ -82,7 +82,7 @@ export const recurrenceInputStyles = createThemePart({
         row-gap: normal;
         align-items: center;
       }
-      ${c('end-options')}:has(> :nth-child(4)) {
+      ${c('end-options')}[data-rows='3'] {
         grid-row: span 3;
       }
       ${c('end-options')} > ${d('end')} {

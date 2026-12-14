@@ -264,6 +264,7 @@ export const de = {
     dayOfMonth: 'Tag des Monats',
     ordinal: 'Reihenfolge',
     dayKindLabel: 'Art des Tages',
+    patternLabel: 'Muster',
     month: 'Monat',
     nth: {
       first: 'ersten',

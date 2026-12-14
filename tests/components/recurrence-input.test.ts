@@ -264,6 +264,16 @@ test('pattern radio names follow the selects', async ({ page }) => {
   await expect(recurrence.pattern('nth').locator).toHaveAccessibleName('on the last Wednesday');
 });
 
+test('last day radio shows the word of its name', async ({ page }) => {
+  const { recurrence } = await load(page, {
+    value: evalValue(`({ start: ${START}, freq: 'monthly', pattern: { byMonthDay: -1 } })`),
+  });
+
+  await expect(recurrence.pattern('day').locator).toHaveAccessibleName('on the last day');
+  await expect(recurrence.pattern('day').locator).toHaveText('on the');
+  await expect(recurrence.patternGroup).toHaveAccessibleName('Pattern');
+});
+
 test('day kind options follow firstDayOfWeek', async ({ page }) => {
   const { recurrence } = await load(page, {
     value: evalValue(`({ start: ${START}, freq: 'monthly', pattern: { nth: 3, day: 'we' } })`),
@@ -555,6 +565,7 @@ test('range section hides when empty', async ({ page }) => {
   const { handle, recurrence } = await load(page, {
     value: evalValue(`({ start: ${START} })`),
     hideStart: true,
+    endModes: ['never', 'until', 'count'],
   });
   const sections = recurrence.locator.locator(recurrence.classes.section);
 
@@ -562,6 +573,31 @@ test('range section hides when empty', async ({ page }) => {
   await expect(page.getByText('Range', { exact: true })).toHaveCount(0);
   await handle.setInputs({ hideStart: false });
   await expect(sections).toHaveCount(2);
+
+  await handle.setInputs({
+    hideStart: true,
+    endModes: ['never'],
+    value: evalValue(`({ start: ${START}, freq: 'daily' })`),
+  });
+  await recurrence.frequency.expectSelectedItemText('days');
+  await expect(sections).toHaveCount(1);
+});
+
+test('sections are named groups', async ({ page }) => {
+  await load(page, { value: evalValue(WEEKLY) });
+
+  await expect(page.getByRole('group', { name: 'Repeat', exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Range', exact: true })).toBeVisible();
+  await expect(page.locator('jig-button-group')).toHaveAccessibleName('Repeat on');
+});
+
+test('single end mode field is named by the Ends word', async ({ page }) => {
+  const { recurrence } = await load(page, {
+    value: evalValue(`({ start: ${START}, freq: 'daily', end: { count: 5 } })`),
+    endModes: ['count'],
+  });
+
+  await expect(recurrence.count.locator).toHaveAccessibleName('Ends times');
 });
 
 test('interval and count are whole numbers', async ({ page }) => {

@@ -331,13 +331,19 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     return { day: { ...day, phrase: phrase(day) }, nth: { ...nth, phrase: phrase(nth) } };
   });
   /** The visible word leading each pattern choice, contained in the choice's phrase. */
-  protected readonly patternWords = computed(() => ({
-    day:
-      this.patternFreq() === 'monthly'
-        ? this.i18n.recurrenceInput_day()
-        : this.i18n.recurrenceInput_on(),
-    nth: this.i18n.recurrenceInput_the(),
-  }));
+  protected readonly patternWords = computed(() => {
+    const freq = this.patternFreq();
+    const lastDay = this.patternChoices()?.day.pattern.byMonthDay === -1;
+    return {
+      day:
+        freq !== 'monthly'
+          ? this.i18n.recurrenceInput_on()
+          : lastDay
+            ? this.i18n.recurrenceInput_the()
+            : this.i18n.recurrenceInput_day(),
+      nth: this.i18n.recurrenceInput_the(),
+    };
+  });
   /** The pattern choices on screen, in a fixed order so radios and field rows line up. */
   protected readonly patternRows = computed(() => {
     const shown = this.showPatternPicker() ? this.patternOptions() : [this.patternMode()];

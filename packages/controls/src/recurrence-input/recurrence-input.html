@@ -47,12 +47,17 @@
     [attr.aria-labelledby]="labelledBy()"
     (focusout)="potentiallyBlurred()"
   >
-    <div [ptInt]="this" [ptClass]="'section'">
+    <div
+      [ptInt]="this"
+      [ptClass]="'section'"
+      role="group"
+      [attr.aria-labelledby]="inputId() + '_repeat'"
+    >
       <span [ptInt]="this" [ptClass]="'section-title'" [id]="inputId() + '_repeat'">
         {{ i18n.recurrenceInput_sectionRepeat() }}
       </span>
       @let repeatLabel = inputId() + '_repeat' + (r?.freq ? ' ' + inputId() + '_every' : '');
-      <span [id]="inputId() + '_every'">
+      <span [ptInt]="this" [ptClass]="'word'" [id]="inputId() + '_every'">
         @if (r?.freq) {
           {{ i18n.recurrenceInput_everyLabel() }}
         }
@@ -89,13 +94,15 @@
       </div>
 
       @if (r?.freq === 'weekly') {
-        <span [id]="inputId() + '_on'">{{ i18n.recurrenceInput_on() }}</span>
+        <span [ptInt]="this" [ptClass]="'word'" [id]="inputId() + '_on'">
+          {{ i18n.recurrenceInput_on() }}
+        </span>
         <div [ptInt]="this" [ptClass]="{ controls: true, weekdays: true }">
           <jig-button-group
             [ptInt]="this"
             [ptDep]="'weekday-group'"
             orientation="horizontal"
-            [attr.aria-labelledby]="inputId() + '_on'"
+            [attr.aria-labelledby]="inputId() + '_repeat ' + inputId() + '_on'"
           >
             @for (w of weekdays(); track w.day) {
               <jig-toggle-button
@@ -122,7 +129,7 @@
             [ptInt]="this"
             [ptDep]="'pattern'"
             orientation="vertical"
-            [labelledBy]="inputId() + '_repeat'"
+            [label]="i18n.recurrenceInput_patternLabel()"
             [value]="patternMode()"
             [disabled]="disabled()"
             [readonly]="readonly()"
@@ -139,7 +146,7 @@
             }
           </jig-radio-group>
         } @else {
-          <span>{{ patternWords()[patternMode()] }}</span>
+          <span [ptInt]="this" [ptClass]="'word'">{{ patternWords()[patternMode()] }}</span>
         }
         @for (mode of patternRows(); track mode) {
           @let off = disabled() || mode !== patternMode();
@@ -206,12 +213,19 @@
 
     @let showEnds = !!r?.freq && (showEndPicker() || endMode() !== 'never');
     @if (!hideStart() || showEnds) {
-      <div [ptInt]="this" [ptClass]="'section'">
-        <span [ptInt]="this" [ptClass]="'section-title'">
+      <div
+        [ptInt]="this"
+        [ptClass]="'section'"
+        role="group"
+        [attr.aria-labelledby]="inputId() + '_range'"
+      >
+        <span [ptInt]="this" [ptClass]="'section-title'" [id]="inputId() + '_range'">
           {{ i18n.recurrenceInput_sectionRange() }}
         </span>
         @if (!hideStart()) {
-          <span [id]="inputId() + '_starts'">{{ i18n.recurrenceInput_starts() }}</span>
+          <span [ptInt]="this" [ptClass]="'word'" [id]="inputId() + '_starts'">
+            {{ i18n.recurrenceInput_starts() }}
+          </span>
           <div [ptInt]="this" [ptClass]="'controls'">
             <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
               <jig-calendar
@@ -230,9 +244,11 @@
           </div>
         }
         @if (showEnds) {
-          <span [id]="inputId() + '_ends'">{{ i18n.recurrenceInput_ends() }}</span>
+          <span [ptInt]="this" [ptClass]="'word'" [id]="inputId() + '_ends'">
+            {{ i18n.recurrenceInput_ends() }}
+          </span>
           @if (showEndPicker()) {
-            <div [ptInt]="this" [ptClass]="'end-options'">
+            <div [ptInt]="this" [ptClass]="'end-options'" [attr.data-rows]="endOptions().length">
               <jig-radio-group
                 [ptInt]="this"
                 [ptDep]="'end'"
@@ -295,12 +311,13 @@
 
 <ng-template #endField let-mode>
   @let off = disabled() || mode !== endMode();
+  @let endsLabel = inputId() + '_ends' + (showEndPicker() ? ' ' + inputId() + '_end_' + mode : '');
   @if (mode === 'until') {
     <jig-input-field [disabled]="off" [readonly]="readonly()">
       <jig-calendar
         [ptInt]="this"
         [ptDep]="'until'"
-        [labelledBy]="inputId() + '_ends ' + inputId() + '_end_until'"
+        [labelledBy]="endsLabel"
         [value]="untilDate()"
         [min]="startDate()"
         [showTime]="isTimed()"
@@ -319,7 +336,7 @@
         [ptInt]="this"
         [ptDep]="'count'"
         [min]="1"
-        [labelledBy]="inputId() + '_ends ' + inputId() + '_end_count ' + inputId() + '_times'"
+        [labelledBy]="endsLabel + ' ' + inputId() + '_times'"
         [value]="count()"
         [disabled]="off"
         [readonly]="readonly()"

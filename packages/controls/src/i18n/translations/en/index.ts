@@ -260,6 +260,7 @@ export const en = {
     dayOfMonth: 'Day of month',
     ordinal: 'Ordinal',
     dayKindLabel: 'Day type',
+    patternLabel: 'Pattern',
     month: 'Month',
     nth: { first: 'first', second: 'second', third: 'third', fourth: 'fourth', last: 'last' },
     until: 'until {{ date }}',
