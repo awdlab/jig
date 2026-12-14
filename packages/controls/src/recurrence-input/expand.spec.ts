@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { JigError } from '@awdlab/jig/utils';
 
-import { expandRecurrence } from './expand';
+import { expandRecurrence, firstMatch } from './expand';
 import type { RecurrenceRange } from './expand';
 import type { RecurrenceRule } from './types';
 
@@ -13,6 +13,8 @@ const zoned: RecurrenceRange = {
   from: z('1900-01-01T00:00[Europe/Berlin]'),
   to: z('2100-01-01T00:00[Europe/Berlin]'),
 };
+const ex = (rule: RecurrenceRule, from: string, to: string) =>
+  expandRecurrence(rule, { from: d(from), to: d(to) }).map(String);
 const expand = (rule: RecurrenceRule, range = dates, limit?: number) =>
   expandRecurrence(rule, range, limit).map(String);
 
@@ -222,5 +224,109 @@ describe('expandRecurrence edge cases', () => {
   it('throws JigError for a duplicate weekday', () => {
     const rule: RecurrenceRule = { start: d('2026-12-16'), freq: 'weekly', byDay: ['mo', 'mo'] };
     expect(() => expandRecurrence(rule, dates)).toThrow(JigError);
+  });
+});
+
+describe('expandRecurrence patterns', () => {
+  it('expands the last weekday of the month', () => {
+    expect(
+      ex(
+        { start: d('2026-12-31'), freq: 'monthly', pattern: { nth: -1, day: 'weekday' } },
+        '2026-12-01',
+        '2027-03-01'
+      )
+    ).toEqual(['2026-12-31', '2027-01-29', '2027-02-26']);
+  });
+  it('expands the first weekend day', () => {
+    expect(
+      ex(
+        { start: d('2027-01-02'), freq: 'monthly', pattern: { nth: 1, day: 'weekendDay' } },
+        '2027-01-01',
+        '2027-03-01'
+      )
+    ).toEqual(['2027-01-02', '2027-02-06']);
+  });
+  it('expands the last day and skips missing month days', () => {
+    expect(
+      ex(
+        { start: d('2026-12-31'), freq: 'monthly', pattern: { byMonthDay: -1 } },
+        '2026-12-01',
+        '2027-04-01'
+      )
+    ).toEqual(['2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31']);
+    expect(
+      ex(
+        { start: d('2026-12-31'), freq: 'monthly', pattern: { byMonthDay: 31 } },
+        '2026-12-01',
+        '2027-04-01'
+      )
+    ).toEqual(['2026-12-31', '2027-01-31', '2027-03-31']);
+  });
+  it('expands yearly by month and nth weekday', () => {
+    expect(
+      ex(
+        { start: d('2027-05-09'), freq: 'yearly', month: 5, pattern: { nth: 2, day: 'su' } },
+        '2027-01-01',
+        '2030-01-01'
+      )
+    ).toEqual(['2027-05-09', '2028-05-14', '2029-05-13']);
+  });
+});
+
+describe('firstMatch', () => {
+  it('finds the first match on or after start', () => {
+    expect(
+      String(
+        firstMatch({ start: d('2026-12-16'), freq: 'monthly', pattern: { nth: 1, day: 'mo' } })
+      )
+    ).toBe('2027-01-04');
+    expect(
+      String(
+        firstMatch({ start: d('2026-12-16'), freq: 'monthly', pattern: { nth: 3, day: 'we' } })
+      )
+    ).toBe('2026-12-16');
+    expect(String(firstMatch({ start: d('2026-12-16'), freq: 'weekly', byDay: ['mo'] }))).toBe(
+      '2026-12-21'
+    );
+  });
+  it('honours interval alignment', () => {
+    expect(
+      String(
+        firstMatch({
+          start: d('2026-12-16'),
+          freq: 'monthly',
+          interval: 2,
+          pattern: { nth: 1, day: 'mo' },
+        })
+      )
+    ).toBe('2027-02-01');
+    expect(
+      String(firstMatch({ start: d('2026-12-16'), freq: 'weekly', interval: 2, byDay: ['mo'] }))
+    ).toBe('2026-12-28');
+  });
+  it("keeps a timed start's time of day", () => {
+    expect(
+      String(
+        firstMatch({
+          start: z('2026-12-16T10:00[Europe/Berlin]'),
+          freq: 'monthly',
+          pattern: { nth: 1, day: 'mo' },
+        })
+      )
+    ).toBe('2027-01-04T10:00:00+01:00[Europe/Berlin]');
+  });
+  it('returns the start for a single event', () => {
+    expect(String(firstMatch({ start: d('2026-12-16') }))).toBe('2026-12-16');
+  });
+  it('returns null when nothing ever matches', () => {
+    expect(
+      firstMatch({
+        start: d('2026-12-16'),
+        freq: 'yearly',
+        interval: 4,
+        month: 2,
+        pattern: { byMonthDay: 29 },
+      })
+    ).toBeNull();
   });
 });

@@ -3,6 +3,8 @@ import { JigError } from '@awdlab/jig/utils';
 import { RECURRENCE_WEEKDAYS, recurrenceRuleErrors, weekdayOf } from './types';
 import type { RecurrenceDate, RecurrenceRule, RecurrenceWeekday } from './types';
 
+type Freq = NonNullable<RecurrenceRule['freq']>;
+
 /** `from` inclusive, `to` exclusive; same Temporal type as `rule.start`, else JigError. */
 export type RecurrenceRange = { from: RecurrenceDate; to: RecurrenceDate };
 
@@ -21,6 +23,60 @@ const compare = (a: RecurrenceDate, b: RecurrenceDate) =>
     ? Temporal.PlainDate.compare(a, b as Temporal.PlainDate)
     : Temporal.ZonedDateTime.compare(a, b as Temporal.ZonedDateTime);
 const dayIndex = (w: RecurrenceWeekday) => RECURRENCE_WEEKDAYS.indexOf(w) + 1;
+
+const DAY_KINDS: Record<string, readonly number[]> = {
+  weekday: [1, 2, 3, 4, 5],
+  weekendDay: [6, 7],
+};
+
+/** The first period of the walk and the date `rule` produces inside one period. */
+function periodPlan(rule: RecurrenceRule, freq: Freq) {
+  const { start } = rule;
+  const weekStart = dayIndex(rule.weekStart ?? 'mo');
+  let first: RecurrenceDate = start;
+  if (freq === 'weekly') first = start.subtract({ days: (start.dayOfWeek - weekStart + 7) % 7 });
+  if (freq === 'monthly') first = start.with({ day: 1 });
+  if (freq === 'yearly') first = start.with({ month: rule.month ?? start.month, day: 1 });
+  const offsets = (rule.byDay ?? [weekdayOf(start)])
+    .map(w => (dayIndex(w) - weekStart + 7) % 7)
+    .sort((a, b) => a - b);
+  const pattern = rule.pattern ?? { byMonthDay: start.day };
+
+  const candidates = (period: RecurrenceDate): RecurrenceDate[] => {
+    if (freq === 'weekly') return offsets.map(days => period.add({ days }));
+    if (freq !== 'monthly' && freq !== 'yearly') return [period];
+    if ('byMonthDay' in pattern) {
+      const day = pattern.byMonthDay === -1 ? period.daysInMonth : pattern.byMonthDay;
+      return day <= period.daysInMonth ? [period.with({ day })] : [];
+    }
+    const set = DAY_KINDS[pattern.day] ?? [dayIndex(pattern.day as RecurrenceWeekday)];
+    const days: number[] = [];
+    for (let day = 1; day <= period.daysInMonth; day++) {
+      if (set.includes(period.with({ day }).dayOfWeek)) days.push(day);
+    }
+    const day = pattern.nth > 0 ? days[pattern.nth - 1] : days[days.length - 1];
+    return day === undefined ? [] : [period.with({ day })];
+  };
+  return { first, candidates };
+}
+
+/** The first date on or after `rule.start` the pattern produces, or null within the period cap. */
+export function firstMatch(rule: RecurrenceRule): RecurrenceDate | null {
+  const { start, freq, interval = 1 } = rule;
+  if (!freq) return start;
+  const { first, candidates } = periodPlan(rule, freq);
+  try {
+    for (let i = 0; i < MAX_PERIODS; i++) {
+      const hit = candidates(first.add({ [UNITS[freq]]: i * interval })).find(
+        date => compare(date, start) >= 0
+      );
+      if (hit) return hit;
+    }
+  } catch (e) {
+    if (!(e instanceof RangeError)) throw e;
+  }
+  return null;
+}
 
 /** Lists the occurrences of `rule` inside `range`, in order, at most `limit` of them. */
 export function expandRecurrence(
@@ -53,32 +109,7 @@ export function expandRecurrence(
 
   if (limit < 1 || !emit(start) || !freq) return result;
 
-  const weekStart = dayIndex(rule.weekStart ?? 'mo');
-  let first: RecurrenceDate = start;
-  if (freq === 'weekly') first = start.subtract({ days: (start.dayOfWeek - weekStart + 7) % 7 });
-  if (freq === 'monthly' || freq === 'yearly') first = start.with({ day: 1 });
-  const offsets = (rule.byDay ?? [weekdayOf(start)])
-    .map(w => (dayIndex(w) - weekStart + 7) % 7)
-    .sort((a, b) => a - b);
-  const pattern = rule.pattern ?? { byMonthDay: start.day };
-
-  const candidates = (period: RecurrenceDate): RecurrenceDate[] => {
-    if (freq === 'weekly') return offsets.map(days => period.add({ days }));
-    if (freq !== 'monthly' && freq !== 'yearly') return [period];
-    if ('byMonthDay' in pattern) {
-      return pattern.byMonthDay <= period.daysInMonth
-        ? [period.with({ day: pattern.byMonthDay })]
-        : [];
-    }
-    const target = dayIndex(pattern.day as RecurrenceWeekday);
-    const day =
-      pattern.nth > 0
-        ? 1 + ((target - period.dayOfWeek + 7) % 7) + (pattern.nth - 1) * 7
-        : period.daysInMonth -
-          ((period.with({ day: period.daysInMonth }).dayOfWeek - target + 7) % 7);
-    return [period.with({ day })];
-  };
-
+  const { first, candidates } = periodPlan(rule, freq);
   const unit = UNITS[freq];
   let skip = 0;
   if (!(end && 'count' in end)) {
