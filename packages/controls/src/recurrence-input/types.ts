@@ -19,7 +19,7 @@ export type RecurrenceRule = {
   weekStart?: RecurrenceWeekday;
 };
 
-const isDateOnly = (date: RecurrenceDate) => date instanceof Temporal.PlainDate;
+export const isDateOnly = (date: RecurrenceDate) => date instanceof Temporal.PlainDate;
 
 /** Returns one message per violated invariant; an empty array means the rule is valid. */
 export function recurrenceRuleErrors(rule: RecurrenceRule): string[] {
