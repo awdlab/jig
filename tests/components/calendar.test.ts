@@ -362,7 +362,7 @@ test('an inline calendar inside an input field keeps its own clicks', async ({ p
   await expect(calendar.daySelected).toBeFocused();
   await calendar.nextButton.click();
   await calendar.currentMonth.expectSelectedItemText('September');
-  expect((await handle.getOutputLog()).value).toEqual([new Date(2025, 7, 20, 12, 0, 0)]);
+  expect((await handle.getOutputLog())['value']).toEqual([new Date(2025, 7, 20, 12, 0, 0)]);
 });
 
 test('first day of week', async ({ page }, testInfo) => {

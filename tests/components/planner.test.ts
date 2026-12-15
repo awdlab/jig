@@ -398,9 +398,8 @@ test.describe('a11y', () => {
 });
 
 test.describe('rtl', () => {
-  useRtl();
-
   test('week mirrors', async ({ page }, testInfo) => {
+    await useRtl(page);
     const { handle, planner } = await load(page);
     await planner.item('retro').focus();
     await page.keyboard.press('Shift+ArrowLeft');
