@@ -341,35 +341,50 @@ test.describe('keyboard', () => {
     ]);
   });
 
-  test('moves and resizes an item from the keyboard', async ({ page }) => {
+  test('previews keyboard edits until Enter', async ({ page }) => {
     const { handle, planner } = await load(page);
     await planner.item('retro').focus();
     await page.keyboard.press('Shift+ArrowDown');
     await page.keyboard.press('Shift+ArrowRight');
     await page.keyboard.press('Shift+Alt+ArrowDown');
-    const log = await handle.getOutputLog();
-    expect(log['moved']).toEqual([
+    await expect(planner.ghosts).toHaveCount(1);
+    expect((await handle.getOutputLog())['moved']).toBeUndefined();
+    await expect(planner.liveRegion.first()).toContainText('Press Enter to confirm');
+    await page.keyboard.press('Enter');
+    await expectOutput(handle, 'moved', [
       {
         item: 'retro',
         span: {
           allDay: false,
-          start: '2026-12-17T11:15:00+00:00[UTC]',
-          end: '2026-12-17T12:15:00+00:00[UTC]',
-        },
-        calendarId: 'work',
-      },
-      {
-        item: 'retro',
-        span: {
-          allDay: false,
-          start: '2026-12-18T11:00:00+00:00[UTC]',
-          end: '2026-12-18T12:00:00+00:00[UTC]',
+          start: '2026-12-18T11:15:00+00:00[UTC]',
+          end: '2026-12-18T12:30:00+00:00[UTC]',
         },
         calendarId: 'work',
       },
     ]);
-    expect(log['resized']).toHaveLength(1);
-    await expect(planner.liveRegion.first()).toContainText('Retro');
+    expect((await handle.getOutputLog())['resized']).toBeUndefined();
+    await expect(planner.liveRegion.first()).toContainText('Retro moved');
+  });
+
+  test('resizes from the keyboard and cancels with Escape', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.item('retro').focus();
+    await page.keyboard.press('Shift+Alt+ArrowDown');
+    await page.keyboard.press('Escape');
+    await expect(planner.ghosts).toHaveCount(0);
+    await expect(planner.item('retro')).toBeFocused();
+    await page.keyboard.press('Shift+Alt+ArrowDown');
+    await page.keyboard.press('Enter');
+    await expectOutput(handle, 'resized', [
+      {
+        item: 'retro',
+        span: {
+          allDay: false,
+          start: '2026-12-17T11:00:00+00:00[UTC]',
+          end: '2026-12-17T12:15:00+00:00[UTC]',
+        },
+      },
+    ]);
   });
 
   test('moves between month days and pages', async ({ page }) => {
@@ -465,6 +480,7 @@ test.describe('rtl', () => {
     const { handle, planner } = await load(page);
     await planner.item('retro').focus();
     await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('Enter');
     await expectOutput(handle, 'moved', [
       {
         item: 'retro',

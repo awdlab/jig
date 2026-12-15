@@ -234,6 +234,7 @@ const EDGE_SCROLL_SPEED = 14;
     '[attr.data-dragging]': 'draggingMode()',
     '[attr.data-readonly]': 'readonly() ? "" : null',
     '(pointerdown)': 'onPointerDown($event)',
+    '(focusout)': 'onFocusOut($event)',
   },
 })
 export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemplates<T> {
@@ -915,10 +916,24 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     return this.guard(this.computeEdit(drag, drag.current));
   });
 
+  /** A keyboard edit being previewed: Enter emits it, Escape drops it. */
+  private readonly _keyboardEdit = signal<{
+    entry: PlannerEntry<T>;
+    span: PlannerSpan;
+    calendarId: string;
+    moved: boolean;
+    edit: PlannerEdit<T> | null;
+  } | null>(null);
+
+  /** The id of the item whose keyboard edit is being previewed. */
+  protected readonly keyboardEditId = computed(() => this._keyboardEdit()?.entry.item.id ?? null);
+
   /** The id of the item being dragged or awaiting its update, faded in place. */
   protected readonly sourceId = computed(() => {
     const drag = this._drag();
     if (drag?.started && drag.entry) return drag.entry.item.id;
+    const keyboard = this._keyboardEdit();
+    if (keyboard) return keyboard.entry.item.id;
     return this._pending()?.entry?.item.id ?? null;
   });
 
@@ -939,6 +954,17 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
           calendar: this.calendarFor(edit?.calendarId ?? drag.entry.item.calendarId),
         },
         invalid: edit === null,
+      };
+    }
+    const keyboard = this._keyboardEdit();
+    if (keyboard) {
+      return {
+        entry: {
+          ...keyboard.entry,
+          span: keyboard.edit?.span ?? keyboard.span,
+          calendar: this.calendarFor(keyboard.calendarId),
+        },
+        invalid: keyboard.edit === null,
       };
     }
     const pending = this._pending();
@@ -1102,8 +1128,14 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     });
     // A new items list means the app has answered the pending edit, whether it applied it or not.
     effect(() => {
-      this.items();
-      untracked(() => this.clearPending());
+      const items = this.items();
+      untracked(() => {
+        this.clearPending();
+        const editing = this._keyboardEdit();
+        if (editing && !items.some(item => item.id === editing.entry.item.id)) {
+          this._keyboardEdit.set(null);
+        }
+      });
     });
     if (this._platform.isBrowser) {
       afterNextRender(() => {
@@ -1354,6 +1386,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   // ---- Pointer interaction --------------------------------------------------------------------
 
   protected onPointerDown(event: PointerEvent): void {
+    this.cancelKeyboardEdit(false);
     if (event.button !== 0 || this._drag()) return;
     const target = event.target as HTMLElement | null;
     if (!target) return;
@@ -1946,8 +1979,16 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     );
   }
 
-  /** Shift+Arrow moves and Shift+Alt+Arrow resizes the focused item; Enter activates it. */
+  /** Shift+Arrow previews a move and Shift+Alt+Arrow a resize of the focused item; Enter emits it. */
   protected onItemKeydown(event: KeyboardEvent, view: PlannerItemView<T>): void {
+    const pending = this._keyboardEdit();
+    const editing = pending?.entry.item.id === view.entry.item.id ? pending : null;
+    if (editing && (event.key === 'Enter' || event.key === 'Escape')) {
+      event.preventDefault();
+      if (event.key === 'Escape') this.cancelKeyboardEdit(true);
+      else this.confirmKeyboardEdit();
+      return;
+    }
     const action = view.entry.definition.keyActions?.[keyCombination(event)];
     if (action) {
       event.preventDefault();
@@ -1960,74 +2001,114 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       return;
     }
     if (!event.shiftKey || !event.key.startsWith('Arrow') || this.readonly()) return;
-    const entry = view.entry;
-    const span = entry.span;
+    const entry = editing?.entry ?? view.entry;
+    const span = editing?.span ?? entry.span;
     const tz = this.appliedTimeZone();
     const snap = this._snapMinutes();
     const key = this.inlineKey(event);
     const vertical = key === 'ArrowUp' || key === 'ArrowDown';
     const sign = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1;
-    const inTimeGrid = view.placement === 'timed' || view.placement === 'point';
+    const inTimeGrid = !('allDay' in span && span.allDay) && !isAllDayEntry({ ...entry, span });
     const dayStep = vertical ? (this.view() === 'month' ? 7 : 0) : 1;
-    let edit: PlannerEdit<T> | null = null;
+    let next: PlannerSpan;
+    let moved = editing?.moved ?? false;
     if (event.altKey) {
       if (!view.resizable || 'point' in span) return;
       if (span.allDay) {
         if (vertical && this.view() !== 'month') return;
         const end = span.end.add({ days: sign * (dayStep || 1) });
         if (Temporal.PlainDate.compare(end, span.start) <= 0) return;
-        edit = { action: 'resize', item: entry.item, span: { ...span, end } };
+        next = { ...span, end };
       } else {
         const end =
-          inTimeGrid && vertical
+          inTimeGrid && vertical && this.isTimeView()
             ? span.end.add({ minutes: sign * snap })
             : span.end.add({ days: sign * (dayStep || 1) });
         if (Temporal.ZonedDateTime.compare(end, span.start) <= 0) return;
-        edit = { action: 'resize', item: entry.item, span: { ...span, end } };
+        next = { ...span, end };
       }
     } else {
       if (!view.movable) return;
-      if (inTimeGrid && vertical) {
-        edit = {
-          action: 'move',
-          item: entry.item,
-          span: shiftSpanMinutes(span, sign * snap),
-          calendarId: entry.item.calendarId,
-        };
+      if (inTimeGrid && vertical && this.isTimeView()) {
+        next = shiftSpanMinutes(span, sign * snap);
       } else {
         const days = sign * (dayStep || (vertical ? 0 : 1));
         if (!days) return;
-        edit = {
-          action: 'move',
-          item: entry.item,
-          span: shiftSpanDays(span, days),
-          calendarId: entry.item.calendarId,
-        };
+        next = shiftSpanDays(span, days);
       }
+      moved = true;
     }
     event.preventDefault();
-    const guarded = this.guard(edit);
+    const calendarId = editing?.calendarId ?? entry.item.calendarId;
+    const edit = this.guard({
+      action: moved ? 'move' : 'resize',
+      item: entry.item,
+      span: next,
+      calendarId,
+    });
+    this._keyboardEdit.set({ entry, span: next, calendarId, moved, edit });
     const title = entry.item.title || this.strings().untitled;
-    if (!guarded) {
-      this.announcement.set(interpolate(this.strings().notAllowed, { title }));
-      return;
-    }
-    this.commit(guarded, entry);
-    const range = formatSpan(guarded.span, this.appliedLocale(), tz);
     this.announcement.set(
-      interpolate(guarded.action === 'move' ? this.strings().moved : this.strings().resized, {
-        title,
-        range,
-      })
+      edit
+        ? interpolate(this.strings().preview, {
+            title,
+            range: formatSpan(edit.span, this.appliedLocale(), tz),
+          })
+        : interpolate(this.strings().notAllowed, { title })
     );
-    const target = spanDays(guarded.span, tz).start;
+    const target = spanDays(next, tz).start;
     if (
       Temporal.PlainDate.compare(target, this.range().start) < 0 ||
       Temporal.PlainDate.compare(target, this.range().end) >= 0
     ) {
       this.date.set(target);
     }
-    this.focusLater(`[data-item-id="${cssEscape(entry.item.id)}"]:not([data-ghost])`);
+    this.focusItem(entry.item.id);
+  }
+
+  /** Emits the previewed keyboard edit, or announces why it can't be placed. */
+  private confirmKeyboardEdit(): void {
+    const editing = this._keyboardEdit();
+    if (!editing) return;
+    const title = editing.entry.item.title || this.strings().untitled;
+    if (!editing.edit) {
+      this.announcement.set(interpolate(this.strings().notAllowed, { title }));
+      return;
+    }
+    const edit = editing.edit;
+    this._keyboardEdit.set(null);
+    this.commit(edit, editing.entry);
+    this.announcement.set(
+      interpolate(edit.action === 'move' ? this.strings().moved : this.strings().resized, {
+        title,
+        range: formatSpan(edit.span, this.appliedLocale(), this.appliedTimeZone()),
+      })
+    );
+    this.focusItem(editing.entry.item.id);
+  }
+
+  /** Drops the previewed keyboard edit. */
+  private cancelKeyboardEdit(announce: boolean): void {
+    const editing = this._keyboardEdit();
+    if (!editing) return;
+    this._keyboardEdit.set(null);
+    if (announce) this.announcement.set(this.strings().editCancelled);
+    this.focusItem(editing.entry.item.id);
+  }
+
+  /** Drops a keyboard preview when focus leaves the planner. */
+  protected onFocusOut(event: FocusEvent): void {
+    const next = event.relatedTarget as Node | null;
+    if (next && !this.element.nativeElement.contains(next)) this.cancelKeyboardEdit(false);
+  }
+
+  /** Focuses an item, or its keyboard preview when the item itself is out of view. */
+  private focusItem(id: string): void {
+    const escaped = cssEscape(id);
+    this.focusLater(
+      `[data-item-id="${escaped}"]:not([data-ghost])`,
+      `[data-item-id="${escaped}"][data-ghost]`
+    );
   }
 
   /** The key with the horizontal arrows swapped in right-to-left layouts, so Right always means later. */
@@ -2037,17 +2118,16 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     return event.key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
   }
 
-  /** Focuses the element now if it exists, and again after the next render if it was replaced. */
-  private focusLater(selector: string): void {
+  /** Focuses the first selector that matches now, and again after the next render if it was replaced. */
+  private focusLater(...selectors: string[]): void {
     const host = this.element.nativeElement;
-    host.querySelector<HTMLElement>(selector)?.focus();
+    const find = () =>
+      selectors.map(selector => host.querySelector<HTMLElement>(selector)).find(Boolean) ?? null;
+    find()?.focus();
     afterNextRender(
       () => {
-        const active = host.ownerDocument.activeElement;
-        if (active instanceof HTMLElement && active.matches(selector) && host.contains(active)) {
-          return;
-        }
-        host.querySelector<HTMLElement>(selector)?.focus();
+        const target = find();
+        if (target && host.ownerDocument.activeElement !== target) target.focus();
       },
       { injector: this.injector }
     );

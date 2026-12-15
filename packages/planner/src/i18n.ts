@@ -18,6 +18,10 @@ export interface PlannerTranslations {
   moved: string;
   /** Announced after a keyboard resize; `{title}` and `{range}` are replaced. */
   resized: string;
+  /** Announced while a keyboard edit is previewed; `{title}` and `{range}` are replaced. */
+  preview: string;
+  /** Announced when a previewed keyboard edit is dropped with Escape. */
+  editCancelled: string;
   /** Announced when a guard rejects a keyboard edit; `{title}` is replaced. */
   notAllowed: string;
   /** Accessible name of the view region; `{range}` is the visible range. */
@@ -40,6 +44,8 @@ const en: PlannerTranslations = {
   newItem: 'New item, {range}',
   moved: '{title} moved to {range}',
   resized: '{title} now {range}',
+  preview: '{title} to {range}. Press Enter to confirm, Escape to cancel',
+  editCancelled: 'Change cancelled',
   notAllowed: '{title} can not be placed there',
   region: 'Planner, {range}',
   done: 'done',
@@ -58,6 +64,8 @@ const de: PlannerTranslations = {
   newItem: 'Neuer Eintrag, {range}',
   moved: '{title} verschoben auf {range}',
   resized: '{title} jetzt {range}',
+  preview: '{title} nach {range}. Enter zum Bestätigen, Escape zum Abbrechen',
+  editCancelled: 'Änderung verworfen',
   notAllowed: '{title} kann dort nicht platziert werden',
   region: 'Planer, {range}',
   done: 'erledigt',

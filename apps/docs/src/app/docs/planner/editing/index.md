@@ -32,7 +32,7 @@ saves.
 - **Keyboard**: arrow keys move between slots and days, Shift with the arrow
   keys selects a range in the time grid, and Enter activates it. On an item,
   Shift with the arrow keys moves it and Shift+Alt with the arrow keys resizes
-  it; each key press emits one edit.
+  it. The change is previewed until Enter emits it as one edit; Escape drops it.
 
 Dragging near the edge of the time grid scrolls it.
 

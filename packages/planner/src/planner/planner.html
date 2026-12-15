@@ -440,7 +440,7 @@
     [style.--jig-planner-color]="view.color"
     [jigPlannerData]="view.state"
     [attr.role]="ghost ? null : 'button'"
-    [attr.tabindex]="ghost ? null : 0"
+    [attr.tabindex]="ghost ? (keyboardEditId() === view.entry.item.id ? -1 : null) : 0"
     [attr.aria-hidden]="ghost ? 'true' : null"
     [attr.aria-label]="ghost ? null : view.label"
     [attr.data-item-id]="view.entry.item.id"
@@ -452,7 +452,7 @@
     [attr.data-continues-before]="view.continuesBefore ? '' : null"
     [attr.data-continues-after]="view.continuesAfter ? '' : null"
     (click)="ghost || onItemClick(view, $event)"
-    (keydown)="ghost || onItemKeydown($event, view)"
+    (keydown)="(ghost && keyboardEditId() !== view.entry.item.id) || onItemKeydown($event, view)"
   >
     @if (itemTemplateFor()(view.entry.item.type, view.placement); as template) {
       <ng-container *ngTemplateOutlet="template; context: view.context"></ng-container>
