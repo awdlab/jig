@@ -58,8 +58,11 @@ export const plannerStyles = createThemePart({
         overflow: auto;
         position: relative;
         overscroll-behavior: contain;
+        display: flex;
+        flex-direction: column;
       }
       ${c('time-head')} {
+        flex: none;
         position: sticky;
         top: 0;
         z-index: 4;
@@ -161,6 +164,7 @@ export const plannerStyles = createThemePart({
         z-index: 0;
       }
       ${c('time-body')} {
+        flex: 1 0 auto;
         display: grid;
         grid-template-columns: var(--_template);
         position: relative;
@@ -188,8 +192,8 @@ export const plannerStyles = createThemePart({
         min-width: 0;
       }
       ${c('slot')} {
-        flex: none;
-        height: var(--jig-planner-slot-height);
+        flex: 1 0
+          calc(var(--jig-planner-slot-height) * max(1, var(--jig-planner-slot-minutes, 30) / 30));
         outline-offset: -2px;
       }
       ${c('now-line')} {

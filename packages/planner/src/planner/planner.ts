@@ -492,6 +492,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     return {
       '--jig-planner-columns': String(this.columns().length),
       '--jig-planner-col-min': calendars ? 'var(--jig-planner-calendar-column-min)' : null,
+      '--jig-planner-slot-minutes': String(this._slotMinutes()),
     };
   });
 
