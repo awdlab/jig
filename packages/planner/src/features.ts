@@ -3,12 +3,7 @@ import { InjectionToken, type Provider } from '@angular/core';
 import { ISO_WEEKDAY, atMinute, daysBetween, timeMinutes } from './temporal';
 
 import type { PlannerItemType } from './item-types';
-import type {
-  PlannerDecoration,
-  PlannerEdit,
-  PlannerItem,
-  PlannerRangeContext,
-} from './types';
+import type { PlannerDecoration, PlannerEdit, PlannerItem, PlannerRangeContext } from './types';
 import type { WeekDay } from '@awdlab/jig/calendar';
 
 /**
@@ -19,7 +14,10 @@ export interface PlannerFeature {
   /** Identifies the feature in dev-mode messages. */
   id: string;
   /** Rewrites the items before layout, e.g. expanding recurring items; runs in registration order. */
-  transformItems?(items: readonly PlannerItem[], context: PlannerRangeContext): readonly PlannerItem[];
+  transformItems?(
+    items: readonly PlannerItem[],
+    context: PlannerRangeContext
+  ): readonly PlannerItem[];
   /** Adjusts a proposed edit, or vetoes it with `null`; runs during the preview and before emitting. */
   guardEdit?(edit: PlannerEdit, context: PlannerRangeContext): PlannerEdit | null;
   /** Background bands for the visible range, such as working hours. */

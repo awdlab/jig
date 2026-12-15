@@ -266,7 +266,7 @@ export function layoutLanes<T extends PlannerItem>(
     let lane = lanes.findIndex(used => !used.slice(bar.start, bar.end).some(Boolean));
     if (lane === -1) {
       lane = lanes.length;
-      lanes.push(new Array<boolean>(columns.length).fill(false));
+      lanes.push(Array.from({ length: columns.length }, () => false));
     }
     const used = lanes[lane];
     if (used) used.fill(true, bar.start, bar.end);
@@ -303,10 +303,10 @@ export function limitLanes<T extends PlannerItem>(
 ): MonthWeekLayout<T> {
   const needed = bars.reduce((max, bar) => Math.max(max, bar.lane + 1), 0);
   if (needed <= maxLanes) {
-    return { bars: [...bars], hidden: new Array<number>(columnCount).fill(0), lanes: needed };
+    return { bars: [...bars], hidden: Array.from({ length: columnCount }, () => 0), lanes: needed };
   }
   const visibleLanes = Math.max(0, maxLanes - 1);
-  const hidden = new Array<number>(columnCount).fill(0);
+  const hidden = Array.from({ length: columnCount }, () => 0);
   const visible: LaneBar<T>[] = [];
   for (const bar of bars) {
     if (bar.lane < visibleLanes) {

@@ -49,7 +49,10 @@ export const plannerStyles = createThemePart({
       ${c('time-grid')} {
         --_cols: var(--jig-planner-columns, 7);
         --_template: var(--jig-planner-gutter)
-          repeat(var(--_cols), minmax(var(--jig-planner-col-min, var(--jig-planner-column-min)), 1fr));
+          repeat(
+            var(--_cols),
+            minmax(var(--jig-planner-col-min, var(--jig-planner-column-min)), 1fr)
+          );
         flex: 1 1 auto;
         min-height: 0;
         overflow: auto;
@@ -136,7 +139,10 @@ export const plannerStyles = createThemePart({
         grid-row: 2;
         display: grid;
         grid-template-columns: repeat(var(--_cols), minmax(0, 1fr));
-        grid-template-rows: repeat(var(--jig-planner-lanes, 1), var(--jig-planner-lane-height)) 0.5rem;
+        grid-template-rows: repeat(
+            var(--jig-planner-lanes, 1),
+            var(--jig-planner-lane-height)
+          ) 0.5rem;
         position: relative;
         min-height: calc(var(--jig-planner-lane-height) + 0.5rem);
       }

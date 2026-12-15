@@ -16,16 +16,16 @@ The user decided:
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | D1  | Own packages `@awdlab/jig-planner` (Angular) and `@awdlab/jig-planner-themes` (framework-free TS), with their own docs section.                 |
 | D2  | Calendars are core: `calendars` input (`id`, `name`, `color`, `visible`), every item has `calendarId`, optional one-column-per-calendar layout. |
-| D3  | Dates are Temporal: `PlainDate` for all-day, `ZonedDateTime` for timed. `temporal-polyfill` is an optional peer.                               |
-| D4  | Recurrence is an extension; it expands rules into plain items before they reach the core.                                                     |
-| D5  | The API is designed for all three uses at once (private, family, work); none is prioritized.                                                   |
-| D6  | Tasks have a due date or time, plus an optional start that turns them into a timed block.                                                      |
-| D7  | Year view shows 12 mini month grids with calendar-coloured markers; a click drills down.                                                      |
-| D8  | `ThemeTemplate` becomes an `interface`; planner-themes augments it; users compose with `withPlanner(nova)`.                                   |
-| D9  | The first PR has all four views, full layout **and** drag-move, resize and drag-to-create.                                                    |
-| D10 | Edits are emit-only: the core previews the change, emits it, and the app writes it back.                                                       |
-| D11 | Item kinds come from a registry; event and task are registered the same way a custom kind is.                                                  |
-| D12 | Extensions are a provider pipeline: `providePlanner(withX(), …)` with item transforms, edit guards and decorations.                            |
+| D3  | Dates are Temporal: `PlainDate` for all-day, `ZonedDateTime` for timed. `temporal-polyfill` is an optional peer.                                |
+| D4  | Recurrence is an extension; it expands rules into plain items before they reach the core.                                                       |
+| D5  | The API is designed for all three uses at once (private, family, work); none is prioritized.                                                    |
+| D6  | Tasks have a due date or time, plus an optional start that turns them into a timed block.                                                       |
+| D7  | Year view shows 12 mini month grids with calendar-coloured markers; a click drills down.                                                        |
+| D8  | `ThemeTemplate` becomes an `interface`; planner-themes augments it; users compose with `withPlanner(nova)`.                                     |
+| D9  | The first PR has all four views, full layout **and** drag-move, resize and drag-to-create.                                                      |
+| D10 | Edits are emit-only: the core previews the change, emits it, and the app writes it back.                                                        |
+| D11 | Item kinds come from a registry; event and task are registered the same way a custom kind is.                                                   |
+| D12 | Extensions are a provider pipeline: `providePlanner(withX(), …)` with item transforms, edit guards and decorations.                             |
 
 ## 3. Packages
 
@@ -100,38 +100,38 @@ type PlannerSpan =
 
 Inputs and models:
 
-| Name                             | Type                                     | Notes                                                                                                                                  |
-| -------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `items`                          | `input<readonly PlannerItem[]>`          | Already expanded (recurrence happens upstream or in a feature).                                                                        |
-| `calendars`                      | `input<readonly PlannerCalendar[]>`      | Items whose `calendarId` matches no calendar render in a neutral colour, with a dev warning.                                           |
-| `view`                           | `model<'day' \| 'week' \| 'month' \| 'year'>` | `@default 'week'`                                                                                                                  |
-| `date`                           | `model<Temporal.PlainDate>`              | The anchor date. Defaults to today in `timeZone`, resolved lazily.                                                                     |
-| `timeZone`                       | `input<string>`                          | Display zone. Defaults to `Temporal.Now.timeZoneId()`. Showing extra zones is an extension.                                            |
-| `locale`                         | `input<string>`                          | Defaults to the app locale; used for `Intl` formatting.                                                                                |
-| `weekStart`                      | `input<1..7>`                            | Defaults to the locale's first day (`Intl.Locale#getWeekInfo` where available, else 1).                                               |
-| `days`                           | `input<number>`                          | The number of days in the week view. `@default 7`. Set it to 5 for a work week; set `hiddenDays` to hide specific weekdays.             |
-| `hiddenDays`                     | `input<number[]>`                        | ISO weekdays to hide in week and month views.                                                                                         |
-| `layout`                         | `input<'stacked' \| 'columns'>`          | `columns` = one sub-column per visible calendar in day and week views (D2). `@default 'stacked'`                                      |
-| `slotDuration`                   | `input<Temporal.Duration \| string>`     | The grid row size. `@default 'PT30M'`                                                                                                  |
-| `snap`                           | `input<Temporal.Duration \| string>`     | The drag and resize granularity. `@default 'PT15M'`                                                                                    |
-| `dayStart` / `dayEnd`            | `input<Temporal.PlainTime \| string>`    | The visible hour range of the time grid. `@default '00:00'` / `'24:00'`                                                                |
-| `scrollTime`                     | `input<Temporal.PlainTime \| string>`    | The time scrolled into view on first render. `@default '08:00'`                                                                        |
-| `readonly`                       | `input(false, booleanAttribute)`         | Disables move, resize and create; clicks still emit.                                                                                   |
-| `maxMonthItems`                  | `input<number>`                          | Bars per day cell before "+N more". Unset = as many as fit.                                                                            |
-| `templateSlot` / `templateDayHeader` / `templateAllDayHeader` | template inputs             | Override the cell chrome. Item rendering comes from kinds (§6), not from these.                                                         |
+| Name                                                          | Type                                          | Notes                                                                                                                       |
+| ------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `items`                                                       | `input<readonly PlannerItem[]>`               | Already expanded (recurrence happens upstream or in a feature).                                                             |
+| `calendars`                                                   | `input<readonly PlannerCalendar[]>`           | Items whose `calendarId` matches no calendar render in a neutral colour, with a dev warning.                                |
+| `view`                                                        | `model<'day' \| 'week' \| 'month' \| 'year'>` | `@default 'week'`                                                                                                           |
+| `date`                                                        | `model<Temporal.PlainDate>`                   | The anchor date. Defaults to today in `timeZone`, resolved lazily.                                                          |
+| `timeZone`                                                    | `input<string>`                               | Display zone. Defaults to `Temporal.Now.timeZoneId()`. Showing extra zones is an extension.                                 |
+| `locale`                                                      | `input<string>`                               | Defaults to the app locale; used for `Intl` formatting.                                                                     |
+| `weekStart`                                                   | `input<1..7>`                                 | Defaults to the locale's first day (`Intl.Locale#getWeekInfo` where available, else 1).                                     |
+| `days`                                                        | `input<number>`                               | The number of days in the week view. `@default 7`. Set it to 5 for a work week; set `hiddenDays` to hide specific weekdays. |
+| `hiddenDays`                                                  | `input<number[]>`                             | ISO weekdays to hide in week and month views.                                                                               |
+| `layout`                                                      | `input<'stacked' \| 'columns'>`               | `columns` = one sub-column per visible calendar in day and week views (D2). `@default 'stacked'`                            |
+| `slotDuration`                                                | `input<Temporal.Duration \| string>`          | The grid row size. `@default 'PT30M'`                                                                                       |
+| `snap`                                                        | `input<Temporal.Duration \| string>`          | The drag and resize granularity. `@default 'PT15M'`                                                                         |
+| `dayStart` / `dayEnd`                                         | `input<Temporal.PlainTime \| string>`         | The visible hour range of the time grid. `@default '00:00'` / `'24:00'`                                                     |
+| `scrollTime`                                                  | `input<Temporal.PlainTime \| string>`         | The time scrolled into view on first render. `@default '08:00'`                                                             |
+| `readonly`                                                    | `input(false, booleanAttribute)`              | Disables move, resize and create; clicks still emit.                                                                        |
+| `maxMonthItems`                                               | `input<number>`                               | Bars per day cell before "+N more". Unset = as many as fit.                                                                 |
+| `templateSlot` / `templateDayHeader` / `templateAllDayHeader` | template inputs                               | Override the cell chrome. Item rendering comes from kinds (§6), not from these.                                             |
 
 Outputs:
 
-| Name                 | Payload                                                                               |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `viewChange`, `dateChange` | from the models                                                                |
-| `visibleRangeChange` | `{ start: PlainDate; end: PlainDate }`, end exclusive. Apps fetch items for this range. |
-| `slotClicked`        | `{ start: PlannerTime; end: PlannerTime; calendarId?: string }`                       |
-| `rangeSelected`      | same shape: drag-to-create or a keyboard range selection                              |
-| `itemClicked`        | `{ item; event: Event }`                                                              |
-| `itemMoved`          | `{ item; span: PlannerSpan; calendarId: string }`: the proposed new placement         |
-| `itemResized`        | `{ item; span: PlannerSpan }`                                                         |
-| `dayClicked`         | `{ date: PlainDate }`: a month or year day header; by default it also sets `view='day'` and `date` |
+| Name                       | Payload                                                                                            |
+| -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `viewChange`, `dateChange` | from the models                                                                                    |
+| `visibleRangeChange`       | `{ start: PlainDate; end: PlainDate }`, end exclusive. Apps fetch items for this range.            |
+| `slotClicked`              | `{ start: PlannerTime; end: PlannerTime; calendarId?: string }`                                    |
+| `rangeSelected`            | same shape: drag-to-create or a keyboard range selection                                           |
+| `itemClicked`              | `{ item; event: Event }`                                                                           |
+| `itemMoved`                | `{ item; span: PlannerSpan; calendarId: string }`: the proposed new placement                      |
+| `itemResized`              | `{ item; span: PlannerSpan }`                                                                      |
+| `dayClicked`               | `{ date: PlainDate }`: a month or year day header; by default it also sets `view='day'` and `date` |
 
 All edit outputs pass through the feature pipeline's edit guards first (§8). A vetoed edit snaps back and emits nothing.
 

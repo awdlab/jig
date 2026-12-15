@@ -42,16 +42,17 @@ export interface PlannerItemType<T extends PlannerItem = PlannerItem> {
 }
 
 /** Resolves a {@link PlannerItemFlag} for an item. */
-export function itemFlag<T>(flag: PlannerItemFlag<T> | undefined, item: T, fallback = true): boolean {
+export function itemFlag<T>(
+  flag: PlannerItemFlag<T> | undefined,
+  item: T,
+  fallback = true
+): boolean {
   if (flag === undefined) return fallback;
   return typeof flag === 'function' ? flag(item) : flag;
 }
 
 /** Turns a start and an optional exclusive end into a span. */
-function rangeSpan(
-  start: PlannerEvent['start'],
-  end: PlannerEvent['end']
-): PlannerSpan {
+function rangeSpan(start: PlannerEvent['start'], end: PlannerEvent['end']): PlannerSpan {
   if (isPlainDate(start)) {
     const endDay = end && isPlainDate(end) ? end : start.add({ days: 1 });
     return {

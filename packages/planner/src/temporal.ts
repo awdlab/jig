@@ -63,7 +63,10 @@ export function startOfWeek(date: Temporal.PlainDate, firstDay: number): Tempora
 }
 
 /** Every day from `start` up to, not including, `end`. */
-export function daysBetween(start: Temporal.PlainDate, end: Temporal.PlainDate): Temporal.PlainDate[] {
+export function daysBetween(
+  start: Temporal.PlainDate,
+  end: Temporal.PlainDate
+): Temporal.PlainDate[] {
   const days: Temporal.PlainDate[] = [];
   for (let day = start; Temporal.PlainDate.compare(day, end) < 0; day = day.add({ days: 1 })) {
     days.push(day);
@@ -159,7 +162,10 @@ export function spanDays(
   const endDay = end.toPlainDate();
   // An end exactly at midnight does not touch the next day.
   const touchesEndDay =
-    end.hour !== 0 || end.minute !== 0 || end.second !== 0 || Temporal.PlainDate.compare(endDay, start.toPlainDate()) === 0;
+    end.hour !== 0 ||
+    end.minute !== 0 ||
+    end.second !== 0 ||
+    Temporal.PlainDate.compare(endDay, start.toPlainDate()) === 0;
   return { start: start.toPlainDate(), end: touchesEndDay ? endDay.add({ days: 1 }) : endDay };
 }
 
