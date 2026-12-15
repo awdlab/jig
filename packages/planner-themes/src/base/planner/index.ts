@@ -238,6 +238,12 @@ export const plannerStyles = createThemePart({
         display: flex;
         flex-direction: column;
         overflow: auto;
+        container-type: inline-size;
+      }
+      @container (max-width: 40rem) {
+        ${c('item')}[data-placement='chip'] ${c('item-time')} {
+          display: none;
+        }
       }
       ${c('month-head')} {
         display: grid;
