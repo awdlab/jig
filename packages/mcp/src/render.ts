@@ -137,7 +137,10 @@ export function exampleMarkdown(example: PackExample): string {
 
 /** Compact one-line listing entry. */
 export function controlListLine(control: PackControl): string {
-  return `- **${control.className}** (\`${control.selector}\`) — ${control.summary}`;
+  const from = control.importPath.startsWith('@awdlab/jig/')
+    ? ''
+    : ` (from \`${control.importPath}\`)`;
+  return `- **${control.className}** (\`${control.selector}\`)${from} — ${control.summary}`;
 }
 
 /** Lowercase-normalized haystack for a control (name, class, prose, props). */
@@ -308,6 +311,7 @@ export function themePartMarkdown(part: ThemePart): string {
   return (
     `# Theme anatomy: ${part.name}\n\n` +
     `**Scope:** \`${part.scope}\`\n\n` +
+    `**Template:** \`${part.templateImport}\`\n\n` +
     `## Own class names (target with \`c()\`)\n\n${classes}\n\n` +
     `## Dependencies (target with \`d()\`)\n\n${deps}\n`
   );
@@ -320,7 +324,7 @@ export function scaffoldThemePart(part: ThemePart): string {
   return (
     `\`\`\`ts\n` +
     `import { createThemePart, css } from '@awdlab/jig-themes/api';\n` +
-    `import { ${camel}ControlTemplate } from '@awdlab/jig-themes/templates/${part.name}';\n\n` +
+    `import { ${camel}ControlTemplate } from '${part.templateImport}';\n\n` +
     `export const ${camel}Styles = createThemePart({\n` +
     `  controlTemplate: ${camel}ControlTemplate,\n` +
     `  dependencies: [],\n` +

@@ -164,6 +164,36 @@ describe('theming tools', () => {
   });
 });
 
+describe('planner', () => {
+  it('get_control serves the planner from its own package', async () => {
+    const text = callText(
+      await client.callTool({ name: 'get_control', arguments: { name: 'planner' } })
+    );
+    expect(text).toContain('jig-planner');
+    expect(text).toContain('@awdlab/jig-planner');
+    expect(text).toContain('itemMoved');
+  });
+
+  it('lists the planner components with their package', async () => {
+    const text = callText(await client.callTool({ name: 'list_controls', arguments: {} }));
+    expect(text).toContain('JigPlannerHeader');
+    expect(text).toContain('from `@awdlab/jig-planner`');
+  });
+
+  it('serves the planner guides as concepts', () => {
+    expect(pack.concepts.map(c => c.slug)).toEqual(
+      expect.arrayContaining(['planner-overview', 'planner-item-types', 'planner-i18n'])
+    );
+  });
+
+  it('scaffolds a planner theme part from the planner themes package', async () => {
+    const text = callText(
+      await client.callTool({ name: 'scaffold_theme_part', arguments: { name: 'planner' } })
+    );
+    expect(text).toContain("from '@awdlab/jig-planner-themes/templates/planner'");
+  });
+});
+
 describe('migration tools', () => {
   it('list_migration_sources lists the seeded libraries', async () => {
     const text = callText(await client.callTool({ name: 'list_migration_sources', arguments: {} }));

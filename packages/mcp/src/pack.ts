@@ -34,7 +34,7 @@ export interface PackControl {
   className: string;
   /** `control` or `directive`. */
   kind: 'control' | 'directive';
-  /** Secondary entry point that exports the class, e.g. `@awdlab/jig/select`. */
+  /** Entry point that exports the class, e.g. `@awdlab/jig/select` or `@awdlab/jig-planner`. */
   importPath: string;
   /** Best-effort selector, e.g. `jig-select` or `[jigTooltip]`. */
   selector: string;
@@ -62,6 +62,8 @@ export interface ThemePart {
   name: string;
   /** Theme scope used by `c()`, e.g. `select`. */
   scope: string;
+  /** Entry point that exports the control template, e.g. `@awdlab/jig-themes/templates/select`. */
+  templateImport: string;
   /** Class names targetable via `c('<name>')`. */
   classNames: string[];
   /** Scopes of dependency templates, targetable via `d('<scope>', '<class>')`. */
