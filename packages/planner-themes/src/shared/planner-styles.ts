@@ -378,6 +378,13 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
     ${c('item-title')} {
       font-weight: ${t.weightSemibold};
     }
+    ${c('item-heading')} {
+      gap: 0.3125rem;
+    }
+    ${c('item')}[data-compact] ${c('item-content')} {
+      padding-top: 0;
+      padding-bottom: 0;
+    }
     ${c('item-time')}, ${c('item-location')} {
       opacity: 0.85;
     }

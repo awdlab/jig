@@ -1,0 +1,119 @@
+import { isPlainDate } from './temporal';
+
+import type { PlannerSpan, PlannerView } from './types';
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** A cached `Intl.DateTimeFormat`. */
+function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  const key = locale + JSON.stringify(options);
+  let format = formatters.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, options);
+    formatters.set(key, format);
+  }
+  return format;
+}
+
+/** Formats a `PlainDate` without any time zone shift. */
+export function formatDate(
+  date: Temporal.PlainDate,
+  locale: string,
+  options: Intl.DateTimeFormatOptions
+): string {
+  return formatter(locale, { ...options, timeZone: 'UTC' }).format(
+    Date.UTC(date.year, date.month - 1, date.day)
+  );
+}
+
+/** Formats the wall-clock time of an instant in `timeZone`, e.g. `9:30 AM` or `09:30`. */
+export function formatTime(
+  instant: Temporal.ZonedDateTime,
+  locale: string,
+  timeZone: string
+): string {
+  return formatter(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(
+    instant.epochMilliseconds
+  );
+}
+
+/** An hour label for the time gutter, e.g. `9 AM` or `09:00`. */
+export function formatHour(hour: number, locale: string): string {
+  const hour12 = formatter(locale, { hour: 'numeric' }).resolvedOptions().hour12;
+  return formatter(locale, {
+    hour: 'numeric',
+    minute: hour12 ? undefined : '2-digit',
+    timeZone: 'UTC',
+  }).format(Date.UTC(2000, 0, 1, hour));
+}
+
+/** The time part of a span, such as `9:00 – 10:30`; empty for all-day spans. */
+export function formatSpanTime(span: PlannerSpan, locale: string, timeZone: string): string {
+  if ('point' in span) {
+    return formatTime(span.point, locale, timeZone);
+  }
+  if (span.allDay) {
+    return '';
+  }
+  return `${formatTime(span.start, locale, timeZone)} – ${formatTime(span.end, locale, timeZone)}`;
+}
+
+/** The full span for announcements and accessible names, with dates. */
+export function formatSpan(span: PlannerSpan, locale: string, timeZone: string): string {
+  const day: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' };
+  if ('point' in span) {
+    return `${formatter(locale, { ...day, timeZone }).format(span.point.epochMilliseconds)}, ${formatTime(span.point, locale, timeZone)}`;
+  }
+  if (span.allDay) {
+    const last = span.end.subtract({ days: 1 });
+    return last.equals(span.start)
+      ? formatDate(span.start, locale, day)
+      : `${formatDate(span.start, locale, day)} – ${formatDate(last, locale, day)}`;
+  }
+  const start = span.start.withTimeZone(timeZone);
+  const end = span.end.withTimeZone(timeZone);
+  const startDay = formatter(locale, { ...day, timeZone }).format(span.start.epochMilliseconds);
+  if (start.toPlainDate().equals(end.toPlainDate())) {
+    return `${startDay}, ${formatTime(span.start, locale, timeZone)} – ${formatTime(span.end, locale, timeZone)}`;
+  }
+  const endDay = formatter(locale, { ...day, timeZone }).format(span.end.epochMilliseconds);
+  return `${startDay}, ${formatTime(span.start, locale, timeZone)} – ${endDay}, ${formatTime(span.end, locale, timeZone)}`;
+}
+
+/** The title of the visible range: `15 December 2026`, `Dec 14 – 20, 2026`, `December 2026`, `2026`. */
+export function formatRangeTitle(
+  view: PlannerView,
+  anchor: Temporal.PlainDate,
+  start: Temporal.PlainDate,
+  end: Temporal.PlainDate,
+  locale: string
+): string {
+  switch (view) {
+    case 'day':
+      return formatDate(anchor, locale, {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      });
+    case 'week': {
+      const last = end.subtract({ days: 1 });
+      return formatter(locale, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      }).formatRange(
+        Date.UTC(start.year, start.month - 1, start.day),
+        Date.UTC(last.year, last.month - 1, last.day)
+      );
+    }
+    case 'month':
+      return formatDate(anchor, locale, { month: 'long', year: 'numeric' });
+    case 'year':
+      return String(anchor.year);
+  }
+}
+
+/** Whether a value is a `PlainDate`, re-exported for templates. */
+export const isAllDayValue = isPlainDate;

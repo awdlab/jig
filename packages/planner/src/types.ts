@@ -122,7 +122,7 @@ export interface PlannerItemActionEvent<T extends PlannerItem = PlannerItem> {
 }
 
 /** Where an item is rendered: a block in the time grid, a marker, an all-day bar or a month chip. */
-export type PlannerPlacement = 'timed' | 'point' | 'all-day' | 'chip' | 'year';
+export type PlannerPlacement = 'timed' | 'point' | 'all-day' | 'chip';
 
 /** The context of an item template. */
 export interface PlannerItemContext<T extends PlannerItem = PlannerItem> {

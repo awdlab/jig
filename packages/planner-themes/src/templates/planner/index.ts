@@ -66,6 +66,7 @@ export const plannerControlTemplate = createControlTemplate({
     'item',
     'item-resize',
     'item-content',
+    'item-heading',
     'item-title',
     'item-time',
     'item-location',

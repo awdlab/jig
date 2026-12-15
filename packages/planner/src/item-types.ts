@@ -18,7 +18,8 @@ export interface PlannerLabelContext {
 }
 
 /** A per-item flag: a constant, or a function of the item. */
-export type PlannerItemFlag<T> = boolean | ((item: T) => boolean);
+// Method syntax keeps the function parameter bivariant, so flags of a subtype stay assignable.
+export type PlannerItemFlag<T> = boolean | { check(item: T): boolean }['check'];
 
 /**
  * Describes one kind of planner item: where it sits in time, what the user may do with it and how
@@ -39,6 +40,10 @@ export interface PlannerItemType<T extends PlannerItem = PlannerItem> {
   label?(item: T, context: PlannerLabelContext): string;
   /** Returns a copy of the item placed at `span` in `calendarId`; used by {@link applyPlannerEdit}. */
   apply?(item: T, span: PlannerSpan, calendarId: string): T;
+  /** Item state exposed as `data-*` attributes on the item element, for styling; `false` omits one. */
+  state?(item: T): Record<string, string | boolean>;
+  /** The suffix appended to the accessible name, such as "done" for a completed task. */
+  stateLabel?(item: T, strings: { done: string }): string | undefined;
 }
 
 /** Resolves a {@link PlannerItemFlag} for an item. */
@@ -104,6 +109,8 @@ export const taskItemType: PlannerItemType<PlannerTask> = {
     }
     return { ...item, calendarId, start: span.start, due: span.end };
   },
+  state: item => ({ done: !!item.done }),
+  stateLabel: (item, strings) => (item.done ? strings.done : undefined),
 };
 
 /** The item types every planner knows. */

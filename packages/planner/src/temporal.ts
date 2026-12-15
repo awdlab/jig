@@ -213,3 +213,15 @@ export function compareTime(a: PlannerTime, b: PlannerTime, timeZone: string): n
 }
 
 export { MINUTES_PER_DAY };
+
+/** `date` plus a number of wall-clock minutes in `timeZone`; minutes may run past either midnight. */
+export function wallClock(
+  date: Temporal.PlainDate,
+  minute: number,
+  timeZone: string
+): Temporal.ZonedDateTime {
+  return date
+    .toPlainDateTime()
+    .add({ minutes: Math.round(minute) })
+    .toZonedDateTime(timeZone, { disambiguation: 'compatible' });
+}

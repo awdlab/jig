@@ -10,6 +10,7 @@ import { provideJigControls } from '@awdlab/jig/api/ng';
 import { withDefaultIcons } from '@awdlab/jig/default-icons';
 import { withSnackbars } from '@awdlab/jig/snackbar';
 import { withToasts } from '@awdlab/jig/toast';
+import { withPlanner } from '@awdlab/jig-planner-themes';
 import { nova } from '@awdlab/jig-themes/nova';
 
 import { App } from './app';
@@ -24,7 +25,9 @@ const animationsEnabled =
 const customKindsEnabled =
   typeof location !== 'undefined' && new URLSearchParams(location.search).get('kinds') === 'custom';
 
-const APP_KINDS = customizeKinds(nova, {
+const NOVA = withPlanner(nova);
+
+const APP_KINDS = customizeKinds(NOVA, {
   button: { remove: ['primary'], add: ['fancy'] },
 } as const);
 
@@ -34,7 +37,7 @@ export const appConfig: ApplicationConfig = {
     provideZonelessChangeDetection(),
     provideJigControls(
       {
-        theme: { preset: nova, kinds: customKindsEnabled ? APP_KINDS : null },
+        theme: { preset: NOVA, kinds: customKindsEnabled ? APP_KINDS : null },
         disableAnimations: !animationsEnabled,
       },
       withToasts(),

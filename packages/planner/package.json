@@ -37,7 +37,8 @@
     "@awdlab/jig": "workspace:*",
     "@awdlab/jig-planner-themes": "workspace:*",
     "@awdlab/jig-themes": "workspace:*",
-    "temporal-polyfill": "*"
+    "temporal-polyfill": "*",
+    "@awdlab/jig-custom-types": "workspace:*"
   },
   "peerDependenciesMeta": {
     "temporal-polyfill": {
@@ -54,7 +55,8 @@
     "ng-packagr": "^22.2.4",
     "temporal-polyfill": "^1.0.9",
     "typescript": "catalog:",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "@awdlab/jig-custom-types": "workspace:*"
   },
   "sideEffects": false
 }

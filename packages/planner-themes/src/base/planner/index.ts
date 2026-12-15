@@ -433,8 +433,33 @@ export const plannerStyles = createThemePart({
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      ${c('item')}[data-placement='timed'] {
+        min-height: 1.125rem;
+      }
       ${c('item')}[data-placement='timed'] ${c('item-title')} {
         white-space: normal;
+      }
+      ${c('item')}[data-placement='timed'][data-compact] {
+        ${c('item-content')} {
+          flex-direction: row;
+          align-items: center;
+        }
+        ${c('item-title')} {
+          flex: 0 1 auto;
+          min-width: 2.5em;
+          white-space: nowrap;
+        }
+        ${c('item-time')} {
+          flex: 0 4 auto;
+        }
+      }
+      ${c('item-heading')} {
+        display: flex;
+        align-items: center;
+        min-width: 0;
+      }
+      ${c('item-heading')} > ${c('item-title')} {
+        flex: 1 1 auto;
       }
       ${c('item')}:not([data-placement='timed']) ${c('item-title')} {
         flex: 1 1 auto;

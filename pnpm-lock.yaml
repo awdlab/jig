@@ -452,6 +452,9 @@ importers:
       '@awdlab/jig':
         specifier: workspace:*
         version: link:../controls
+      '@awdlab/jig-custom-types':
+        specifier: workspace:*
+        version: link:../custom-types
       '@awdlab/jig-planner-themes':
         specifier: workspace:*
         version: link:../planner-themes
