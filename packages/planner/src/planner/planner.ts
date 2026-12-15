@@ -1963,11 +1963,17 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     this.focusLater(`[data-item-id="${cssEscape(entry.item.id)}"]:not([data-ghost])`);
   }
 
+  /** Focuses the element now if it exists, and again after the next render if it was replaced. */
   private focusLater(selector: string): void {
+    const host = this.element.nativeElement;
+    host.querySelector<HTMLElement>(selector)?.focus();
     afterNextRender(
       () => {
-        const element = this.element.nativeElement.querySelector<HTMLElement>(selector);
-        element?.focus({ preventScroll: false });
+        const active = host.ownerDocument.activeElement;
+        if (active instanceof HTMLElement && active.matches(selector) && host.contains(active)) {
+          return;
+        }
+        host.querySelector<HTMLElement>(selector)?.focus();
       },
       { injector: this.injector }
     );

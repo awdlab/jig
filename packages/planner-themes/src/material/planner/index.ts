@@ -15,7 +15,7 @@ export const plannerStyles = createThemePart({
         text: v('color.text'),
         muted: v('color.surface.500'),
         mutedStrong: v('color.surface.600'),
-        line: v('color.border'),
+        line: `color-mix(in srgb, ${v('color.border')} 45%, transparent)`,
         subtle: v('color.surface.50'),
         hover: `color-mix(in srgb, ${v('color.text')} 8%, transparent)`,
         accent: v('color.primary.500'),

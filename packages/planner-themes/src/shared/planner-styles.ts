@@ -144,9 +144,9 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       &[data-calendar-start='false'] {
         border-left-color: var(--_line-soft);
       }
-      &[data-today] {
-        background: color-mix(in srgb, ${t.accent} 4%, transparent);
-      }
+    }
+    ${c('root')}:not([data-view='day']) ${c('day-column')}[data-today] {
+      background: color-mix(in srgb, ${t.accent} 4%, transparent);
     }
     ${c('slot')} {
       &[data-hour-start] {

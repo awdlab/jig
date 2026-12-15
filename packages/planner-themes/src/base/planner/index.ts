@@ -223,7 +223,7 @@ export const plannerStyles = createThemePart({
         position: absolute;
         left: 2px;
         right: 2px;
-        z-index: 1;
+        z-index: 2;
         pointer-events: none;
       }
 
@@ -284,6 +284,7 @@ export const plannerStyles = createThemePart({
       ${c('month-week')} > ${c('item')} {
         position: relative;
         z-index: 1;
+        align-self: start;
         margin: 1px 2px;
         min-width: 0;
       }
