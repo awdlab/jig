@@ -1,4 +1,5 @@
 import {
+  computed,
   DOCUMENT,
   inject,
   Injectable,
@@ -9,7 +10,13 @@ import {
 import { BaseTranslateService } from '@ngneers/signal-translate';
 
 import { availableLanguageTags, loadLanguage } from './load-language';
-import type { SupportedLanguage, Translations } from './types';
+import { loadTranslationNamespaces, translationNamespacesVersion } from './namespaces';
+import type {
+  JigTranslationNamespaces,
+  JigTranslations,
+  SupportedLanguage,
+  TranslationNamespace,
+} from './types';
 
 export type JigI18nOptions = {
   /**
@@ -35,8 +42,9 @@ function initialLanguage(options: JigI18nOptions | null): string | null {
 }
 
 @Injectable()
-export class I18n extends BaseTranslateService<Translations> {
+export class I18n extends BaseTranslateService<JigTranslations> {
   private readonly _pendingTasks = inject(PendingTasks);
+  private readonly _namespaces = new Map<string, Signal<unknown>>();
 
   protected override readonly setDocumentLangTag: boolean;
 
@@ -49,10 +57,26 @@ export class I18n extends BaseTranslateService<Translations> {
     this.setDocumentLangTag = options?.syncDocumentLang ?? true;
   }
 
-  protected loadTranslations(lang: string): Promise<Translations> {
+  protected loadTranslations(lang: string): Promise<JigTranslations> {
+    // Read inside the base class's language effect, so a namespace registered later reloads the strings.
+    translationNamespacesVersion();
     // Tracked, so SSR waits for the locale instead of serializing raw key paths.
     const done = this._pendingTasks.add();
-    return loadLanguage(lang as SupportedLanguage).finally(done);
+    return Promise.all([loadLanguage(lang as SupportedLanguage), loadTranslationNamespaces(lang)])
+      .then(([strings, namespaces]) => ({ ...namespaces, ...strings }) as JigTranslations)
+      .finally(done);
+  }
+
+  /** The strings of a namespace in the active language, or `undefined` until they have loaded. */
+  public namespace<K extends TranslationNamespace>(
+    namespace: K
+  ): Signal<JigTranslationNamespaces[K] | undefined> {
+    let strings = this._namespaces.get(namespace);
+    if (!strings) {
+      strings = computed(() => (this.translations() as JigTranslations | undefined)?.[namespace]);
+      this._namespaces.set(namespace, strings);
+    }
+    return strings as Signal<JigTranslationNamespaces[K] | undefined>;
   }
 
   public unsafe(key: string): Signal<string> {

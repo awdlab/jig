@@ -1,7 +1,11 @@
 import { JigDocsI18n } from './i18n-doc';
 
 import type { JigDocsPage } from '../page/types';
-import type { Translations } from '@awdlab/jig/i18n';
+import type {
+  JigTranslationNamespaces,
+  TranslationNamespace,
+  Translations,
+} from '@awdlab/jig/i18n';
 
 /**
  * Deep, structural mirror of a translation subtree where every leaf `string`
@@ -19,7 +23,9 @@ export type I18nDoc =
   | {
       kind: 'keys';
       /** Top-level translations group this control owns (e.g. `'snackbar'`). */
-      group: keyof Translations;
+      group: keyof Translations | TranslationNamespace;
+      /** The group's English strings, for namespaces that aren't part of the built-in translations. */
+      values?: unknown;
       /** Mirror of the group's shape; one description per leaf string. */
       descriptions: unknown;
       /** Slugs of controls whose translated UI this control also surfaces. */
@@ -50,6 +56,18 @@ export function i18nKeys<G extends keyof Translations>(
   related?: readonly string[]
 ): I18nTab {
   return tab({ kind: 'keys', group, descriptions, related });
+}
+
+/**
+ * i18n tab for a package that registers its strings under a namespace, such as `planner`.
+ * `descriptions` is type-checked against the namespace's English strings.
+ */
+export function i18nNamespaceKeys<K extends TranslationNamespace>(
+  namespace: K,
+  en: JigTranslationNamespaces[K],
+  descriptions: I18nDescriptions<JigTranslationNamespaces[K]>
+): I18nTab {
+  return tab({ kind: 'keys', group: namespace, values: en, descriptions });
 }
 
 /**

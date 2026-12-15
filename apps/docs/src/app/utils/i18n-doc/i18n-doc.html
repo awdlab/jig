@@ -1,11 +1,21 @@
 <div class="md">
   @switch (data().kind) {
     @case ('keys') {
-      <p>
-        This control ships the following built-in strings. English (<code>en</code>, the default)
-        and German (<code>de</code>) ship with the library; override them or register additional
-        locales through <code>provideJigConfig(&#123; customTranslations &#125;)</code>.
-      </p>
+      @if (namespaced()) {
+        <p>
+          This package registers the following strings under the <code>{{ group() }}</code> key.
+          English (<code>en</code>, the default) and German (<code>de</code>) ship with it; override
+          them or add languages through
+          <code>provideJigConfig(&#123; translationNamespaces &#125;)</code>.
+        </p>
+      } @else {
+        <p>
+          This control ships the following built-in strings. English (<code>en</code>, the default)
+          and German (<code>de</code>) ship with the library; override them or register additional
+          locales through
+          <code>provideJigConfig(&#123; customTranslations &#125;)</code>.
+        </p>
+      }
 
       <div class="table-wrapper">
         <table>

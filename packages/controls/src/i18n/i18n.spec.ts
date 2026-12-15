@@ -3,6 +3,13 @@ import { provideJigControls } from '@awdlab/jig/api/ng';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { I18n } from './i18n';
+import { registerTranslationNamespace } from './namespaces';
+
+declare module './types' {
+  interface JigTranslationNamespaces {
+    specI18n: { greeting: string };
+  }
+}
 
 function setup(config?: Parameters<typeof provideJigControls>[0]): I18n {
   TestBed.configureTestingModule({ providers: [provideJigControls(config)] });
@@ -48,5 +55,19 @@ describe('I18n', () => {
     setup();
     TestBed.tick();
     expect(document.documentElement.lang).toBe('de');
+  });
+
+  it('serves namespaces under their base key, also when registered later', async () => {
+    document.documentElement.lang = 'de';
+    const i18n = setup();
+    TestBed.tick();
+    registerTranslationNamespace('specI18n', {
+      en: async () => ({ greeting: 'Hello' }),
+      de: async () => ({ greeting: 'Hallo' }),
+    });
+    TestBed.tick();
+    await expect.poll(() => i18n.namespace('specI18n')()?.greeting).toBe('Hallo');
+    expect(i18n.translations.specI18n_greeting()).toBe('Hallo');
+    expect(i18n.translations.calendar_today()).toBe('Heute');
   });
 });

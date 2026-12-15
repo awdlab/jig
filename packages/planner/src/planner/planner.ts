@@ -41,7 +41,7 @@ import {
   formatSpanTime,
   formatTime,
 } from '../format';
-import { interpolate, PLANNER_TRANSLATIONS, type PlannerTranslations } from '../i18n';
+import { injectPlannerTranslations, interpolate } from '../i18n';
 import { BUILT_IN_ITEM_TYPES, itemFlag, keyCombination, type PlannerItemType } from '../item-types';
 import {
   dayMarkers,
@@ -354,7 +354,6 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   private readonly _document = inject(DOCUMENT);
   private readonly _platform = inject(Platform);
   private readonly _i18n = inject(I18n, { optional: true });
-  private readonly _translations = inject(PLANNER_TRANSLATIONS);
   private readonly _providedFeatures = (inject(PLANNER_FEATURES, { optional: true }) ?? []).flat();
   private readonly _destroyRef = inject(DestroyRef);
 
@@ -367,15 +366,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   protected readonly appliedLocale = computed(
     () => this.locale() ?? this._i18n?.language() ?? 'en'
   );
-  protected readonly strings = computed<PlannerTranslations>(() => {
-    const locale = this.appliedLocale();
-    return (
-      this._translations[locale] ??
-      this._translations[locale.split('-')[0] ?? ''] ??
-      this._translations['en'] ??
-      (Object.values(this._translations)[0] as PlannerTranslations)
-    );
-  });
+  protected readonly strings = injectPlannerTranslations();
   protected readonly appliedTimeZone = computed(() => this.timeZone() ?? Temporal.Now.timeZoneId());
   private readonly _firstDay = computed(() => ISO_WEEKDAY[this.firstDayOfWeek()]);
   private readonly _hidden = computed(() => new Set(this.hiddenDays().map(d => ISO_WEEKDAY[d])));
@@ -807,6 +798,10 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       };
     });
   });
+
+  protected moreLabel(count: number): string {
+    return interpolate(this.strings().more, { count });
+  }
 
   private itemCountLabel(count: number, plural: Intl.PluralRules): string {
     const forms = this.strings().itemCount;
