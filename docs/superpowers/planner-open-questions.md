@@ -27,22 +27,22 @@ The session ran unattended, so no questions were asked. Each entry is a decision
 15. **Month drill-down from the keyboard is Alt+Enter.** Enter on a month day emits `slotClicked` (for creating), Alt+Enter opens the day view. The day numbers are pointer shortcuts hidden from screen readers.
 16. **ARIA:** slots, month cells and all-day cells are `role="button"` with a roving tabindex, not a full ARIA grid. Only the year view uses `role="grid"`. axe's `target-size` rule is excluded in the a11y tests: 15-minute slots are smaller than 24 px by design.
 
-28. **Readonly and dragging.** In `readonly`, a press-drag-release on empty space counts as a click (`slotClicked`) instead of doing nothing.
-29. **Server rendering.** Without `date` and `timeZone`, the server renders "today" in its own clock and zone, which can differ from the user's. The TSDoc says to set both for SSR; the client corrects it after hydration.
+17. **Readonly and dragging.** In `readonly`, a press-drag-release on empty space counts as a click (`slotClicked`) instead of doing nothing.
+18. **Server rendering.** Without `date` and `timeZone`, the server renders "today" in its own clock and zone, which can differ from the user's. The TSDoc says to set both for SSR; the client corrects it after hydration.
 
 ## Theming
 
-17. **All-day bars are tinted, not filled,** with a 3px calendar-coloured start border. Filled bars failed contrast with light calendar colours.
-18. **Shade's planner tokens** use Shade's `accent` for hover and `primary` for the today marker and selection, since Shade's accent is a neutral grey.
-19. **CSS variables:** `--jig-planner-color` (per item/calendar), `--jig-planner-slot-height`, `--jig-planner-lane-height`, `--jig-planner-column-min`, `--jig-planner-gutter` and friends are the theming knobs. Are these names fine, or should they follow another scheme?
-20. **The year view's overflow ring** marks days with items from more than three calendars (only three dots are shown).
+19. **All-day bars are tinted, not filled,** with a 3px calendar-coloured start border. Filled bars failed contrast with light calendar colours.
+20. **Shade's planner tokens** use Shade's `accent` for hover and `primary` for the today marker and selection, since Shade's accent is a neutral grey.
+21. **CSS variables:** `--jig-planner-color` (per item/calendar), `--jig-planner-slot-height`, `--jig-planner-lane-height`, `--jig-planner-column-min`, `--jig-planner-gutter` and friends are the theming knobs. Are these names fine, or should they follow another scheme?
+22. **The year view's overflow ring** marks days with items from more than three calendars (only three dots are shown).
 
 ## Tooling
 
-21. **Harness selectors are strings** (`.jig-planner-item`) so `@awdlab/jig-playwright` doesn't depend on `@awdlab/jig-planner-themes`.
-22. **API docs generator.** `tools/api-docs-gen.ts` now also reads `packages/planner/src` and renames its modules to `jig-planner/…`, so `{{ api: … }}` works for planner classes.
-23. **`withPlanner` in the docs theme picker,** so every docs page renders planner demos in the selected theme.
-24. **`tools/controls-post-build.ts` takes the package folder as an argument** so the planner reuses it.
-25. **MCP pack not updated.** `@awdlab/jig-mcp` doesn't know about the planner yet. Should the planner be part of it?
-26. **Fixed in this branch but belongs to #76:** `tests/components/calendar.test.ts` accessed `outputLog.value` instead of `['value']` (a `noPropertyAccessFromIndexSignature` error in `pnpm test:build`).
-27. **Tests not run.** As asked, neither the Vitest specs nor the Playwright tests were run in the cloud session. They type-check (`tsc` on the specs, `pnpm test:build` on e2e), the libraries build in production mode, and type-aware lint is clean. Screenshot snapshots for `tests/components/planner.test.ts` don't exist yet and will be created on the first run.
+23. **Harness selectors are strings** (`.jig-planner-item`) so `@awdlab/jig-playwright` doesn't depend on `@awdlab/jig-planner-themes`.
+24. **API docs generator.** `tools/api-docs-gen.ts` now also reads `packages/planner/src` and renames its modules to `jig-planner/…`, so `{{ api: … }}` works for planner classes.
+25. **`withPlanner` in the docs theme picker,** so every docs page renders planner demos in the selected theme.
+26. **`tools/controls-post-build.ts` takes the package folder as an argument** so the planner reuses it.
+27. **MCP pack not updated.** `@awdlab/jig-mcp` doesn't know about the planner yet. Should the planner be part of it?
+28. **Fixed in this branch but belongs to #76:** `tests/components/calendar.test.ts` accessed `outputLog.value` instead of `['value']` (a `noPropertyAccessFromIndexSignature` error in `pnpm test:build`).
+29. **Tests not run.** As asked, neither the Vitest specs nor the Playwright tests were run in the cloud session. They type-check (`tsc` on the specs, `pnpm test:build` on e2e), the libraries build in production mode, and type-aware lint is clean. Screenshot snapshots for `tests/components/planner.test.ts` don't exist yet and will be created on the first run.
