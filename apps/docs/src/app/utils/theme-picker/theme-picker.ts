@@ -13,6 +13,7 @@ import {
 import { notifyDirectionChanged, Platform, ThemeService } from '@awdlab/jig/api/ng';
 import { JigColorPicker } from '@awdlab/jig/color-picker';
 import { JigSelectButton } from '@awdlab/jig/select-button';
+import { withPlanner } from '@awdlab/jig-planner-themes';
 import { createTheme, createThemePart } from '@awdlab/jig-themes/api';
 import { nova } from '@awdlab/jig-themes/nova';
 import {
@@ -114,7 +115,7 @@ const THEME_OPTIONS: readonly ThemeOption[] = [
   },
 ];
 
-function buildNovaTheme(hex: string | null, surfaceHex: string | null): Theme {
+function buildNovaBaseTheme(hex: string | null, surfaceHex: string | null): Theme {
   if (hex == null && surfaceHex == null) {
     return nova;
   }
@@ -132,7 +133,7 @@ function buildNovaTheme(hex: string | null, surfaceHex: string | null): Theme {
   );
 }
 
-function buildMaterialTheme(hex: string | null, surfaceHex: string | null): Theme {
+function buildMaterialBaseTheme(hex: string | null, surfaceHex: string | null): Theme {
   if (hex == null && surfaceHex == null) {
     return material;
   }
@@ -149,7 +150,7 @@ function buildMaterialTheme(hex: string | null, surfaceHex: string | null): Them
   );
 }
 
-function buildShadeTheme(hex: string | null): Theme {
+function buildShadeBaseTheme(hex: string | null): Theme {
   if (hex == null) {
     return shade;
   }
@@ -158,6 +159,19 @@ function buildShadeTheme(hex: string | null): Theme {
     shade.parts.map(part => (part === zinc ? createShadeColorPart(hex) : part)),
     shade.meta
   );
+}
+
+// The docs also render the planner, so every theme carries the planner parts.
+function buildNovaTheme(hex: string | null, surfaceHex: string | null): Theme {
+  return withPlanner(buildNovaBaseTheme(hex, surfaceHex));
+}
+
+function buildMaterialTheme(hex: string | null, surfaceHex: string | null): Theme {
+  return withPlanner(buildMaterialBaseTheme(hex, surfaceHex));
+}
+
+function buildShadeTheme(hex: string | null): Theme {
+  return withPlanner(buildShadeBaseTheme(hex));
 }
 
 /** Nova is the default when nothing valid is stored. */

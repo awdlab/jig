@@ -1,0 +1,92 @@
+`@awdlab/jig-planner` is a day, week, month and year planner for Angular, built on
+jig. It shows events and tasks from one or more calendars, and lets people drag,
+resize and create items with the mouse, touch or the keyboard.
+
+It covers private planning, shared family calendars and work scheduling. It does
+this by staying small: the planner lays out the items it is given and reports
+what the user does with them. **It never changes your data.** Your app or a
+feature decides what happens next.
+
+{{ demo: Demo_Planner_Basic }}
+
+### Installation
+
+The planner is its own package, next to `@awdlab/jig`. Its styles come in a
+separate, framework-free package, `@awdlab/jig-planner-themes`.
+
+```bash
+pnpm add @awdlab/jig-planner @awdlab/jig-planner-themes
+```
+
+All dates are [Temporal](https://tc39.es/proposal-temporal/docs/) values:
+`Temporal.PlainDate` for all-day items and `Temporal.ZonedDateTime` for timed
+ones. Browsers without native Temporal need the polyfill, loaded once before
+the app starts:
+
+```bash
+pnpm add temporal-polyfill
+```
+
+```ts
+// main.ts
+import 'temporal-polyfill/global';
+```
+
+### Setup
+
+Add the planner parts to your jig theme with `withPlanner`. It works with the
+built-in Nova, Shade and Material themes:
+
+```ts
+import { provideJigControls } from '@awdlab/jig/api/ng';
+import { withPlanner } from '@awdlab/jig-planner-themes';
+import { nova } from '@awdlab/jig-themes/nova';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideJigControls({ theme: { preset: withPlanner(nova) } })],
+};
+```
+
+### Usage
+
+Import `JigPlanner`, and `JigPlannerHeader` if you want the built-in navigation.
+The planner fills its host, so give the host a height.
+
+```ts
+import { JigPlanner, JigPlannerHeader, type PlannerItem } from '@awdlab/jig-planner';
+
+@Component({
+  imports: [JigPlanner, JigPlannerHeader],
+  template: `
+    <jig-planner-header [planner]="planner" />
+    <jig-planner #planner style="height: 600px" [items]="items" [calendars]="calendars" />
+  `,
+})
+export class MyPlanner {
+  calendars = [{ id: 'work', name: 'Work', color: 'primary' }];
+  items: PlannerItem[] = [
+    {
+      id: '1',
+      type: 'event',
+      calendarId: 'work',
+      title: 'Standup',
+      start: Temporal.ZonedDateTime.from('2026-12-14T09:00[Europe/Berlin]'),
+      end: Temporal.ZonedDateTime.from('2026-12-14T09:15[Europe/Berlin]'),
+    },
+  ];
+}
+```
+
+### Concepts
+
+- **Items** are plain objects with an `id`, a `type` and a `calendarId`. The
+  built-in types are `event` and `task`; you can add your own, see
+  [Item Types](/planner/item-types).
+- **Calendars** group items and give them a colour. Hidden calendars keep their
+  items out of every view. The `columns` layout gives each calendar its own
+  column, for side-by-side schedules.
+- **Edits are proposals.** Dragging, resizing and selecting emit `itemMoved`,
+  `itemResized` and `rangeSelected`; you apply them. See
+  [Editing](/planner/editing).
+- **Features** extend the planner without changing it: recurring items, working
+  hours, permissions. See [Features](/planner/features).

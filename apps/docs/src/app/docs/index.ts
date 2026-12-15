@@ -1,5 +1,6 @@
 import { COMPONENT_GROUPS } from './components';
 import { GUIDE_GROUPS } from './guides';
+import { PLANNER_GROUPS } from './planner';
 
 import type { JigDocsTab } from '../utils/page/types';
 
@@ -19,5 +20,11 @@ export const ALL_DOCS_TABS: JigDocsTab[] = [
     tabTitle: 'Component',
     icon: 'grid',
     groups: COMPONENT_GROUPS,
+  },
+  {
+    title: 'Planner',
+    tabTitle: 'Planner',
+    icon: 'calendar',
+    groups: PLANNER_GROUPS,
   },
 ];

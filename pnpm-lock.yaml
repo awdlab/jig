@@ -436,6 +436,12 @@ importers:
       '@angular/core':
         specifier: 'catalog:'
         version: 22.2.3(@angular/compiler@22.2.3)(rxjs@7.8.2)
+      '@awdlab/jig-custom-types':
+        specifier: workspace:*
+        version: link:../custom-types
+      '@iconify/types':
+        specifier: ^2.0.0
+        version: 2.0.0
       tslib:
         specifier: ^2.8.1
         version: 2.8.1
@@ -452,9 +458,6 @@ importers:
       '@awdlab/jig':
         specifier: workspace:*
         version: link:../controls
-      '@awdlab/jig-custom-types':
-        specifier: workspace:*
-        version: link:../custom-types
       '@awdlab/jig-planner-themes':
         specifier: workspace:*
         version: link:../planner-themes

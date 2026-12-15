@@ -1870,14 +1870,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     }
     const { start, end } = this.range();
     if (Temporal.PlainDate.compare(next, start) < 0 || Temporal.PlainDate.compare(next, end) >= 0) {
-      if (
-        this.view() === 'day' ||
-        this.view() === 'week' ||
-        this.view() === 'month' ||
-        this.view() === 'year'
-      ) {
-        this.date.set(next);
-      }
+      this.date.set(next);
     }
     this.focusedDate.set(next);
     const key = next.toString();

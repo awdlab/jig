@@ -25,8 +25,8 @@ const OUT_DIR = '../../apps/docs/src/app/docs/_generated';
 
 const options: TypeDocOptions = {
   tsconfig: './tsconfig.typedoc.json',
-  entryPoints: ['./src/**/*.ts'],
-  exclude: ['**/tests/**', '**/*.spec.ts', '**/*.test.ts'],
+  entryPoints: ['./src/**/*.ts', '../planner/src/**/*.ts'],
+  exclude: ['**/tests/**', '**/*.spec.ts', '**/*.test.ts', '**/test-setup.ts'],
   searchInComments: true,
   outputs: [
     {
@@ -276,12 +276,29 @@ async function convertProject(project: ProjectReflection) {
   );
 }
 
+/** Module names relative to `packages/`, mapped to the names the docs pages reference. */
+const MODULE_PREFIXES: [from: string, to: string][] = [
+  ['controls/src/', ''],
+  ['controls/src', 'index'],
+  ['planner/src/', 'jig-planner/'],
+  ['planner/src', 'jig-planner'],
+];
+
+/** Both packages are entry points, so TypeDoc names modules from `packages/`; restore the docs names. */
+function renameModules(project: ProjectReflection) {
+  for (const module of project.children ?? []) {
+    const prefix = MODULE_PREFIXES.find(([from]) => module.name.startsWith(from));
+    if (prefix) module.name = prefix[1] + module.name.slice(prefix[0].length);
+  }
+}
+
 async function run() {
   const { app, project } = await parseTsDocs();
   if (!project) {
     console.error('Failed to parse TypeScript documentation');
     return;
   }
+  renameModules(project);
   await convertProject(project);
   await app.generateOutputs(project);
   await writeTypeMatrix(`${OUT_DIR}/type-matrix.json`);

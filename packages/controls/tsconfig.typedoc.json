@@ -4,6 +4,6 @@
     "rootDir": "../..",
     "noEmit": true
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "../planner/src/**/*.ts"],
   "exclude": ["**/*.spec.ts", "**/*.test.ts", "**/test-setup.ts", "dist/**"]
 }

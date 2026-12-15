@@ -6,8 +6,14 @@ import { JigSelectButton } from '@awdlab/jig/select-button';
 import { plannerHeaderControlTemplate } from '@awdlab/jig-planner-themes/templates/planner-header';
 
 import type { JigPlanner } from '../planner/planner';
-import type { PlannerItem, PlannerView } from '../types';
+import type { PlannerView } from '../types';
 import type { IconType } from '@awdlab/jig-custom-types';
+
+/** The part of a planner the header drives; every `JigPlanner` fits, whatever its item type. */
+export type PlannerHeaderTarget = Pick<
+  JigPlanner,
+  'view' | 'step' | 'goToToday' | 'showView' | 'title' | 'translations'
+>;
 
 /**
  * A toolbar for a planner: Today, previous and next, the visible range and a view switch.
@@ -27,7 +33,7 @@ import type { IconType } from '@awdlab/jig-custom-types';
 })
 export class JigPlannerHeader extends JigBase<'plannerHeader'> {
   /** The planner the header controls. */
-  public readonly planner = input.required<JigPlanner<PlannerItem>>();
+  public readonly planner = input.required<PlannerHeaderTarget>();
   /**
    * The views offered in the view switch; a single view hides the switch.
    * @default ['day', 'week', 'month', 'year']
