@@ -198,6 +198,8 @@ interface YearDayView {
   label: string;
   count: number;
   dots: { key: string; classes: string; color: string | null }[];
+  /** Whether more calendars have items that day than dots are shown. */
+  overflow: boolean;
 }
 
 interface YearMonthView {
@@ -738,6 +740,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const today = this.today();
     const markers = dayMarkers(this.entries(), start, end, tz);
     const firstDay = this._firstDay();
+    const plural = new Intl.PluralRules(locale);
     return Array.from({ length: 12 }, (_, i) => {
       const first = start.add({ months: i });
       const gridStart = startOfWeek(first, firstDay);
@@ -757,6 +760,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
             label: '',
             count: 0,
             dots: [],
+            overflow: false,
           });
           continue;
         }
@@ -767,11 +771,12 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
           date: day,
           dayNumber: String(day.day),
           today: !!today && day.equals(today),
-          label: marker ? `${label}, ${marker.count}` : label,
+          label: marker ? `${label}, ${this.itemCountLabel(marker.count, plural)}` : label,
           count: marker?.count ?? 0,
           dots: (marker?.calendars ?? [])
             .slice(0, 3)
             .map((calendar, k) => ({ key: `${k}`, ...this.colorOf(calendar) })),
+          overflow: (marker?.calendars.length ?? 0) > 3,
         });
       }
       return {
@@ -785,6 +790,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       };
     });
   });
+
+  private itemCountLabel(count: number, plural: Intl.PluralRules): string {
+    const forms = this.strings().itemCount;
+    return interpolate(plural.select(count) === 'one' ? forms.one : forms.other, { count });
+  }
 
   protected readonly yearWeekdays = computed(() => {
     const locale = this.appliedLocale();

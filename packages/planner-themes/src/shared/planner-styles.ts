@@ -299,6 +299,9 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       &[data-has-items] {
         font-weight: ${t.weightSemibold};
       }
+      &[data-overflow] {
+        box-shadow: inset 0 0 0 1px ${t.mutedStrong};
+      }
       &[data-today] {
         background: ${t.accent};
         color: ${t.accentContrast};

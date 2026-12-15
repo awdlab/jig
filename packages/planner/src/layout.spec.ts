@@ -123,6 +123,37 @@ describe('layoutTimeGrid', () => {
   });
 });
 
+describe('layoutTimeGrid across DST', () => {
+  const berlin = (s: string) => Temporal.ZonedDateTime.from(`${s}[Europe/Berlin]`);
+  const columns = (date: string): PlannerColumn[] => [{ date: d(date) }];
+
+  it('positions by wall clock on a 23-hour day', () => {
+    const [only] = layoutTimeGrid(
+      [entry('a', berlin('2026-03-29T01:00'), berlin('2026-03-29T04:00'))],
+      columns('2026-03-29'),
+      'Europe/Berlin',
+      0,
+      1440,
+      15
+    );
+    expect([only?.startMinute, only?.endMinute]).toEqual([60, 240]);
+  });
+
+  it('keeps an item inside the repeated hour on a 25-hour day', () => {
+    const start = berlin('2026-10-25T02:30').withTimeZone('Europe/Berlin');
+    const [only] = layoutTimeGrid(
+      [entry('a', start, start.add({ hours: 2 }))],
+      columns('2026-10-25'),
+      'Europe/Berlin',
+      0,
+      1440,
+      15
+    );
+    expect(only?.startMinute).toBe(150);
+    expect(only?.endMinute).toBeGreaterThan(only?.startMinute ?? 0);
+  });
+});
+
 describe('layoutLanes', () => {
   it('puts non-overlapping bars in the same lane and longer bars first', () => {
     const bars = layoutLanes(
@@ -141,6 +172,15 @@ describe('layoutLanes', () => {
   it('clips bars to the visible week and flags the continuation', () => {
     const [bar] = layoutLanes([entry('x', d('2026-12-10'), d('2026-12-16'))], week(), 'UTC');
     expect(bar).toMatchObject({ start: 0, end: 2, continuesBefore: true, continuesAfter: false });
+  });
+
+  it('skips hidden days', () => {
+    const workWeek = week('2026-12-14', 5);
+    const [bar] = layoutLanes([entry('x', d('2026-12-18'), d('2026-12-22'))], workWeek, 'UTC');
+    expect(bar).toMatchObject({ start: 4, end: 5, continuesBefore: false, continuesAfter: true });
+    expect(layoutLanes([entry('y', d('2026-12-19'), d('2026-12-21'))], workWeek, 'UTC')).toEqual(
+      []
+    );
   });
 
   it('splits bars per day in the columns layout', () => {

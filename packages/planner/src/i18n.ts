@@ -24,6 +24,8 @@ export interface PlannerTranslations {
   region: string;
   /** Suffix of the accessible name of a completed task. */
   done: string;
+  /** The number of items on a day in the year view, by plural category; `{count}` is replaced. */
+  itemCount: { one: string; other: string };
 }
 
 const en: PlannerTranslations = {
@@ -41,6 +43,7 @@ const en: PlannerTranslations = {
   notAllowed: '{title} can not be placed there',
   region: 'Planner, {range}',
   done: 'done',
+  itemCount: { one: '{count} item', other: '{count} items' },
 };
 
 const de: PlannerTranslations = {
@@ -58,6 +61,7 @@ const de: PlannerTranslations = {
   notAllowed: '{title} kann dort nicht platziert werden',
   region: 'Planer, {range}',
   done: 'erledigt',
+  itemCount: { one: '{count} Eintrag', other: '{count} Einträge' },
 };
 
 /** The planner strings by language tag; the planner picks the active jig language, then `en`. */
@@ -80,7 +84,12 @@ export function providePlannerTranslations(
       const merged: Record<string, PlannerTranslations> = { en, de };
       for (const [language, strings] of Object.entries(translations)) {
         const base = merged[language] ?? en;
-        merged[language] = { ...base, ...strings, views: { ...base.views, ...strings.views } };
+        merged[language] = {
+          ...base,
+          ...strings,
+          views: { ...base.views, ...strings.views },
+          itemCount: { ...base.itemCount, ...strings.itemCount },
+        };
       }
       return merged;
     },
