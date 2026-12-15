@@ -1,0 +1,420 @@
+import test, { expect, type Page } from '@playwright/test';
+import { JigPlannerHarness, JigPlannerHeaderHarness } from '@awdlab/jig-playwright';
+
+import { expectNoA11yViolations } from '../helper/axe';
+import { useRtl } from '../helper/direction';
+import { evalValue, expectOutput, loadComponent } from '../helper/load-component';
+import { expectScreenshot } from '../helper/screenshot';
+
+const ITEMS = `(() => {
+  const z = s => Temporal.ZonedDateTime.from(s + '[UTC]');
+  const d = s => Temporal.PlainDate.from(s);
+  return [
+    { id: 'standup', type: 'event', calendarId: 'work', title: 'Standup', start: z('2026-12-14T09:00'), end: z('2026-12-14T09:15') },
+    { id: 'review', type: 'event', calendarId: 'work', title: 'Design review', location: 'Room 4', start: z('2026-12-14T10:00'), end: z('2026-12-14T11:30') },
+    { id: 'dentist', type: 'event', calendarId: 'family', title: 'Dentist', start: z('2026-12-14T10:30'), end: z('2026-12-14T11:15') },
+    { id: 'planning', type: 'event', calendarId: 'work', title: 'Planning', start: z('2026-12-15T13:00'), end: z('2026-12-15T15:00') },
+    { id: 'report', type: 'task', calendarId: 'me', title: 'Submit report', due: z('2026-12-15T17:00') },
+    { id: 'trip', type: 'event', calendarId: 'family', title: 'Ski trip', start: d('2026-12-17'), end: d('2026-12-20') },
+    { id: 'presents', type: 'task', calendarId: 'me', title: 'Buy presents', due: d('2026-12-16'), done: true },
+    { id: 'workshop', type: 'event', calendarId: 'work', title: 'Workshop', start: z('2026-12-16T14:00'), end: z('2026-12-16T16:30') },
+    { id: 'spec', type: 'task', calendarId: 'work', title: 'Write spec', start: z('2026-12-18T09:00'), due: z('2026-12-18T12:00') },
+    { id: 'release', type: 'event', calendarId: 'work', title: 'Release', start: d('2026-12-15') },
+    { id: 'rent', type: 'task', calendarId: 'me', title: 'Pay rent', due: d('2026-12-15') },
+    { id: 'retro', type: 'event', calendarId: 'work', title: 'Retro', start: z('2026-12-17T11:00'), end: z('2026-12-17T12:00') },
+    { id: 'offsite', type: 'event', calendarId: 'work', title: 'Offsite', start: d('2026-12-01'), end: d('2026-12-03') },
+  ];
+})()`;
+
+const CALENDARS = [
+  { id: 'work', name: 'Work', color: 'primary' },
+  { id: 'family', name: 'Family', color: '#e8590c' },
+  { id: 'me', name: 'Personal', color: 'success' },
+];
+
+const OUTPUTS = [
+  `(itemMoved)="output('moved', inputs().json($event))"`,
+  `(itemResized)="output('resized', inputs().json($event))"`,
+  `(rangeSelected)="output('range', inputs().json($event))"`,
+  `(slotClicked)="output('slot', inputs().json($event))"`,
+  `(itemClicked)="output('click', $event.item.id)"`,
+  `(dayClicked)="output('day', $event.date.toString())"`,
+  `(itemActionTriggered)="output('action', $event.item.id + ' ' + $event.action)"`,
+  `(viewChange)="output('view', $event)"`,
+].join(' ');
+
+/** Loads a header and a planner on 2026-12-15 11:20 UTC; outputs are logged as JSON with ids for items. */
+async function load(
+  page: Page,
+  inputs: Record<string, unknown> = {},
+  { attrs = '', content = '' }: { attrs?: string; content?: string } = {}
+) {
+  await page.clock.setFixedTime(new Date('2026-12-15T11:20:00Z'));
+  const bindings = Object.keys(inputs)
+    .map(key => `[${key}]="inputs().${key}"`)
+    .join(' ');
+  const handle = await loadComponent(
+    page,
+    {
+      template: `@if (inputs().json) {
+        <div style="height: 720px; width: 1100px; display: flex; flex-direction: column; gap: 8px">
+          <jig-planner-header [planner]="planner" />
+          <jig-planner #planner style="flex: 1; min-height: 0" timeZone="UTC" locale="en-US"
+            [items]="inputs().items" [calendars]="inputs().calendars" [date]="inputs().date"
+            ${bindings} ${attrs} ${OUTPUTS}>${content}</jig-planner>
+        </div>
+      }`,
+      imports: ['planner', 'plannerHeader', 'plannerItemType'],
+    },
+    {
+      inputs: {
+        items: evalValue(ITEMS),
+        calendars: CALENDARS,
+        date: evalValue("Temporal.PlainDate.from('2026-12-15')"),
+        ...inputs,
+        // Item and Temporal values become plain JSON: ids for items, ISO strings for dates.
+        json: evalValue(
+          'v => JSON.parse(JSON.stringify(v, (k, x) => (k === "item" && x && x.id ? x.id : x)))'
+        ),
+      },
+    }
+  );
+  return {
+    handle,
+    planner: new JigPlannerHarness(page.locator('jig-planner')),
+    header: new JigPlannerHeaderHarness(page.locator('jig-planner-header')),
+  };
+}
+
+test.describe('views', () => {
+  test('week', async ({ page }, testInfo) => {
+    const { planner, header } = await load(page);
+    await planner.expectView('week');
+    await header.expectTitle('Dec 14 – 20, 2026');
+    await expect(planner.dayHeaders).toHaveCount(7);
+    await expect(planner.nowLine).toBeVisible();
+    await expect(planner.item('trip')).toHaveAttribute('data-placement', 'all-day');
+    await expect(planner.item('report')).toHaveAttribute('data-placement', 'point');
+    await expect(planner.item('presents')).toHaveAttribute('data-done', '');
+    await expectScreenshot(page, testInfo);
+  });
+
+  test('lays overlapping events side by side', async ({ page }) => {
+    const { planner } = await load(page);
+    const review = await planner.item('review').boundingBox();
+    const dentist = await planner.item('dentist').boundingBox();
+    expect(review && dentist).toBeTruthy();
+    expect(review!.x + review!.width).toBeLessThanOrEqual(dentist!.x + 1);
+  });
+
+  test('day with calendar columns', async ({ page }, testInfo) => {
+    const { planner } = await load(page, { view: 'day', layout: 'columns' });
+    await planner.expectView('day');
+    await expect(page.locator('.jig-planner-calendar-header')).toHaveText([
+      'Work',
+      'Family',
+      'Personal',
+    ]);
+    await expect(planner.column(0)).toHaveAttribute('data-calendar', 'work');
+    await expectScreenshot(page, testInfo);
+  });
+
+  test('month', async ({ page }, testInfo) => {
+    const { planner, header } = await load(page, { view: 'month', maxMonthItems: 2 });
+    await header.expectTitle('December 2026');
+    await expect(planner.item('trip')).toHaveCount(1);
+    await expect(planner.item('planning')).toHaveAttribute('data-placement', 'chip');
+    await planner.openMore();
+    await expect(planner.moreItems.first()).toBeVisible();
+    await expectScreenshot(page, testInfo);
+  });
+
+  test('year drills down to a day', async ({ page }, testInfo) => {
+    const { handle, planner } = await load(page, { view: 'year' });
+    await expectScreenshot(page, testInfo);
+    await planner.day('2026-03-04').click();
+    await expectOutput(handle, 'day', ['2026-03-04']);
+    await planner.expectView('day');
+  });
+
+  test('hides days and hours', async ({ page }) => {
+    const { planner } = await load(page, {
+      hiddenDays: ['saturday', 'sunday'],
+      dayStart: '08:00',
+      dayEnd: '18:00',
+    });
+    await expect(planner.dayHeaders).toHaveCount(5);
+    await expect(planner.slot(0, 7 * 60)).toHaveCount(0);
+    await expect(planner.slot(0, 8 * 60)).toHaveCount(1);
+  });
+
+  test('hidden calendars keep their items out', async ({ page }) => {
+    const { planner } = await load(page, {
+      calendars: [
+        { id: 'work', name: 'Work' },
+        { id: 'family', name: 'Family', visible: false },
+        { id: 'me', name: 'Personal' },
+      ],
+    });
+    await expect(planner.item('dentist')).toHaveCount(0);
+    await expect(planner.item('trip')).toHaveCount(0);
+    await expect(planner.item('review')).toHaveCount(1);
+  });
+});
+
+test.describe('header', () => {
+  test('navigates and switches views', async ({ page }) => {
+    const { handle, header, planner } = await load(page);
+    await header.next.click();
+    await header.expectTitle('Dec 21 – 27, 2026');
+    await header.previous.click();
+    await header.previous.click();
+    await header.expectTitle('Dec 7 – 13, 2026');
+    await header.today.click();
+    await header.expectTitle('Dec 14 – 20, 2026');
+    await header.selectViewByIndex(2);
+    await planner.expectView('month');
+    await expectOutput(handle, 'view', ['month']);
+  });
+});
+
+test.describe('editing', () => {
+  test('moves an item by dragging', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.dragItem('planning', planner.slot(2, 14 * 60));
+    await expectOutput(handle, 'moved', [
+      {
+        item: 'planning',
+        span: {
+          allDay: false,
+          start: '2026-12-16T14:00:00+00:00[UTC]',
+          end: '2026-12-16T16:00:00+00:00[UTC]',
+        },
+        calendarId: 'work',
+      },
+    ]);
+    // The planner never changes items: the preview lingers, then the item is back in place.
+    await expect(planner.ghosts).toHaveCount(0, { timeout: 3000 });
+    await expect(planner.item('planning')).toHaveAttribute('data-placement', 'timed');
+  });
+
+  test('resizes an item', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.resizeItem('spec', planner.slot(4, 13 * 60));
+    await expectOutput(handle, 'resized', [
+      {
+        item: 'spec',
+        span: {
+          allDay: false,
+          start: '2026-12-18T09:00:00+00:00[UTC]',
+          end: '2026-12-18T13:15:00+00:00[UTC]',
+        },
+      },
+    ]);
+  });
+
+  test('selects a range', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.selectRange(planner.slot(5, 10 * 60), planner.slot(5, 11 * 60));
+    await expectOutput(handle, 'range', [
+      { start: '2026-12-19T10:00:00+00:00[UTC]', end: '2026-12-19T11:30:00+00:00[UTC]' },
+    ]);
+  });
+
+  test('moves a timed item to the all-day row', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.dragItem('retro', planner.day('2026-12-19'));
+    await expectOutput(handle, 'moved', [
+      {
+        item: 'retro',
+        span: { allDay: true, start: '2026-12-19', end: '2026-12-20' },
+        calendarId: 'work',
+      },
+    ]);
+  });
+
+  test('moves an item in the month view', async ({ page }) => {
+    const { handle, planner } = await load(page, { view: 'month' });
+    await planner.dragItem('offsite', planner.day('2026-12-08'));
+    await expectOutput(handle, 'moved', [
+      {
+        item: 'offsite',
+        span: { allDay: true, start: '2026-12-08', end: '2026-12-10' },
+        calendarId: 'work',
+      },
+    ]);
+  });
+
+  test('clicks items and slots', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.item('standup').click();
+    await expectOutput(handle, 'click', ['standup']);
+    await planner.slot(6, 9 * 60).click();
+    await expectOutput(handle, 'slot', [
+      { start: '2026-12-20T09:00:00+00:00[UTC]', end: '2026-12-20T09:30:00+00:00[UTC]' },
+    ]);
+  });
+
+  test('toggles a task', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.item('rent').locator('[role=checkbox]').click();
+    await expectOutput(handle, 'action', ['rent toggle']);
+    expect((await handle.getOutputLog())['click']).toBeUndefined();
+  });
+
+  test('readonly reports clicks only', async ({ page }) => {
+    const { handle, planner } = await load(page, {}, { attrs: 'readonly' });
+    await planner.dragItem('planning', planner.slot(2, 14 * 60));
+    await planner.item('standup').click();
+    await expectOutput(handle, 'click', ['standup']);
+    expect((await handle.getOutputLog())['moved']).toBeUndefined();
+    await expect(planner.item('planning').locator('[data-edge]')).toHaveCount(0);
+  });
+
+  test('guards reject edits', async ({ page }) => {
+    const { handle, planner } = await load(page, {
+      features: evalValue(
+        "[{ id: 'ro', guardEdit: e => (e.item && e.item.calendarId === 'family') || e.calendarId === 'family' ? null : e }]"
+      ),
+      layout: 'columns',
+      view: 'day',
+      date: evalValue("Temporal.PlainDate.from('2026-12-14')"),
+    });
+    await planner.dragItem('dentist', planner.slot(0, 14 * 60));
+    await planner.dragItem('standup', planner.column(1).locator('[data-slot="840"]'));
+    await planner.item('review').click();
+    await expectOutput(handle, 'click', ['review']);
+    expect((await handle.getOutputLog())['moved']).toBeUndefined();
+  });
+
+  test('decorations from features', async ({ page }, testInfo) => {
+    const { planner } = await load(page, {
+      features: evalValue(`[{ id: 'wh', decorations: ctx => [
+        { kind: 'working-hours', span: { allDay: false,
+          start: Temporal.ZonedDateTime.from('2026-12-15T09:00[UTC]'),
+          end: Temporal.ZonedDateTime.from('2026-12-15T17:00[UTC]') } }] }]`),
+    });
+    await expect(planner.decorations).toHaveCount(1);
+    await expect(planner.decorations).toHaveAttribute('data-decoration', 'working-hours');
+    await expectScreenshot(page, testInfo);
+  });
+});
+
+test.describe('keyboard', () => {
+  test('selects a range from the keyboard', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.slot(4, 10 * 60).focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await expect(planner.slot(5, 10 * 60 + 30)).toBeFocused();
+    await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press('Enter');
+    await expectOutput(handle, 'range', [
+      { start: '2026-12-19T10:30:00+00:00[UTC]', end: '2026-12-19T12:00:00+00:00[UTC]' },
+    ]);
+  });
+
+  test('moves and resizes an item from the keyboard', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.item('retro').focus();
+    await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('Shift+Alt+ArrowDown');
+    const log = await handle.getOutputLog();
+    expect(log['moved']).toEqual([
+      {
+        item: 'retro',
+        span: {
+          allDay: false,
+          start: '2026-12-17T11:15:00+00:00[UTC]',
+          end: '2026-12-17T12:15:00+00:00[UTC]',
+        },
+        calendarId: 'work',
+      },
+      {
+        item: 'retro',
+        span: {
+          allDay: false,
+          start: '2026-12-18T11:00:00+00:00[UTC]',
+          end: '2026-12-18T12:00:00+00:00[UTC]',
+        },
+        calendarId: 'work',
+      },
+    ]);
+    expect(log['resized']).toHaveLength(1);
+    await expect(planner.liveRegion.first()).toContainText('Retro');
+  });
+
+  test('moves between month days and pages', async ({ page }) => {
+    const { planner, header } = await load(page, { view: 'month' });
+    await planner.day('2026-12-31').focus();
+    await page.keyboard.press('ArrowDown');
+    await header.expectTitle('January 2027');
+    await expect(planner.day('2027-01-07')).toBeFocused();
+  });
+});
+
+test.describe('templates', () => {
+  test('custom item type and template', async ({ page }, testInfo) => {
+    const { planner } = await load(
+      page,
+      {
+        items: evalValue(`[{ id: 'b1', type: 'booking', calendarId: 'work', title: 'Room A',
+          at: Temporal.ZonedDateTime.from('2026-12-15T10:00[UTC]') }]`),
+        itemTypes: evalValue(`[{ type: 'booking', span: b => ({ allDay: false, start: b.at,
+          end: b.at.add({ hours: 2 }) }), resizable: false }]`),
+      },
+      {
+        content: `<ng-template jigPlannerItemType="booking" let-item let-time="timeLabel">
+          <b data-testid="booking">{{ item.title }} · {{ time }}</b>
+        </ng-template>`,
+      }
+    );
+    await expect(page.getByTestId('booking')).toHaveText('Room A · 10:00 AM – 12:00 PM');
+    await expect(planner.item('b1').locator('[data-edge]')).toHaveCount(0);
+    await expectScreenshot(planner.item('b1'), testInfo);
+  });
+});
+
+// Dense calendar items are shorter than 24px by design; every item is also reachable by keyboard.
+const A11Y = { disableRules: ['target-size'] };
+
+test.describe('a11y', () => {
+  test('week has no violations', async ({ page }) => {
+    await load(page);
+    await expectNoA11yViolations(page, A11Y);
+  });
+
+  test('month has no violations', async ({ page }) => {
+    await load(page, { view: 'month' });
+    await expectNoA11yViolations(page, A11Y);
+  });
+
+  test('year has no violations', async ({ page }) => {
+    await load(page, { view: 'year' });
+    await expectNoA11yViolations(page, A11Y);
+  });
+});
+
+test.describe('rtl', () => {
+  useRtl();
+
+  test('week mirrors', async ({ page }, testInfo) => {
+    const { handle, planner } = await load(page);
+    await planner.item('retro').focus();
+    await page.keyboard.press('Shift+ArrowLeft');
+    await expectOutput(handle, 'moved', [
+      {
+        item: 'retro',
+        span: {
+          allDay: false,
+          start: '2026-12-18T11:00:00+00:00[UTC]',
+          end: '2026-12-18T12:00:00+00:00[UTC]',
+        },
+        calendarId: 'work',
+      },
+    ]);
+    await expectScreenshot(page, testInfo);
+  });
+});

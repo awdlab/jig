@@ -5,7 +5,7 @@ export const plannerHeaderStyles = createThemePart({
   controlTemplate: plannerHeaderControlTemplate,
   dependencies: [],
   root: {
-    css: ({ c }) => css`
+    css: ({ c, d }) => css`
       ${c('root')} {
         display: flex;
         flex-wrap: wrap;
@@ -31,6 +31,11 @@ export const plannerHeaderStyles = createThemePart({
       ${c('views')} {
         display: flex;
         align-items: center;
+      }
+      /* The arrows point back and forward in reading direction. */
+      ${d('previous')}:dir(rtl) jig-icon,
+      ${d('next')}:dir(rtl) jig-icon {
+        transform: scaleX(-1);
       }
     `,
   },

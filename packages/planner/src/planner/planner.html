@@ -7,32 +7,25 @@
     <div
       #monthView
       [class]="theme.class('month')"
-      role="grid"
+      role="group"
       [attr.aria-label]="regionLabel()"
       [style.--jig-planner-columns]="monthWeekdays().length"
     >
-      <div [class]="theme.class('month-head')" role="row">
+      <div [class]="theme.class('month-head')" aria-hidden="true">
         @for (weekday of monthWeekdays(); track weekday.key) {
-          <div
-            [class]="theme.class('month-weekday')"
-            role="columnheader"
-            [attr.aria-label]="weekday.long"
-          >
-            {{ weekday.short }}
-          </div>
+          <div [class]="theme.class('month-weekday')">{{ weekday.short }}</div>
         }
       </div>
       @for (week of monthWeeks(); track week.key) {
         <div
           [class]="theme.class('month-week')"
-          role="row"
           [attr.data-month-week]="week.index"
-          [style.--jig-planner-lanes]="week.lanes"
+          [style.--jig-planner-lanes]="week.lanes || 1"
         >
           @for (day of week.days; track day.key) {
             <div
               [class]="theme.class('month-day')"
-              role="gridcell"
+              role="button"
               [style.grid-column]="day.column + 1"
               [attr.data-day]="day.key"
               [attr.data-today]="day.today ? '' : null"
@@ -42,17 +35,21 @@
               [attr.tabindex]="day.date.equals(activeDate()) ? 0 : -1"
               (keydown)="onDayKeydown($event, day.date)"
               (focus)="focusedDate.set(day.date)"
+            ></div>
+          }
+          @for (day of week.days; track day.key) {
+            <button
+              type="button"
+              [class]="theme.class('month-day-number')"
+              tabindex="-1"
+              aria-hidden="true"
+              [style.grid-column]="day.column + 1"
+              [attr.data-today]="day.today ? '' : null"
+              [attr.data-other-month]="day.otherMonth ? '' : null"
+              (click)="onDayClick(day.date, $event)"
             >
-              <button
-                type="button"
-                [class]="theme.class('month-day-number')"
-                tabindex="-1"
-                [attr.aria-label]="day.label"
-                (click)="onDayClick(day.date, $event)"
-              >
-                {{ day.dayNumber }}
-              </button>
-            </div>
+              {{ day.dayNumber }}
+            </button>
           }
           @for (selection of daySelectionBars(); track selection.key) {
             @if (selection.week === week.index) {
@@ -137,44 +134,46 @@
                 </div>
               }
             </div>
-            <div role="row" style="display: contents">
-              @for (day of month.days; track day.key) {
-                @if (day.date; as date) {
-                  <button
-                    type="button"
-                    [class]="theme.class('year-day')"
-                    role="gridcell"
-                    [attr.data-day]="day.key"
-                    [attr.data-today]="day.today ? '' : null"
-                    [attr.data-has-items]="day.count ? '' : null"
-                    [attr.aria-label]="day.label"
-                    [attr.aria-current]="day.today ? 'date' : null"
-                    [attr.tabindex]="date.equals(activeDate()) ? 0 : -1"
-                    (click)="onDayClick(date, $event)"
-                    (keydown)="onDayKeydown($event, date)"
-                    (focus)="focusedDate.set(date)"
-                  >
-                    <span [class]="theme.class('year-day-number')">{{ day.dayNumber }}</span>
-                    @if (day.dots.length) {
-                      <span [class]="theme.class('year-dots')" aria-hidden="true">
-                        @for (dot of day.dots; track dot.key) {
-                          <span
-                            [class]="theme.class('year-dot') + ' ' + dot.classes"
-                            [style.--jig-planner-color]="dot.color"
-                          ></span>
-                        }
-                      </span>
-                    }
-                  </button>
-                } @else {
-                  <span
-                    [class]="theme.class('year-day')"
-                    data-other-month
-                    aria-hidden="true"
-                  ></span>
+            @for (week of month.weeks; track week.key) {
+              <div role="row" style="display: contents">
+                @for (day of week.days; track day.key) {
+                  @if (day.date; as date) {
+                    <button
+                      type="button"
+                      [class]="theme.class('year-day')"
+                      role="gridcell"
+                      [attr.data-day]="day.key"
+                      [attr.data-today]="day.today ? '' : null"
+                      [attr.data-has-items]="day.count ? '' : null"
+                      [attr.aria-label]="day.label"
+                      [attr.aria-current]="day.today ? 'date' : null"
+                      [attr.tabindex]="date.equals(activeDate()) ? 0 : -1"
+                      (click)="onDayClick(date, $event)"
+                      (keydown)="onDayKeydown($event, date)"
+                      (focus)="focusedDate.set(date)"
+                    >
+                      <span [class]="theme.class('year-day-number')">{{ day.dayNumber }}</span>
+                      @if (day.dots.length) {
+                        <span [class]="theme.class('year-dots')" aria-hidden="true">
+                          @for (dot of day.dots; track dot.key) {
+                            <span
+                              [class]="theme.class('year-dot') + ' ' + dot.classes"
+                              [style.--jig-planner-color]="dot.color"
+                            ></span>
+                          }
+                        </span>
+                      }
+                    </button>
+                  } @else {
+                    <span
+                      [class]="theme.class('year-day')"
+                      data-other-month
+                      aria-hidden="true"
+                    ></span>
+                  }
                 }
-              }
-            </div>
+              </div>
+            }
           </div>
         </section>
       }
@@ -205,12 +204,13 @@
                 [class]="theme.class('day-header')"
                 style="width: 100%"
                 [attr.data-today]="header.today ? '' : null"
-                [attr.aria-label]="header.label"
                 [attr.aria-current]="header.today ? 'date' : null"
                 (click)="onDayClick(header.date, $event)"
               >
-                <span [class]="theme.class('day-header-weekday')">{{ header.weekday }}</span>
+                <span [class]="theme.class('day-header-weekday')">{{ header.weekday }}</span
+                >&ngsp;
                 <span [class]="theme.class('day-header-date')">{{ header.dayNumber }}</span>
+                <span [class]="theme.class('sr-only')">, {{ header.label }}</span>
               </button>
             }
             @if (header.calendars.length) {
@@ -232,13 +232,12 @@
         <div
           [class]="theme.class('all-day-body')"
           data-all-day-body
-          role="row"
           [style.--jig-planner-lanes]="allDayLayout().lanes || 1"
         >
           @for (column of columns(); track $index) {
             <div
               [class]="theme.class('all-day-cell')"
-              role="gridcell"
+              role="button"
               [style.grid-column]="$index + 1"
               [attr.data-day]="column.date.toString()"
               [attr.data-calendar]="column.calendarId ?? null"
@@ -467,20 +466,28 @@
   </div>
 </ng-template>
 
-<ng-template jigPlannerItemType="event" let-item let-time="timeLabel" let-placement="placement">
+<ng-template
+  jigPlannerItemType="event"
+  let-item
+  let-time="timeLabel"
+  let-start="startLabel"
+  let-placement="placement"
+>
   <span [class]="theme.class('item-content')">
     @if (placement === 'chip') {
       <span [class]="theme.class('item-dot')" aria-hidden="true"></span>
     }
     @if (placement === 'timed') {
-      <span [class]="theme.class('item-title')">{{ item.title || strings().untitled }}</span>
+      <span [class]="theme.class('item-title')">{{ item.title || strings().untitled }}</span
+      >&ngsp;
       <span [class]="theme.class('item-time')">{{ time }}</span>
       @if (asEvent(item).location; as location) {
-        <span [class]="theme.class('item-location')">{{ location }}</span>
+        &ngsp;<span [class]="theme.class('item-location')">{{ location }}</span>
       }
     } @else {
-      @if (time && placement !== 'all-day') {
-        <span [class]="theme.class('item-time')">{{ time.split(' – ')[0] }}</span>
+      @if (start && placement !== 'all-day') {
+        <span [class]="theme.class('item-time')">{{ start }}</span
+        >&ngsp;
       }
       <span [class]="theme.class('item-title')">{{ item.title || strings().untitled }}</span>
     }
@@ -491,6 +498,7 @@
   jigPlannerItemType="task"
   let-item
   let-time="timeLabel"
+  let-start="startLabel"
   let-placement="placement"
   let-action="action"
 >
@@ -508,13 +516,16 @@
     @if (placement === 'timed') {
       <span [class]="theme.class('item-heading')">
         <ng-container *ngTemplateOutlet="check"></ng-container>
-        <span [class]="theme.class('item-title')">{{ item.title || strings().untitled }}</span>
-      </span>
+        <span [class]="theme.class('item-title')">{{
+          item.title || strings().untitled
+        }}</span> </span
+      >&ngsp;
       <span [class]="theme.class('item-time')">{{ time }}</span>
     } @else {
       <ng-container *ngTemplateOutlet="check"></ng-container>
-      @if (time && placement !== 'all-day') {
-        <span [class]="theme.class('item-time')">{{ time.split(' – ')[0] }}</span>
+      @if (start && placement !== 'all-day') {
+        <span [class]="theme.class('item-time')">{{ start }}</span
+        >&ngsp;
       }
       <span [class]="theme.class('item-title')">{{ item.title || strings().untitled }}</span>
     }

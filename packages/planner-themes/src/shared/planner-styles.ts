@@ -65,7 +65,7 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
     ${c('day-header')} {
       padding: ${t.padSm} 0;
       gap: 0.125rem;
-      border-left: 1px solid transparent;
+      border-inline-start: 1px solid transparent;
       border-radius: ${t.radius};
       &:hover {
         background: ${t.subtle};
@@ -111,7 +111,7 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       font-size: ${t.fontXs};
       color: ${t.mutedStrong};
       & + & {
-        border-left: 1px solid var(--_line-soft);
+        border-inline-start: 1px solid var(--_line-soft);
       }
     }
     ${c('all-day-label')} {
@@ -123,9 +123,9 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       padding-top: 2px;
     }
     ${c('all-day-cell')} {
-      border-left: 1px solid var(--_line);
+      border-inline-start: 1px solid var(--_line);
       &[data-calendar-start='false'] {
-        border-left-color: var(--_line-soft);
+        border-inline-start-color: var(--_line-soft);
       }
       &:focus-visible {
         outline: 2px solid ${t.ring};
@@ -133,16 +133,16 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       }
     }
     ${c('time-gutter')} {
-      border-right: 1px solid var(--_line);
+      border-inline-end: 1px solid var(--_line);
     }
     ${c('time-label')} {
       font-size: 0.6875rem;
       color: ${t.muted};
     }
     ${c('day-column')} {
-      border-left: 1px solid var(--_line);
+      border-inline-start: 1px solid var(--_line);
       &[data-calendar-start='false'] {
-        border-left-color: var(--_line-soft);
+        border-inline-start-color: var(--_line-soft);
       }
     }
     ${c('root')}:not([data-view='day']) ${c('day-column')}[data-today] {
@@ -213,9 +213,8 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       }
     }
     ${c('month-day')} {
-      padding-top: 0.25rem;
       & + & {
-        border-left: 1px solid var(--_line);
+        border-inline-start: 1px solid var(--_line);
       }
       &[data-other-month] {
         background: ${t.subtle};
@@ -238,7 +237,10 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
         outline-offset: 0;
       }
     }
-    ${c('month-day')}[data-today] ${c('month-day-number')} {
+    ${c('month-day-number')}[data-other-month] {
+      color: ${t.muted};
+    }
+    ${c('month-day-number')}[data-today] {
       background: ${t.accent};
       color: ${t.accentContrast};
     }
@@ -326,7 +328,7 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       }
     }
     ${c('item')}[data-placement='timed'] {
-      border-left: 3px solid var(--jig-planner-color);
+      border-inline-start: 3px solid var(--jig-planner-color);
       box-shadow: 0 0 0 1px ${t.background};
     }
     ${c('item')}[data-placement='point'] {
@@ -335,10 +337,9 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       border-radius: 9999px;
     }
     ${c('item')}[data-placement='all-day'] {
-      background: var(--jig-planner-color);
-      color: color-mix(in srgb, var(--jig-planner-color) 8%, white);
-      &:hover {
-        background: color-mix(in srgb, var(--jig-planner-color) 85%, black);
+      border-inline-start: 3px solid var(--jig-planner-color);
+      &[data-continues-before] {
+        border-inline-start-width: 0;
       }
     }
     ${c('item')}[data-placement='chip'] {
@@ -349,17 +350,16 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       }
     }
     ${c('item')}[data-continues-before] {
-      border-top-left-radius: 0;
-      border-bottom-left-radius: 0;
+      border-start-start-radius: 0;
+      border-end-start-radius: 0;
     }
     ${c('item')}[data-continues-after] {
-      border-top-right-radius: 0;
-      border-bottom-right-radius: 0;
+      border-start-end-radius: 0;
+      border-end-end-radius: 0;
     }
     ${c('item')}[data-done] {
       ${c('item-title')} {
         text-decoration: line-through;
-        opacity: 0.7;
       }
     }
     ${c('item')}[data-ghost] {

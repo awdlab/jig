@@ -80,6 +80,25 @@ export function formatSpan(span: PlannerSpan, locale: string, timeZone: string):
   return `${startDay}, ${formatTime(span.start, locale, timeZone)} – ${endDay}, ${formatTime(span.end, locale, timeZone)}`;
 }
 
+/** The days a span covers, without times: `Monday, December 14` or a range of days. */
+export function formatSpanDays(span: PlannerSpan, locale: string, timeZone: string): string {
+  const day: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' };
+  let first: Temporal.PlainDate;
+  let last: Temporal.PlainDate;
+  if ('point' in span) {
+    first = last = span.point.withTimeZone(timeZone).toPlainDate();
+  } else if (span.allDay) {
+    first = span.start;
+    last = span.end.subtract({ days: 1 });
+  } else {
+    first = span.start.withTimeZone(timeZone).toPlainDate();
+    last = span.end.withTimeZone(timeZone).subtract({ nanoseconds: 1 }).toPlainDate();
+  }
+  return Temporal.PlainDate.compare(last, first) <= 0
+    ? formatDate(first, locale, day)
+    : `${formatDate(first, locale, day)} – ${formatDate(last, locale, day)}`;
+}
+
 /** The title of the visible range: `15 December 2026`, `Dec 14 – 20, 2026`, `December 2026`, `2026`. */
 export function formatRangeTitle(
   view: PlannerView,

@@ -47,19 +47,15 @@ export const plannerStyles = createThemePart({
       }) +
       css`
         /* Flat and low-chrome: tinted bars instead of filled ones, no separators in the head. */
-        ${c('item')}[data-placement='all-day'] {
-          background: color-mix(in srgb, var(--jig-planner-color) 14%, ${v('color.background')});
-          color: ${v('color.foreground')};
-          box-shadow: inset 3px 0 0 var(--jig-planner-color);
-          &:hover {
-            background: color-mix(in srgb, var(--jig-planner-color) 22%, ${v('color.background')});
-          }
-        }
+        ${c('item')}[data-placement='all-day'],
         ${c('item')}[data-placement='timed'] {
           color: ${v('color.foreground')};
           box-shadow: none;
           border: 1px solid color-mix(in srgb, var(--jig-planner-color) 30%, ${v('color.border')});
-          border-left: 3px solid var(--jig-planner-color);
+          border-inline-start: 3px solid var(--jig-planner-color);
+          &[data-continues-before] {
+            border-inline-start-width: 1px;
+          }
         }
         ${c('item')}[data-ghost] {
           box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.2);

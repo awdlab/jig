@@ -133,6 +133,8 @@ export interface PlannerItemContext<T extends PlannerItem = PlannerItem> {
   calendar: PlannerCalendar | undefined;
   /** The localized time range, empty for all-day items. */
   timeLabel: string;
+  /** The localized start time, empty for all-day items. */
+  startLabel: string;
   /** Asks the app to perform an action; emitted as `itemActionTriggered`. */
   action: (name: string) => void;
 }

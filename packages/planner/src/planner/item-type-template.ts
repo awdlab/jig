@@ -46,7 +46,7 @@ export class JigPlannerItemType<T extends PlannerItem = PlannerItem> {
 
   public static ngTemplateContextGuard<T extends PlannerItem>(
     _directive: JigPlannerItemType<T>,
-    context: unknown
+    _context: unknown
   ): context is PlannerItemContext<T> {
     return true;
   }
@@ -72,7 +72,7 @@ export class JigPlannerDecoration {
 
   public static ngTemplateContextGuard(
     _directive: JigPlannerDecoration,
-    context: unknown
+    _context: unknown
   ): context is PlannerDecorationContext {
     return true;
   }

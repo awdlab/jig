@@ -69,7 +69,7 @@ export const plannerStyles = createThemePart({
       }
       ${c('corner')} {
         position: sticky;
-        left: 0;
+        inset-inline-start: 0;
         z-index: 2;
         grid-column: 1;
         grid-row: 1 / span 2;
@@ -126,7 +126,7 @@ export const plannerStyles = createThemePart({
       }
       ${c('all-day-label')} {
         position: sticky;
-        left: 0;
+        inset-inline-start: 0;
         z-index: 2;
         grid-column: 1;
         grid-row: 2;
@@ -168,14 +168,14 @@ export const plannerStyles = createThemePart({
       }
       ${c('time-gutter')} {
         position: sticky;
-        left: 0;
+        inset-inline-start: 0;
         z-index: 3;
         grid-column: 1;
         grid-row: 1;
       }
       ${c('time-label')} {
         position: absolute;
-        right: 0.5rem;
+        inset-inline-end: 0.5rem;
         transform: translateY(-50%);
         white-space: nowrap;
         line-height: 1;
@@ -194,8 +194,8 @@ export const plannerStyles = createThemePart({
       }
       ${c('now-line')} {
         position: absolute;
-        left: 0;
-        right: 0;
+        inset-inline-start: 0;
+        inset-inline-end: 0;
         height: 2px;
         margin-top: -1px;
         z-index: 3;
@@ -203,7 +203,7 @@ export const plannerStyles = createThemePart({
         &::before {
           content: '';
           position: absolute;
-          left: -0.3125rem;
+          inset-inline-start: -0.3125rem;
           top: -0.25rem;
           width: 0.625rem;
           height: 0.625rem;
@@ -213,16 +213,16 @@ export const plannerStyles = createThemePart({
       }
       ${c('decoration')} {
         position: absolute;
-        left: 0;
-        right: 0;
+        inset-inline-start: 0;
+        inset-inline-end: 0;
         z-index: 0;
         pointer-events: none;
         overflow: hidden;
       }
       ${c('day-column')} > ${c('selection')} {
         position: absolute;
-        left: 2px;
-        right: 2px;
+        inset-inline-start: 2px;
+        inset-inline-end: 2px;
         z-index: 2;
         pointer-events: none;
       }
@@ -262,12 +262,14 @@ export const plannerStyles = createThemePart({
       ${c('month-day')} {
         grid-row: 1 / -1;
         min-width: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
         outline-offset: -2px;
       }
       ${c('month-day-number')} {
+        grid-row: 1;
+        justify-self: center;
+        align-self: center;
+        position: relative;
+        z-index: 1;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -303,7 +305,7 @@ export const plannerStyles = createThemePart({
         border: 0;
         background: transparent;
         font: inherit;
-        text-align: left;
+        text-align: start;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -372,8 +374,8 @@ export const plannerStyles = createThemePart({
       ${c('year-dots')} {
         position: absolute;
         bottom: 12%;
-        left: 0;
-        right: 0;
+        inset-inline-start: 0;
+        inset-inline-end: 0;
         display: flex;
         justify-content: center;
         gap: 1px;
@@ -488,8 +490,8 @@ export const plannerStyles = createThemePart({
         touch-action: none;
       }
       ${c('item')}[data-placement='timed'] > ${c('item-resize')} {
-        left: 0;
-        right: 0;
+        inset-inline-start: 0;
+        inset-inline-end: 0;
         height: 0.4375rem;
         cursor: ns-resize;
         &[data-edge='start'] {
@@ -505,10 +507,10 @@ export const plannerStyles = createThemePart({
         width: 0.4375rem;
         cursor: ew-resize;
         &[data-edge='start'] {
-          left: 0;
+          inset-inline-start: 0;
         }
         &[data-edge='end'] {
-          right: 0;
+          inset-inline-end: 0;
         }
       }
       ${c('root')}[data-dragging] {

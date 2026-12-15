@@ -18,7 +18,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Platform } from '@awdlab/jig/api/ng';
+import { isRtl, Platform } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
 import { I18n } from '@awdlab/jig/i18n';
 import { JigPopover } from '@awdlab/jig/popover';
@@ -31,7 +31,15 @@ import { JigPlannerData } from './data-attributes';
 import { JigPlannerItemType } from './item-type-template';
 import { PlannerTemplates } from './planner-templates';
 import { PLANNER_FEATURES, type PlannerFeature } from '../features';
-import { formatDate, formatHour, formatRangeTitle, formatSpan, formatSpanTime } from '../format';
+import {
+  formatDate,
+  formatHour,
+  formatRangeTitle,
+  formatSpan,
+  formatSpanDays,
+  formatSpanTime,
+  formatTime,
+} from '../format';
 import { interpolate, PLANNER_TRANSLATIONS, type PlannerTranslations } from '../i18n';
 import { BUILT_IN_ITEM_TYPES, itemFlag, type PlannerItemType } from '../item-types';
 import {
@@ -196,7 +204,7 @@ interface YearMonthView {
   key: string;
   date: Temporal.PlainDate;
   title: string;
-  days: YearDayView[];
+  weeks: { key: number; days: YearDayView[] }[];
 }
 
 const PALETTE = new Set<string>(PLANNER_PALETTE_COLORS);
@@ -770,7 +778,10 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
         key: first.toString(),
         date: first,
         title: formatDate(first, locale, { month: 'long' }),
-        days,
+        weeks: Array.from({ length: days.length / 7 }, (_, week) => ({
+          key: week,
+          days: days.slice(week * 7, week * 7 + 7),
+        })),
       };
     });
   });
@@ -1144,13 +1155,31 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const definition = entry.definition;
     const item = entry.item;
     const timeLabel = formatSpanTime(entry.span, locale, tz);
+    const startLabel =
+      'point' in entry.span
+        ? timeLabel
+        : entry.span.allDay
+          ? ''
+          : formatTime(entry.span.start, locale, tz);
     const color = this.colorOf(entry.calendar);
     const title = item.title || strings.untitled;
     const labelContext = { calendar: entry.calendar, timeLabel, placement };
     const stateLabel = definition.stateLabel?.(item, strings);
+    // The default name starts with the text the built-in templates show, so it contains the visible label.
+    const shown =
+      placement === 'timed'
+        ? [title, timeLabel, (item as Partial<PlannerEvent>).location]
+        : placement === 'all-day'
+          ? [title]
+          : [startLabel, title];
     const label =
       definition.label?.(item, labelContext) ??
-      [title, formatSpan(entry.span, locale, tz), entry.calendar?.name, stateLabel]
+      [
+        shown.filter(Boolean).join(' '),
+        formatSpanDays(entry.span, locale, tz),
+        entry.calendar?.name,
+        stateLabel,
+      ]
         .filter(Boolean)
         .join(', ');
     const editable = !this.readonly();
@@ -1178,6 +1207,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
         placement,
         calendar: entry.calendar,
         timeLabel,
+        startLabel,
         action: (name: string) => this.itemActionTriggered.emit({ item, action: name }),
       },
     };
@@ -1216,7 +1246,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     return {
       top: `${box.top * 100}%`,
       height: box.point ? null : `${box.height * 100}%`,
-      left: `calc(${box.left * 100}% + 1px)`,
+      'inset-inline-start': `calc(${box.left * 100}% + 1px)`,
       width: `calc(${box.width * 100}% - 3px)`,
     };
   }
@@ -1730,7 +1760,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const slot = this._slotMinutes();
     const columns = this.columns().length;
     let next: { column: number; minute: number } | null = null;
-    switch (event.key) {
+    switch (this.inlineKey(event)) {
       case 'ArrowUp':
         next = { column, minute: Math.max(this.visibleStart(), minute - slot) };
         break;
@@ -1820,7 +1850,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   ): void {
     const week = this.view() === 'month' || this.view() === 'year' ? 7 : 0;
     let next: Temporal.PlainDate | null = null;
-    switch (event.key) {
+    switch (this.inlineKey(event)) {
       case 'ArrowLeft':
         next = date.subtract({ days: 1 });
         break;
@@ -1891,8 +1921,9 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const span = entry.span;
     const tz = this.appliedTimeZone();
     const snap = this._snapMinutes();
-    const vertical = event.key === 'ArrowUp' || event.key === 'ArrowDown';
-    const sign = event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? -1 : 1;
+    const key = this.inlineKey(event);
+    const vertical = key === 'ArrowUp' || key === 'ArrowDown';
+    const sign = key === 'ArrowUp' || key === 'ArrowLeft' ? -1 : 1;
     const inTimeGrid = view.placement === 'timed' || view.placement === 'point';
     const dayStep = vertical ? (this.view() === 'month' ? 7 : 0) : 1;
     let edit: PlannerEdit<T> | null = null;
@@ -1954,6 +1985,13 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       this.date.set(target);
     }
     this.focusLater(`[data-item-id="${cssEscape(entry.item.id)}"]:not([data-ghost])`);
+  }
+
+  /** The key with the horizontal arrows swapped in right-to-left layouts, so Right always means later. */
+  private inlineKey(event: KeyboardEvent): string {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return event.key;
+    if (!isRtl(this.element.nativeElement)) return event.key;
+    return event.key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
   }
 
   /** Focuses the element now if it exists, and again after the next render if it was replaced. */
@@ -2026,7 +2064,8 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
 function columnAt(element: HTMLElement, x: number, count: number): number {
   const rect = element.getBoundingClientRect();
-  const ratio = (x - rect.left) / Math.max(1, rect.width);
+  const fromLeft = (x - rect.left) / Math.max(1, rect.width);
+  const ratio = isRtl(element) ? 1 - fromLeft : fromLeft;
   return Math.min(count - 1, Math.max(0, Math.floor(ratio * count)));
 }
 

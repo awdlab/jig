@@ -19,8 +19,8 @@ export const plannerStyles = createThemePart({
       plannerThemeCss(c, {
         background: v('color.background'),
         text: v('color.text'),
-        muted: v('color.surface.500'),
-        mutedStrong: v('color.surface.600'),
+        muted: v('color.surface.600'),
+        mutedStrong: v('color.surface.700'),
         line: v('color.border'),
         subtle: v('color.surface.50'),
         hover: v('color.surface.100'),

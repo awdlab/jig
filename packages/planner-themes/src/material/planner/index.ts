@@ -13,8 +13,8 @@ export const plannerStyles = createThemePart({
       plannerThemeCss(c, {
         background: v('color.background'),
         text: v('color.text'),
-        muted: v('color.surface.500'),
-        mutedStrong: v('color.surface.600'),
+        muted: v('color.surface.600'),
+        mutedStrong: v('color.surface.700'),
         line: `color-mix(in srgb, ${v('color.border')} 45%, transparent)`,
         subtle: v('color.surface.50'),
         hover: `color-mix(in srgb, ${v('color.text')} 8%, transparent)`,
@@ -48,12 +48,14 @@ export const plannerStyles = createThemePart({
       css`
         /* Material: tonal containers, no accent stripe, elevation while dragging. */
         ${c('item')}[data-placement='timed'] {
-          border-left: 0;
+          border-inline-start: 0;
           border-radius: ${v('size.rounded.md')};
           background: color-mix(in srgb, var(--jig-planner-color) 22%, ${v('color.background')});
         }
         ${c('item')}[data-placement='all-day'] {
+          border-inline-start: 0;
           border-radius: ${v('size.rounded.md')};
+          background: color-mix(in srgb, var(--jig-planner-color) 22%, ${v('color.background')});
         }
         ${c('item')}[data-ghost] {
           box-shadow:

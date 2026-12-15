@@ -31,6 +31,7 @@ export * from './meter.js';
 export * from './number-input.js';
 export * from './otp.js';
 export * from './paginator.js';
+export * from './planner.js';
 export * from './popover.js';
 export * from './progress.js';
 export * from './radio.js';
