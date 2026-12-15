@@ -48,9 +48,9 @@ export function providePlannerItemTypes(...itemTypes: PlannerItemType[]): Provid
 
 /** Options of {@link withWorkingHours}. */
 export interface PlannerWorkingHoursOptions {
-  /** @default '09:00' */
+  /** @default 09:00 */
   start?: Temporal.PlainTime | string;
-  /** @default '17:00' */
+  /** @default 17:00 */
   end?: Temporal.PlainTime | string;
   /** The working days. @default ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'] */
   days?: readonly WeekDay[];

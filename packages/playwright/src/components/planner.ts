@@ -59,7 +59,7 @@ export class JigPlannerHarness extends JigHarness {
   }
 
   /** A time-grid column by index. */
-  public column(index: number): Locator {
+  public getColumnByIndex(index: number): Locator {
     return this.locator.locator(`[data-time-col="${index}"]`);
   }
 

@@ -41,7 +41,7 @@ import {
   formatTime,
 } from '../format';
 import { interpolate, PLANNER_TRANSLATIONS, type PlannerTranslations } from '../i18n';
-import { BUILT_IN_ITEM_TYPES, itemFlag, type PlannerItemType } from '../item-types';
+import { BUILT_IN_ITEM_TYPES, itemFlag, keyCombination, type PlannerItemType } from '../item-types';
 import {
   dayMarkers,
   isAllDayEntry,
@@ -243,12 +243,12 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   public readonly calendars = input<readonly PlannerCalendar[]>([]);
   /**
    * The visible view.
-   * @default 'week'
+   * @default week
    */
   public readonly view = model<PlannerView>('week');
-  /** The date the view is anchored on; unset shows today. */
+  /** The date the view is anchored on; unset shows today. Set it when rendering on the server, whose clock may differ from the user's. */
   public readonly date = model<Temporal.PlainDate | undefined>(undefined);
-  /** The time zone timed items are shown in; defaults to the browser's. */
+  /** The time zone timed items are shown in; defaults to the browser's (the server's when rendering on the server). */
   public readonly timeZone = input<string | undefined>(undefined);
   /** The locale of dates and times; defaults to the active jig language. */
   public readonly locale = input<string | undefined>(undefined);
@@ -261,32 +261,32 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   public readonly hiddenDays = input<readonly WeekDay[]>([]);
   /**
    * `columns` gives every visible calendar its own column in the day and week views.
-   * @default 'stacked'
+   * @default stacked
    */
   public readonly layout = input<PlannerLayout>('stacked');
   /**
    * The height of one row of the time grid.
-   * @default 'PT30M'
+   * @default PT30M
    */
   public readonly slotDuration = input<Temporal.Duration | string>('PT30M');
   /**
    * The step drags and keyboard edits snap to in the time grid.
-   * @default 'PT15M'
+   * @default PT15M
    */
   public readonly snap = input<Temporal.Duration | string>('PT15M');
   /**
    * The first visible hour of the time grid.
-   * @default '00:00'
+   * @default 00:00
    */
   public readonly dayStart = input<Temporal.PlainTime | string>('00:00');
   /**
    * The end of the visible hours of the time grid; `'24:00'` is midnight.
-   * @default '24:00'
+   * @default 24:00
    */
   public readonly dayEnd = input<Temporal.PlainTime | string>('24:00');
   /**
    * The time scrolled into view when the day or week view opens.
-   * @default '08:00'
+   * @default 08:00
    */
   public readonly scrollTime = input<Temporal.PlainTime | string>('08:00');
   /**
@@ -380,7 +380,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     { equal: temporalEquals }
   );
   protected readonly anchor = computed(
-    () => this.date() ?? Temporal.Now.plainDateISO(this.appliedTimeZone()),
+    () => this.date() ?? this.today() ?? Temporal.Now.plainDateISO(this.appliedTimeZone()),
     { equal: temporalEquals }
   );
   protected readonly range = computed(
@@ -838,7 +838,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     return { column: Math.max(0, index), minute };
   });
 
-  protected readonly activeDate = computed(
+  private readonly _activeCandidate = computed(
     () => {
       const focused = this.focusedDate();
       const { start, end } = this.range();
@@ -862,6 +862,25 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
         Temporal.PlainDate.compare(anchor, end) < 0
         ? anchor
         : start;
+    },
+    { equal: temporalEquals }
+  );
+
+  /** The day that holds the tab stop of the day cells: the candidate, or the nearest visible day. */
+  protected readonly activeDate = computed(
+    () => {
+      const candidate = this._activeCandidate();
+      const hidden = this._hidden();
+      if (this.view() === 'year' || !hidden.has(candidate.dayOfWeek)) return candidate;
+      const { start, end } = this.range();
+      for (let offset = 1; offset < 7; offset++) {
+        for (const day of [candidate.add({ days: offset }), candidate.subtract({ days: offset })]) {
+          const inRange =
+            Temporal.PlainDate.compare(day, start) >= 0 && Temporal.PlainDate.compare(day, end) < 0;
+          if (inRange && !hidden.has(day.dayOfWeek)) return day;
+        }
+      }
+      return candidate;
     },
     { equal: temporalEquals }
   );
@@ -1097,7 +1116,10 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       this.scrollToTimeOnOpen();
       this.measureMonthLanes();
     }
-    this._destroyRef.onDestroy(() => this.endDrag());
+    this._destroyRef.onDestroy(() => {
+      this.endDrag();
+      clearTimeout(this._pendingTimer);
+    });
   }
 
   // ---- Public API -----------------------------------------------------------------------------
@@ -1421,7 +1443,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   private startDrag(): void {
     const drag = this._drag();
-    if (!drag || drag.started) return;
+    if (!drag || drag.started || (drag.mode === 'create' && this.readonly())) return;
     this._drag.set({ ...drag, started: true });
     this._morePopover()?.hide();
   }
@@ -1437,6 +1459,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       }
       if (distance < DRAG_THRESHOLD) return;
       this.startDrag();
+      if (!this._drag()?.started) return;
     }
     event.preventDefault();
     this.updateDrag(event.clientX, event.clientY);
@@ -1600,16 +1623,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
             calendarId,
           };
         }
-        if (span.allDay || isAllDayEntry(entry)) {
-          if (origin.area === 'time' && !span.allDay) {
-            const start = wallClock(date, minute, tz);
-            return {
-              action: 'move',
-              item,
-              span: { allDay: false, start, end: start.add(span.start.until(span.end)) },
-              calendarId,
-            };
-          }
+        if (span.allDay) {
           if (!convertible) return null;
           const start = wallClock(date, this.snapMinute(hit.minute), tz);
           return {
@@ -1619,7 +1633,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
             calendarId,
           };
         }
-        const start = wallClock(date, minute, tz);
+        const start = wallClock(
+          date,
+          origin.area === 'time' ? minute : this.snapMinute(hit.minute),
+          tz
+        );
         return {
           action: 'move',
           item,
@@ -1749,7 +1767,8 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     if (!date) return;
     if (hit.area === 'time') {
       const slot = this._slotMinutes();
-      const minute = Math.floor(hit.minute / slot) * slot;
+      const first = this.visibleStart();
+      const minute = first + Math.floor((hit.minute - first) / slot) * slot;
       this.slotClicked.emit({
         start: wallClock(date, minute, tz),
         end: wallClock(date, Math.min(minute + slot, MINUTES_PER_DAY), tz),
@@ -1769,13 +1788,16 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   protected onSlotKeydown(event: KeyboardEvent, column: number, minute: number): void {
     const slot = this._slotMinutes();
     const columns = this.columns().length;
+    const first = this.visibleStart();
+    const last = first + Math.floor((this.visibleMinutes() - 1) / slot) * slot;
+    const page = Math.max(1, Math.round(60 / slot)) * slot;
     let next: { column: number; minute: number } | null = null;
     switch (this.inlineKey(event)) {
       case 'ArrowUp':
-        next = { column, minute: Math.max(this.visibleStart(), minute - slot) };
+        next = { column, minute: Math.max(first, minute - slot) };
         break;
       case 'ArrowDown':
-        next = { column, minute: Math.min(this.visibleEnd() - slot, minute + slot) };
+        next = { column, minute: Math.min(last, minute + slot) };
         break;
       case 'ArrowLeft':
         next = { column: Math.max(0, column - 1), minute };
@@ -1784,16 +1806,16 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
         next = { column: Math.min(columns - 1, column + 1), minute };
         break;
       case 'Home':
-        next = { column, minute: this.visibleStart() };
+        next = { column, minute: first };
         break;
       case 'End':
-        next = { column, minute: this.visibleEnd() - slot };
+        next = { column, minute: last };
         break;
       case 'PageUp':
-        next = { column, minute: Math.max(this.visibleStart(), minute - 60) };
+        next = { column, minute: Math.max(first, minute - page) };
         break;
       case 'PageDown':
-        next = { column, minute: Math.min(this.visibleEnd() - slot, minute + 60) };
+        next = { column, minute: Math.min(last, minute + page) };
         break;
       case 'Enter':
       case ' ': {
@@ -1860,6 +1882,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   ): void {
     const week = this.view() === 'month' || this.view() === 'year' ? 7 : 0;
     let next: Temporal.PlainDate | null = null;
+    let direction: 1 | -1 | null = null;
     switch (this.inlineKey(event)) {
       case 'ArrowLeft':
         next = date.subtract({ days: 1 });
@@ -1875,12 +1898,14 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
         break;
       case 'Home':
         next = this.view() === 'year' ? date.with({ day: 1 }) : startOfWeek(date, this._firstDay());
+        direction = 1;
         break;
       case 'End':
         next =
           this.view() === 'year'
             ? date.with({ day: date.daysInMonth })
             : startOfWeek(date, this._firstDay()).add({ days: 6 });
+        direction = -1;
         break;
       case 'PageUp':
         next = date.subtract({ months: 1 });
@@ -1891,7 +1916,8 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       case 'Enter':
       case ' ':
         event.preventDefault();
-        if (this.view() === 'year') this.onDayClick(date);
+        if (this.view() === 'year' || (event.altKey && this.view() === 'month'))
+          this.onDayClick(date);
         else this.slotClicked.emit({ start: date, end: date.add({ days: 1 }), calendarId });
         return;
       default:
@@ -1900,7 +1926,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     if (!next) return;
     event.preventDefault();
     const hidden = this._hidden();
-    const direction = Temporal.PlainDate.compare(next, date) >= 0 ? 1 : -1;
+    direction ??= Temporal.PlainDate.compare(next, date) >= 0 ? 1 : -1;
     for (
       let guard = 0;
       guard < 7 && hidden.has(next.dayOfWeek) && this.view() !== 'year';
@@ -1921,6 +1947,12 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   /** Shift+Arrow moves and Shift+Alt+Arrow resizes the focused item; Enter activates it. */
   protected onItemKeydown(event: KeyboardEvent, view: PlannerItemView<T>): void {
+    const action = view.entry.definition.keyActions?.[keyCombination(event)];
+    if (action) {
+      event.preventDefault();
+      this.itemActionTriggered.emit({ item: view.entry.item, action });
+      return;
+    }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       this.itemClicked.emit({ item: view.entry.item, event });
@@ -2024,19 +2056,23 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   /** Scrolls the time grid to `scrollTime` whenever the day or week view opens. */
   private scrollToTimeOnOpen(): void {
+    let lastScroller: HTMLElement | null = null;
     let lastView: PlannerView | null = null;
     afterRenderEffect({
       write: () => {
         const view = this.view();
-        const scroller = this._timeScroller()?.nativeElement;
-        if (!scroller || view === lastView) return;
+        const scroller = this._timeScroller()?.nativeElement ?? null;
+        if (!scroller || (scroller === lastScroller && view === lastView)) {
+          lastScroller = scroller;
+          return;
+        }
+        const body = scroller.querySelector<HTMLElement>('[data-time-body]');
+        if (!body) return;
+        lastScroller = scroller;
         lastView = view;
         const minute = timeMinutes(this.scrollTime());
         const ratio = (minute - this.visibleStart()) / this.visibleMinutes();
-        const body = scroller.querySelector<HTMLElement>('[data-time-body]');
-        const head = scroller.querySelector<HTMLElement>('[data-time-head]');
-        if (!body) return;
-        scroller.scrollTop = Math.max(0, ratio * body.offsetHeight - (head ? 0 : 0) - 8);
+        scroller.scrollTop = Math.max(0, ratio * body.offsetHeight - 8);
       },
     });
   }
@@ -2044,25 +2080,33 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   /** Fits the month lane limit to the row height. */
   private measureMonthLanes(): void {
     afterRenderEffect({
-      read: () => {
+      earlyRead: () => {
         this.monthWeeks();
-        const month = this._monthElement()?.nativeElement;
-        if (!month) return;
-        const week = month.querySelector<HTMLElement>('[data-month-week]');
-        if (!week) return;
+        const week =
+          this._monthElement()?.nativeElement.querySelector<HTMLElement>('[data-month-week]');
+        if (!week) return null;
         const styles = getComputedStyle(week);
-        const lane =
-          parseFloat(styles.getPropertyValue('--jig-planner-lane-height')) *
-            parseFloat(getComputedStyle(this._document.documentElement).fontSize || '16') || 22;
-        const header =
-          parseFloat(styles.getPropertyValue('--jig-planner-month-day-header')) *
-            parseFloat(getComputedStyle(this._document.documentElement).fontSize || '16') || 28;
-        const fit = Math.max(1, Math.floor((week.clientHeight - header) / lane));
-        untracked(() => {
-          if (fit !== this._fitLanes()) this._fitLanes.set(fit);
-        });
+        const lane = this.lengthPx(styles, '--jig-planner-lane-height') || 22;
+        const header = this.lengthPx(styles, '--jig-planner-month-day-header') || 28;
+        return Math.max(1, Math.floor((week.clientHeight - header) / lane));
+      },
+      write: fit => {
+        const value = fit();
+        if (value !== null && value !== untracked(this._fitLanes)) this._fitLanes.set(value);
       },
     });
+  }
+
+  /** A custom property's length in pixels; accepts `px`, `rem` and `em`. */
+  private lengthPx(styles: CSSStyleDeclaration, property: string): number {
+    const raw = styles.getPropertyValue(property).trim();
+    const value = parseFloat(raw);
+    if (!Number.isFinite(value)) return 0;
+    if (raw.endsWith('rem')) {
+      return value * parseFloat(getComputedStyle(this._document.documentElement).fontSize || '16');
+    }
+    if (raw.endsWith('em')) return value * parseFloat(styles.fontSize || '16');
+    return value;
   }
 
   private warnOnce(key: string, message: string, error?: unknown): void {

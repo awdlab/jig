@@ -115,7 +115,7 @@ test.describe('views', () => {
       'Family',
       'Personal',
     ]);
-    await expect(planner.column(0)).toHaveAttribute('data-calendar', 'work');
+    await expect(planner.getColumnByIndex(0)).toHaveAttribute('data-calendar', 'work');
     await expectScreenshot(page, testInfo);
   });
 
@@ -281,7 +281,7 @@ test.describe('editing', () => {
       date: evalValue("Temporal.PlainDate.from('2026-12-14')"),
     });
     await planner.dragItem('dentist', planner.slot(0, 14 * 60));
-    await planner.dragItem('standup', planner.column(1).locator('[data-slot="840"]'));
+    await planner.dragItem('standup', planner.getColumnByIndex(1).locator('[data-slot="840"]'));
     await planner.item('review').click();
     await expectOutput(handle, 'click', ['review']);
     expect((await handle.getOutputLog())['moved']).toBeUndefined();

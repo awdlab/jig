@@ -101,6 +101,9 @@
                 [class]="theme.class('month-more')"
                 [style.grid-column]="day.column + 1"
                 [style.grid-row]="week.lanes + 1"
+                [attr.aria-label]="
+                  strings().more.replace('{count}', '' + day.hidden) + ', ' + day.label
+                "
                 (click)="openMore(day.date, $event)"
               >
                 {{ strings().more.replace('{count}', '' + day.hidden) }}

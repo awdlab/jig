@@ -44,6 +44,24 @@ export interface PlannerItemType<T extends PlannerItem = PlannerItem> {
   state?(item: T): Record<string, string | boolean>;
   /** The suffix appended to the accessible name, such as "done" for a completed task. */
   stateLabel?(item: T, strings: { done: string }): string | undefined;
+  /**
+   * Keyboard shortcuts on a focused item that emit `itemActionTriggered`, by key combination such
+   * as `'Control+Enter'` (modifiers in the order Control, Meta, Alt, Shift).
+   */
+  keyActions?: Record<string, string>;
+}
+
+/** The key combination of a keyboard event, as used by {@link PlannerItemType.keyActions}. */
+export function keyCombination(event: KeyboardEvent): string {
+  return [
+    event.ctrlKey && 'Control',
+    event.metaKey && 'Meta',
+    event.altKey && 'Alt',
+    event.shiftKey && 'Shift',
+    event.key,
+  ]
+    .filter(Boolean)
+    .join('+');
 }
 
 /** Resolves a {@link PlannerItemFlag} for an item. */
@@ -111,6 +129,7 @@ export const taskItemType: PlannerItemType<PlannerTask> = {
   },
   state: item => ({ done: !!item.done }),
   stateLabel: (item, strings) => (item.done ? strings.done : undefined),
+  keyActions: { 'Control+Enter': 'toggle', 'Meta+Enter': 'toggle' },
 };
 
 /** The item types every planner knows. */

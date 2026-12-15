@@ -33,6 +33,7 @@ where an item sits, plus optional flags and hooks.
 | `label`       | The accessible name; defaults to title, time and calendar.                         |
 | `state`       | Values exposed as `data-*` attributes on the item, for styling.                    |
 | `stateLabel`  | A suffix for the accessible name, such as "done".                                  |
+| `keyActions`  | Keyboard shortcuts on a focused item that emit `itemActionTriggered`.              |
 
 Register types for one planner with the `itemTypes` input, or for every planner
 in a scope with `providePlannerItemTypes(...)`. A type registered again under
