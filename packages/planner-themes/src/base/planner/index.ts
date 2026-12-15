@@ -333,6 +333,69 @@ export const plannerStyles = createThemePart({
         }
       }
 
+      /* Agenda view */
+      ${c('agenda')} {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: auto;
+        display: grid;
+        grid-template-columns: max-content max-content minmax(0, 1fr);
+        align-content: start;
+        container-type: inline-size;
+      }
+      ${c('agenda-day')} {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: subgrid;
+        align-items: start;
+      }
+      ${c('agenda-date')} {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        background: transparent;
+        font: inherit;
+        color: inherit;
+        text-align: start;
+        cursor: pointer;
+      }
+      ${c('agenda-items')},
+      ${c('agenda-row')} {
+        display: grid;
+        grid-template-columns: subgrid;
+        align-items: center;
+        min-width: 0;
+      }
+      ${c('agenda-items')} {
+        grid-column: 2 / -1;
+      }
+      ${c('agenda-row')} {
+        grid-column: 1 / -1;
+      }
+      ${c('agenda-time')} {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      @container (max-width: 32rem) {
+        ${c('agenda-day')} {
+          grid-template-columns: max-content minmax(0, 1fr);
+        }
+        ${c('agenda-date')} {
+          grid-column: 1 / -1;
+        }
+        ${c('agenda-items')} {
+          grid-column: 1 / -1;
+        }
+      }
+      ${c('agenda-empty')} {
+        grid-column: 1 / -1;
+        margin: 0;
+        text-align: center;
+      }
+
       /* Year view */
       ${c('year')} {
         flex: 1 1 auto;

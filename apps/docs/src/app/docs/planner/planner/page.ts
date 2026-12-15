@@ -1,4 +1,5 @@
 import { JigDocsPlannerPlayground } from './playground';
+import { Demo_Planner_Agenda } from '../../../demos/planner/agenda';
 import { Demo_Planner_Basic } from '../../../demos/planner/basic';
 import { Demo_Planner_Calendars } from '../../../demos/planner/calendars';
 import { Demo_Planner_Editing } from '../../../demos/planner/editing';
@@ -21,6 +22,7 @@ export const PlannerPage: JigDocsPage = {
       components: [
         Demo_Planner_Basic,
         Demo_Planner_Views,
+        Demo_Planner_Agenda,
         Demo_Planner_Calendars,
         Demo_Planner_Tasks,
         Demo_Planner_Editing,

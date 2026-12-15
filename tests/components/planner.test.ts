@@ -137,6 +137,41 @@ test.describe('views', () => {
     await planner.expectView('day');
   });
 
+  test('agenda lists days with items', async ({ page }, testInfo) => {
+    const { handle, planner, header } = await load(page, { view: 'agenda', agendaDays: 7 });
+    await header.expectTitle('Dec 15 – 21, 2026');
+    await expect(planner.agendaDays).toHaveCount(5);
+    await expect(planner.getAgendaDayByIndex(0).locator('[data-item-id]')).toHaveCount(4);
+    await expect(planner.item('trip')).toHaveCount(3);
+    await expect(planner.item('planning')).toHaveAttribute('data-placement', 'agenda');
+    await expectScreenshot(page, testInfo);
+    await planner.day('2026-12-16').click();
+    await expectOutput(handle, 'day', ['2026-12-16']);
+    await planner.expectView('day');
+  });
+
+  test('agenda moves between items with the arrow keys', async ({ page }) => {
+    const { handle, planner } = await load(page, { view: 'agenda', agendaDays: 7 });
+    await planner.item('release').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(planner.item('rent')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(planner.item('report')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(planner.item('planning')).toBeFocused();
+    await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press('Enter');
+    await expectOutput(handle, 'click', ['planning']);
+    await expectOutput(handle, 'moved', undefined);
+  });
+
+  test('agenda shows an empty state', async ({ page }) => {
+    const { planner } = await load(page, { view: 'agenda', items: [] });
+    await expect(planner.agendaDays).toHaveCount(0);
+    await expect(planner.locator).toContainText('Nothing planned');
+  });
+
   test('hides days and hours', async ({ page }) => {
     const { planner } = await load(page, {
       hiddenDays: ['saturday', 'sunday'],
@@ -470,6 +505,11 @@ test.describe('a11y', () => {
 
   test('year has no violations', async ({ page }) => {
     await load(page, { view: 'year' });
+    await expectNoA11yViolations(page, A11Y);
+  });
+
+  test('agenda has no violations', async ({ page }) => {
+    await load(page, { view: 'agenda' });
     await expectNoA11yViolations(page, A11Y);
   });
 });

@@ -52,6 +52,16 @@ export const plannerControlTemplate = createControlTemplate({
     'month-more',
     'more-title',
     'more-list',
+    // Agenda view
+    'agenda',
+    'agenda-day',
+    'agenda-date',
+    'agenda-day-number',
+    'agenda-caption',
+    'agenda-items',
+    'agenda-row',
+    'agenda-time',
+    'agenda-empty',
     // Year view
     'year',
     'year-month',

@@ -1,4 +1,4 @@
-The planner shows items in a day, week, month or year view. It lays out
+The planner shows items in a day, week, month, year or agenda view. It lays out
 overlapping events side by side, puts all-day and multi-day items in their own
 row, and collapses busy month days behind a "+N more" button.
 
@@ -19,6 +19,15 @@ the height of one row and `scrollTime` the hour scrolled into view.
 `firstDayOfWeek` changes where weeks start.
 
 {{ demo: Demo_Planner_Views }}
+
+### Agenda
+
+The agenda lists the items of the next `agendaDays` days (30 by default) in
+time order, grouped by day; days without items are left out. Clicking a date
+opens its day view. Items can't be dragged in the agenda, but they still report
+clicks and keyboard actions.
+
+{{ demo: Demo_Planner_Agenda }}
 
 ### Calendars
 

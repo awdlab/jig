@@ -114,6 +114,36 @@
       }
     </div>
   }
+  @case ('agenda') {
+    <div [class]="theme.class('agenda')" role="group" data-agenda [attr.aria-label]="regionLabel()">
+      @for (day of agendaList(); track day.key) {
+        <section [class]="theme.class('agenda-day')" [attr.data-today]="day.today ? '' : null">
+          <button
+            type="button"
+            [class]="theme.class('agenda-date')"
+            [attr.data-day]="day.key"
+            [attr.aria-current]="day.today ? 'date' : null"
+            (click)="onDayClick(day.date, $event)"
+          >
+            <span [class]="theme.class('agenda-day-number')">{{ day.dayNumber }}</span>
+            &ngsp;<span [class]="theme.class('agenda-caption')">{{ day.caption }}</span>
+          </button>
+          <div [class]="theme.class('agenda-items')" role="list">
+            @for (row of day.rows; track row.key) {
+              <div [class]="theme.class('agenda-row')" role="listitem">
+                <span [class]="theme.class('agenda-time')" aria-hidden="true">{{ row.time }}</span>
+                <ng-container
+                  *ngTemplateOutlet="itemTemplate; context: { $implicit: row.view, style: null }"
+                ></ng-container>
+              </div>
+            }
+          </div>
+        </section>
+      } @empty {
+        <p [class]="theme.class('agenda-empty')">{{ strings().noItems }}</p>
+      }
+    </div>
+  }
   @case ('year') {
     <div [class]="theme.class('year')" role="group" [attr.aria-label]="regionLabel()">
       @for (month of yearMonths(); track month.key) {
@@ -479,7 +509,7 @@
   let-placement="placement"
 >
   <span [class]="theme.class('item-content')">
-    @if (placement === 'chip') {
+    @if (placement === 'chip' || placement === 'agenda') {
       <span [class]="theme.class('item-dot')" aria-hidden="true"></span>
     }
     @if (placement === 'timed') {
@@ -490,11 +520,14 @@
         &ngsp;<span [class]="theme.class('item-location')">{{ location }}</span>
       }
     } @else {
-      @if (start && placement !== 'all-day') {
+      @if (start && (placement === 'chip' || placement === 'point')) {
         <span [class]="theme.class('item-time')">{{ start }}</span
         >&ngsp;
       }
       <span [class]="theme.class('item-title')">{{ item.title || strings().untitled }}</span>
+      @if (placement === 'agenda' && asEvent(item).location; as location) {
+        &ngsp;<span [class]="theme.class('item-location')">{{ location }}</span>
+      }
     }
   </span>
 </ng-template>
@@ -528,7 +561,7 @@
       <span [class]="theme.class('item-time')">{{ time }}</span>
     } @else {
       <ng-container *ngTemplateOutlet="check"></ng-container>
-      @if (start && placement !== 'all-day') {
+      @if (start && (placement === 'chip' || placement === 'point')) {
         <span [class]="theme.class('item-time')">{{ start }}</span
         >&ngsp;
       }

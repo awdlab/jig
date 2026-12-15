@@ -55,12 +55,16 @@ describe('startOfWeek and viewRange', () => {
     expect(range(viewRange('week', d('2026-12-15'), 1))).toEqual(['2026-12-14', '2026-12-21']);
     expect(range(viewRange('day', d('2026-12-15'), 1))).toEqual(['2026-12-15', '2026-12-16']);
     expect(range(viewRange('year', d('2026-12-15'), 1))).toEqual(['2026-01-01', '2027-01-01']);
+    expect(range(viewRange('agenda', d('2026-12-15'), 1))).toEqual(['2026-12-15', '2027-01-14']);
+    expect(range(viewRange('agenda', d('2026-12-15'), 1, 7))).toEqual(['2026-12-15', '2026-12-22']);
+    expect(range(viewRange('agenda', d('2026-12-15'), 1, 0))).toEqual(['2026-12-15', '2026-12-16']);
   });
 
   it('steps by one view', () => {
     expect(String(stepAnchor('week', d('2026-12-15'), 1))).toBe('2026-12-22');
     expect(String(stepAnchor('month', d('2027-01-31'), 1))).toBe('2027-02-28');
     expect(String(stepAnchor('year', d('2026-12-15'), -1))).toBe('2025-12-15');
+    expect(String(stepAnchor('agenda', d('2026-12-15'), 1, 7))).toBe('2026-12-22');
   });
 });
 

@@ -99,7 +99,7 @@ export function formatSpanDays(span: PlannerSpan, locale: string, timeZone: stri
     : `${formatDate(first, locale, day)} – ${formatDate(last, locale, day)}`;
 }
 
-/** The title of the visible range: `15 December 2026`, `Dec 14 – 20, 2026`, `December 2026`, `2026`. */
+/** The title of the visible range: `15 December 2026`, `Dec 14 – 20, 2026` (week and agenda), `December 2026`, `2026`. */
 export function formatRangeTitle(
   view: PlannerView,
   anchor: Temporal.PlainDate,
@@ -115,7 +115,8 @@ export function formatRangeTitle(
         month: 'long',
         year: 'numeric',
       });
-    case 'week': {
+    case 'week':
+    case 'agenda': {
       const last = end.subtract({ days: 1 });
       return formatter(locale, {
         day: 'numeric',

@@ -74,13 +74,16 @@ export function daysBetween(
   return days;
 }
 
-/** The days a view covers around `anchor`, end exclusive. */
+/** The days a view covers around `anchor`, end exclusive; the agenda covers `agendaDays` from `anchor`. */
 export function viewRange(
   view: PlannerView,
   anchor: Temporal.PlainDate,
-  firstDay: number
+  firstDay: number,
+  agendaDays = 30
 ): { start: Temporal.PlainDate; end: Temporal.PlainDate } {
   switch (view) {
+    case 'agenda':
+      return { start: anchor, end: anchor.add({ days: Math.max(1, agendaDays) }) };
     case 'day':
       return { start: anchor, end: anchor.add({ days: 1 }) };
     case 'week': {
@@ -105,8 +108,10 @@ export function viewRange(
 export function stepAnchor(
   view: PlannerView,
   anchor: Temporal.PlainDate,
-  direction: 1 | -1
+  direction: 1 | -1,
+  agendaDays = 30
 ): Temporal.PlainDate {
+  if (view === 'agenda') return anchor.add({ days: direction * Math.max(1, agendaDays) });
   const unit = { day: 'days', week: 'weeks', month: 'months', year: 'years' }[view];
   return anchor.add({ [unit]: direction });
 }

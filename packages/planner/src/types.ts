@@ -4,7 +4,7 @@ import type { TemplateRef } from '@angular/core';
 export type PlannerTime = Temporal.PlainDate | Temporal.ZonedDateTime;
 
 /** The views the planner can show. */
-export type PlannerView = 'day' | 'week' | 'month' | 'year';
+export type PlannerView = 'day' | 'week' | 'month' | 'year' | 'agenda';
 
 /** How the day and week views arrange calendars: all in one column, or one sub-column each. */
 export type PlannerLayout = 'stacked' | 'columns';
@@ -122,7 +122,7 @@ export interface PlannerItemActionEvent<T extends PlannerItem = PlannerItem> {
 }
 
 /** Where an item is rendered: a block in the time grid, a marker, an all-day bar or a month chip. */
-export type PlannerPlacement = 'timed' | 'point' | 'all-day' | 'chip';
+export type PlannerPlacement = 'timed' | 'point' | 'all-day' | 'chip' | 'agenda';
 
 /** The context of an item template. */
 export interface PlannerItemContext<T extends PlannerItem = PlannerItem> {

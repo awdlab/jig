@@ -36,9 +36,9 @@ export class JigPlannerHeader extends JigBase<'plannerHeader'> {
   public readonly planner = input.required<PlannerHeaderTarget>();
   /**
    * The views offered in the view switch; a single view hides the switch.
-   * @default ['day', 'week', 'month', 'year']
+   * @default ['day', 'week', 'month', 'year', 'agenda']
    */
-  public readonly views = input<readonly PlannerView[]>(['day', 'week', 'month', 'year']);
+  public readonly views = input<readonly PlannerView[]>(['day', 'week', 'month', 'year', 'agenda']);
   /** The icon of the previous button; defaults to the theme's left chevron. */
   public readonly iconPrevious = input<IconType | undefined>(undefined);
   /** The icon of the next button; defaults to the theme's right chevron. */

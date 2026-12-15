@@ -3,6 +3,7 @@ import {
   afterNextRender,
   afterRenderEffect,
   booleanAttribute,
+  numberAttribute,
   Component,
   computed,
   DestroyRef,
@@ -132,6 +133,15 @@ export interface PlannerItemView<T extends PlannerItem = PlannerItem> {
   continuesAfter: boolean;
 }
 
+interface AgendaDayView<T extends PlannerItem> {
+  key: string;
+  date: Temporal.PlainDate;
+  dayNumber: string;
+  caption: string;
+  today: boolean;
+  rows: { key: string; time: string; view: PlannerItemView<T> }[];
+}
+
 interface TimedItemView<T extends PlannerItem> extends PlannerItemView<T> {
   box: TimedBox<T>;
 }
@@ -218,7 +228,7 @@ const EDGE_SCROLL_ZONE = 40;
 const EDGE_SCROLL_SPEED = 14;
 
 /**
- * A day, week, month and year planner for events, tasks and custom item types. It lays out the
+ * A day, week, month, year and agenda planner for events, tasks and custom item types. It lays out the
  * items it is given and reports what the user does with them; it never changes the items itself.
  *
  * @category control
@@ -305,6 +315,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
    * @default true
    */
   public readonly nowIndicator = input(true, { transform: booleanAttribute });
+  /**
+   * How many days the agenda view lists from `date`; paging moves by the same amount.
+   * @default 30
+   */
+  public readonly agendaDays = input(30, { transform: numberAttribute });
   /** The most item rows per month week before a "+N more" button; unset fits as many as the row height allows. */
   public readonly maxMonthItems = input<number | undefined>(undefined);
   /** Features for this planner only, applied after the ones from `providePlanner`. */
@@ -385,7 +400,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     { equal: temporalEquals }
   );
   protected readonly range = computed(
-    () => viewRange(this.view(), this.anchor(), this._firstDay()),
+    () => viewRange(this.view(), this.anchor(), this._firstDay(), this.agendaDays()),
     { equal: (a, b) => a.start.equals(b.start) && a.end.equals(b.end) }
   );
   protected readonly rangeTitle = computed(() =>
@@ -1157,9 +1172,9 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   // ---- Public API -----------------------------------------------------------------------------
 
-  /** Moves the view one step back or forward: a day, week, month or year. */
+  /** Moves the view one step back or forward: a day, week, month, year or the agenda length. */
   public step(direction: 1 | -1): void {
-    this.date.set(stepAnchor(this.view(), this.anchor(), direction));
+    this.date.set(stepAnchor(this.view(), this.anchor(), direction, this.agendaDays()));
   }
 
   /** Shows today in the current view. */
@@ -1207,6 +1222,69 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     );
   }
 
+  // ---- Agenda view ----------------------------------------------------------------------------
+
+  /** The days of the agenda that have items, each with its items in time order. */
+  protected readonly agendaList = computed<AgendaDayView<T>[]>(() => {
+    if (this.view() !== 'agenda') return [];
+    const { start, end } = this.range();
+    const tz = this.appliedTimeZone();
+    const locale = this.appliedLocale();
+    const today = this.today();
+    const entries = [...this.entries()].sort(
+      (a, b) =>
+        Number(isAllDayEntry(b)) - Number(isAllDayEntry(a)) ||
+        spanStart(a.span) - spanStart(b.span) ||
+        a.item.id.localeCompare(b.item.id)
+    );
+    const days: AgendaDayView<T>[] = [];
+    for (const date of daysBetween(start, end)) {
+      const day = { start: date, end: date.add({ days: 1 }) };
+      const rows = entries
+        .filter(entry => daysOverlap(spanDays(entry.span, tz), day))
+        .map(entry => ({
+          key: entry.item.id,
+          time: this.agendaTime(entry.span, date),
+          view: this.itemView(entry, 'agenda', false, false, null),
+        }));
+      if (!rows.length) continue;
+      days.push({
+        key: date.toString(),
+        date,
+        dayNumber: String(date.day),
+        caption: `${formatDate(date, locale, { weekday: 'short' })}, ${formatDate(date, locale, { month: 'short' })}`,
+        today: !!today && date.equals(today),
+        rows,
+      });
+    }
+    return days;
+  });
+
+  /** The time column of an agenda row: the item's times on that day, or "All day". */
+  private agendaTime(span: PlannerSpan, date: Temporal.PlainDate): string {
+    const tz = this.appliedTimeZone();
+    const locale = this.appliedLocale();
+    if ('point' in span) return formatTime(span.point, locale, tz);
+    if (span.allDay) return this.strings().allDay;
+    const days = spanDays(span, tz);
+    const first = days.start.equals(date);
+    const last = days.end.subtract({ days: 1 }).equals(date);
+    if (first && last) return formatSpanTime(span, locale, tz);
+    if (first) return `${formatTime(span.start, locale, tz)} –`;
+    if (last) return `– ${formatTime(span.end, locale, tz)}`;
+    return this.strings().allDay;
+  }
+
+  /** Up and Down move between agenda items. */
+  private focusAgendaSibling(current: HTMLElement, direction: 1 | -1): void {
+    const items = Array.from(
+      this.element.nativeElement.querySelectorAll<HTMLElement>(
+        '[data-agenda] [data-item-id]:not([data-ghost])'
+      )
+    );
+    items[items.indexOf(current) + direction]?.focus();
+  }
+
   protected itemView(
     entry: PlannerEntry<T>,
     placement: PlannerPlacement,
@@ -1231,16 +1309,20 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const labelContext = { calendar: entry.calendar, timeLabel, placement };
     const stateLabel = definition.stateLabel?.(item, strings);
     // The default name starts with the text the built-in templates show, so it contains the visible label.
+    const location = (item as Partial<PlannerEvent>).location;
     const shown =
       placement === 'timed'
-        ? [title, timeLabel, (item as Partial<PlannerEvent>).location]
+        ? [title, timeLabel, location]
         : placement === 'all-day'
           ? [title]
-          : [startLabel, title];
+          : placement === 'agenda'
+            ? [title, location]
+            : [startLabel, title];
     const label =
       definition.label?.(item, labelContext) ??
       [
         shown.filter(Boolean).join(' '),
+        placement === 'agenda' ? timeLabel || strings.allDay : '',
         formatSpanDays(entry.span, locale, tz),
         entry.calendar?.name,
         stateLabel,
@@ -1258,11 +1340,12 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       classes: `${this.theme.class('item')} ${color.classes}`.trim(),
       color: color.color,
       state,
-      movable: editable && itemFlag(definition.movable, item),
+      movable: editable && placement !== 'agenda' && itemFlag(definition.movable, item),
       resizable:
         editable &&
         !('point' in entry.span) &&
         placement !== 'chip' &&
+        placement !== 'agenda' &&
         itemFlag(definition.resizable, item),
       continuesBefore,
       continuesAfter,
@@ -1998,6 +2081,17 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       this.itemClicked.emit({ item: view.entry.item, event });
+      return;
+    }
+    if (view.placement === 'agenda') {
+      const plain = !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey;
+      if (plain && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        event.preventDefault();
+        this.focusAgendaSibling(
+          event.currentTarget as HTMLElement,
+          event.key === 'ArrowDown' ? 1 : -1
+        );
+      }
       return;
     }
     if (!event.shiftKey || !event.key.startsWith('Arrow') || this.readonly()) return;

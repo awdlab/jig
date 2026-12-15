@@ -262,6 +262,70 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       font-weight: ${t.weightSemibold};
     }
 
+    ${c('agenda')} {
+      padding: 0 ${t.padLg};
+    }
+    ${c('agenda-day')} {
+      column-gap: ${t.padXl};
+      padding: ${t.padMd} 0;
+      & + & {
+        border-top: 1px solid var(--_line);
+      }
+    }
+    ${c('agenda-date')} {
+      padding: 0.125rem 0.375rem;
+      border-radius: ${t.radius};
+      &:hover {
+        background: ${t.hover};
+      }
+      &:focus-visible {
+        outline: 2px solid ${t.ring};
+      }
+    }
+    ${c('agenda-day-number')} {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 9999px;
+      font-size: ${t.fontLg};
+      font-weight: ${t.weightSemibold};
+    }
+    ${c('agenda-day')}[data-today] ${c('agenda-day-number')} {
+      background: ${t.accent};
+      color: ${t.accentContrast};
+    }
+    ${c('agenda-caption')} {
+      font-size: ${t.fontXs};
+      font-weight: ${t.weightMedium};
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: ${t.muted};
+    }
+    ${c('agenda-items')} {
+      row-gap: 2px;
+    }
+    ${c('agenda-time')} {
+      font-size: ${t.fontXs};
+      color: ${t.mutedStrong};
+    }
+    ${c('agenda-empty')} {
+      padding: ${t.padXl};
+      color: ${t.muted};
+    }
+    ${c('item')}[data-placement='agenda'] {
+      background: transparent;
+      color: ${t.text};
+      font-size: ${t.fontSm};
+      &:hover {
+        background: ${t.hover};
+      }
+      ${c('item-content')} {
+        padding: 0.25rem 0.5rem;
+      }
+    }
+
     ${c('year')} {
       gap: ${t.padXl} ${t.padXl};
       padding: ${t.padLg};

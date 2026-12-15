@@ -8,7 +8,9 @@ export interface PlannerTranslations {
   today: string;
   previous: string;
   next: string;
-  views: { day: string; week: string; month: string; year: string };
+  views: { day: string; week: string; month: string; year: string; agenda: string };
+  /** Shown by the agenda view when no items fall in its range. */
+  noItems: string;
   /** Accessible name of the header's view switch. */
   viewSwitch: string;
   untitled: string;
@@ -38,7 +40,8 @@ const en: PlannerTranslations = {
   today: 'Today',
   previous: 'Previous',
   next: 'Next',
-  views: { day: 'Day', week: 'Week', month: 'Month', year: 'Year' },
+  views: { day: 'Day', week: 'Week', month: 'Month', year: 'Year', agenda: 'Agenda' },
+  noItems: 'Nothing planned',
   viewSwitch: 'View',
   untitled: '(No title)',
   newItem: 'New item, {range}',
@@ -58,7 +61,8 @@ const de: PlannerTranslations = {
   today: 'Heute',
   previous: 'Zurück',
   next: 'Weiter',
-  views: { day: 'Tag', week: 'Woche', month: 'Monat', year: 'Jahr' },
+  views: { day: 'Tag', week: 'Woche', month: 'Monat', year: 'Jahr', agenda: 'Terminliste' },
+  noItems: 'Nichts geplant',
   viewSwitch: 'Ansicht',
   untitled: '(Ohne Titel)',
   newItem: 'Neuer Eintrag, {range}',

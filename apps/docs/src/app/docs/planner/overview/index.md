@@ -1,4 +1,4 @@
-`@awdlab/jig-planner` is a day, week, month and year planner for Angular, built on
+`@awdlab/jig-planner` is a day, week, month, year and agenda planner for Angular, built on
 jig. It shows events and tasks from one or more calendars, and lets people drag,
 resize and create items with the mouse, touch or the keyboard.
 

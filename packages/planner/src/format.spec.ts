@@ -43,5 +43,8 @@ describe('formatRangeTitle', () => {
     expect(formatRangeTitle('week', anchor, d('2026-12-14'), d('2026-12-21'), 'en-US')).toMatch(
       /^Dec 14\s*–\s*20, 2026$/
     );
+    expect(formatRangeTitle('agenda', anchor, anchor, d('2027-01-14'), 'en-US')).toMatch(
+      /^Dec 15, 2026\s*–\s*Jan 13, 2027$/
+    );
   });
 });

@@ -4,7 +4,7 @@
 
 # @awdlab/jig-planner
 
-**A themeable day, week, month and year planner for Angular, built on
+**A themeable day, week, month, year and agenda planner for Angular, built on
 [@awdlab/jig](https://www.npmjs.com/package/@awdlab/jig).**
 
 [![Main package](https://img.shields.io/badge/Main%20package-%40awdlab%2Fjig-e90464?style=for-the-badge)](https://www.npmjs.com/package/@awdlab/jig)

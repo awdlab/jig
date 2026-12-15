@@ -9,7 +9,7 @@ const headerClass = (name: string) => `.jig-planner-header-${name}`;
 // Items listed in the "+N more" popover are copies of month items, so they are left out.
 const ITEM = `[data-item-id]:not([data-ghost]):not(${plannerClass('more-list')} *)`;
 
-type View = 'day' | 'week' | 'month' | 'year';
+type View = 'day' | 'week' | 'month' | 'year' | 'agenda';
 type Point = { x: number; y: number };
 
 /** Drives a `jig-planner`: its items, slots and days, and drag, resize and keyboard edits. */
@@ -28,6 +28,8 @@ export class JigPlannerHarness extends JigHarness {
   public readonly morePopover: JigPopoverHarness;
   public readonly decorations: Locator;
   public readonly liveRegion: Locator;
+  /** The day sections of the agenda view. */
+  public readonly agendaDays: Locator;
 
   constructor(locator: Locator) {
     super(locator);
@@ -42,6 +44,7 @@ export class JigPlannerHarness extends JigHarness {
     this.morePopover = new JigPopoverHarness(locator.locator(plannerClass('more-popover')));
     this.decorations = locator.locator(plannerClass('decoration'));
     this.liveRegion = locator.locator('[aria-live]');
+    this.agendaDays = locator.locator(plannerClass('agenda-day'));
   }
 
   /** The item with an id; a multi-day item rendered in several weeks yields several elements. */
@@ -63,7 +66,12 @@ export class JigPlannerHarness extends JigHarness {
     return this.locator.locator(`[data-time-col="${index}"]`);
   }
 
-  /** A day cell of the all-day row, month or year view, by ISO date. */
+  /** An agenda day section by index. */
+  public getAgendaDayByIndex(index: number): Locator {
+    return this.agendaDays.nth(index);
+  }
+
+  /** A day cell of the all-day row, month, year or agenda view, by ISO date. */
   public day(date: string): Locator {
     return this.locator.locator(`[data-day="${date}"]`).first();
   }
@@ -135,7 +143,7 @@ export class JigPlannerHeaderHarness extends JigHarness {
     await expect(this.title).toHaveText(title);
   }
 
-  /** Picks a view in the switch by its position: day, week, month, year by default. */
+  /** Picks a view in the switch by its position: day, week, month, year, agenda by default. */
   public async selectViewByIndex(index: number): Promise<void> {
     await this.viewSwitch.clickButtonByIndex(index);
   }
