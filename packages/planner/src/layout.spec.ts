@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+
+import { eventItemType } from './item-types';
+import { dayMarkers, isAllDayEntry, layoutLanes, layoutTimeGrid, limitLanes } from './layout';
+import type { PlannerColumn, PlannerEntry } from './layout';
+import type { PlannerCalendar, PlannerEvent, PlannerTime } from './types';
+
+const d = (s: string) => Temporal.PlainDate.from(s);
+const z = (s: string) => Temporal.ZonedDateTime.from(`${s}[UTC]`);
+const work: PlannerCalendar = { id: 'work', name: 'Work' };
+const home: PlannerCalendar = { id: 'home', name: 'Home' };
+
+function entry(id: string, start: PlannerTime, end?: PlannerTime, calendar = work): PlannerEntry {
+  const item: PlannerEvent = { id, type: 'event', calendarId: calendar.id, start, end };
+  return {
+    item,
+    definition: eventItemType as unknown as PlannerEntry['definition'],
+    span: eventItemType.span(item),
+    calendar,
+  };
+}
+
+const week = (start = '2026-12-14', count = 7): PlannerColumn[] =>
+  Array.from({ length: count }, (_, i) => ({ date: d(start).add({ days: i }) }));
+const grid = (entries: PlannerEntry[], columns = week(), from = 0, to = 1440) =>
+  layoutTimeGrid(entries, columns, 'UTC', from, to, 15);
+const box = (boxes: ReturnType<typeof grid>, id: string) =>
+  boxes
+    .filter(b => b.entry.item.id === id)
+    .map(b => ({ column: b.column, left: b.left, width: b.width }));
+
+describe('isAllDayEntry', () => {
+  it('treats all-day spans and timed spans of a day or more as all-day', () => {
+    expect(isAllDayEntry(entry('a', d('2026-12-15')))).toBe(true);
+    expect(isAllDayEntry(entry('b', z('2026-12-15T08:00'), z('2026-12-16T08:00')))).toBe(true);
+    expect(isAllDayEntry(entry('c', z('2026-12-15T08:00'), z('2026-12-15T09:00')))).toBe(false);
+    expect(isAllDayEntry(entry('d', z('2026-12-15T08:00')))).toBe(false);
+  });
+});
+
+describe('layoutTimeGrid', () => {
+  it('positions a timed item by its minutes', () => {
+    const [only] = grid([entry('a', z('2026-12-15T06:00'), z('2026-12-15T12:00'))]);
+    expect(only).toMatchObject({ column: 1, top: 0.25, height: 0.25, left: 0, width: 1 });
+  });
+
+  it('packs overlapping items side by side', () => {
+    const boxes = grid([
+      entry('a', z('2026-12-15T09:00'), z('2026-12-15T11:00')),
+      entry('b', z('2026-12-15T10:00'), z('2026-12-15T12:00')),
+    ]);
+    expect(box(boxes, 'a')).toEqual([{ column: 1, left: 0, width: 0.5 }]);
+    expect(box(boxes, 'b')).toEqual([{ column: 1, left: 0.5, width: 0.5 }]);
+  });
+
+  it('widens an item into free sub-columns to its right', () => {
+    const boxes = grid([
+      entry('long', z('2026-12-15T09:00'), z('2026-12-15T12:00')),
+      entry('early', z('2026-12-15T09:00'), z('2026-12-15T10:00')),
+      entry('late', z('2026-12-15T10:30'), z('2026-12-15T11:00')),
+      entry('third', z('2026-12-15T09:30'), z('2026-12-15T10:30')),
+    ]);
+    expect(box(boxes, 'long')[0]?.width).toBeCloseTo(1 / 3);
+    expect(box(boxes, 'late')[0]).toEqual({ column: 1, left: 1 / 3, width: 2 / 3 });
+  });
+
+  it('keeps items that only touch in separate clusters', () => {
+    const boxes = grid([
+      entry('a', z('2026-12-15T09:00'), z('2026-12-15T10:00')),
+      entry('b', z('2026-12-15T10:00'), z('2026-12-15T11:00')),
+    ]);
+    expect(boxes.every(b => b.width === 1)).toBe(true);
+  });
+
+  it('splits an overnight item at midnight', () => {
+    const boxes = grid([entry('night', z('2026-12-15T22:00'), z('2026-12-16T02:00'))]);
+    expect(boxes.map(b => [b.column, b.startMinute, b.endMinute])).toEqual([
+      [1, 1320, 1440],
+      [2, 0, 120],
+    ]);
+  });
+
+  it('clips to the visible hours and flags the cut', () => {
+    const [only] = grid(
+      [entry('a', z('2026-12-15T06:00'), z('2026-12-15T09:00'))],
+      week(),
+      480,
+      1200
+    );
+    expect(only).toMatchObject({ top: 0, continuesBefore: true, continuesAfter: false });
+    expect(only?.height).toBeCloseTo(60 / 720);
+    expect(
+      grid([entry('b', z('2026-12-15T05:00'), z('2026-12-15T06:00'))], week(), 480, 1200)
+    ).toEqual([]);
+  });
+
+  it('places points with no height but packs them with a minimum duration', () => {
+    const boxes = grid([entry('p', z('2026-12-15T09:00')), entry('q', z('2026-12-15T09:05'))]);
+    expect(boxes.map(b => [b.point, b.height, b.width])).toEqual([
+      [true, 0, 0.5],
+      [true, 0, 0.5],
+    ]);
+  });
+
+  it('skips all-day entries', () => {
+    expect(grid([entry('a', d('2026-12-15'))])).toEqual([]);
+  });
+
+  it('routes entries to their calendar column in the columns layout', () => {
+    const columns: PlannerColumn[] = [
+      { date: d('2026-12-15'), calendarId: 'work' },
+      { date: d('2026-12-15'), calendarId: 'home' },
+    ];
+    const boxes = grid(
+      [
+        entry('w', z('2026-12-15T09:00'), z('2026-12-15T10:00')),
+        entry('h', z('2026-12-15T09:00'), z('2026-12-15T10:00'), home),
+      ],
+      columns
+    );
+    expect(box(boxes, 'w')).toEqual([{ column: 0, left: 0, width: 1 }]);
+    expect(box(boxes, 'h')).toEqual([{ column: 1, left: 0, width: 1 }]);
+  });
+});
+
+describe('layoutLanes', () => {
+  it('puts non-overlapping bars in the same lane and longer bars first', () => {
+    const bars = layoutLanes(
+      [
+        entry('mon', d('2026-12-14')),
+        entry('tue', d('2026-12-15')),
+        entry('long', d('2026-12-14'), d('2026-12-17')),
+      ],
+      week(),
+      'UTC'
+    );
+    const lanes = Object.fromEntries(bars.map(b => [b.entry.item.id, [b.lane, b.start, b.end]]));
+    expect(lanes).toEqual({ long: [0, 0, 3], mon: [1, 0, 1], tue: [1, 1, 2] });
+  });
+
+  it('clips bars to the visible week and flags the continuation', () => {
+    const [bar] = layoutLanes([entry('x', d('2026-12-10'), d('2026-12-16'))], week(), 'UTC');
+    expect(bar).toMatchObject({ start: 0, end: 2, continuesBefore: true, continuesAfter: false });
+  });
+
+  it('splits bars per day in the columns layout', () => {
+    const columns: PlannerColumn[] = [
+      { date: d('2026-12-14'), calendarId: 'work' },
+      { date: d('2026-12-14'), calendarId: 'home' },
+      { date: d('2026-12-15'), calendarId: 'work' },
+      { date: d('2026-12-15'), calendarId: 'home' },
+    ];
+    const bars = layoutLanes([entry('x', d('2026-12-14'), d('2026-12-16'))], columns, 'UTC');
+    expect(bars.map(b => [b.start, b.end, b.continuesBefore, b.continuesAfter])).toEqual([
+      [0, 1, false, true],
+      [2, 3, true, false],
+    ]);
+  });
+});
+
+describe('limitLanes', () => {
+  const bars = layoutLanes(
+    [
+      entry('a', d('2026-12-15')),
+      entry('b', d('2026-12-15')),
+      entry('c', d('2026-12-15')),
+      entry('d', d('2026-12-16')),
+    ],
+    week(),
+    'UTC'
+  );
+
+  it('keeps every lane when they fit', () => {
+    expect(limitLanes(bars, 7, 3)).toMatchObject({ lanes: 3, hidden: [0, 0, 0, 0, 0, 0, 0] });
+  });
+
+  it('turns the last lane into a "+N more" lane', () => {
+    const limited = limitLanes(bars, 7, 2);
+    expect(limited.lanes).toBe(2);
+    expect(limited.bars.every(b => b.lane === 0)).toBe(true);
+    expect(limited.hidden).toEqual([0, 2, 0, 0, 0, 0, 0]);
+  });
+});
+
+describe('dayMarkers', () => {
+  it('counts items and their calendars per day inside the range', () => {
+    const markers = dayMarkers(
+      [
+        entry('a', d('2026-12-14'), d('2026-12-16')),
+        entry('b', z('2026-12-15T09:00'), z('2026-12-15T10:00'), home),
+        entry('c', d('2026-12-01')),
+      ],
+      d('2026-12-14'),
+      d('2026-12-21'),
+      'UTC'
+    );
+    expect(markers.get('2026-12-14')).toEqual({ count: 1, calendars: [work] });
+    expect(markers.get('2026-12-15')).toEqual({ count: 2, calendars: [work, home] });
+    expect(markers.has('2026-12-01')).toBe(false);
+  });
+});
