@@ -21,11 +21,14 @@ The session ran unattended, so no questions were asked. Each entry is a decision
 ## Behaviour
 
 11. **Keyboard editing emits on every key press.** Shift+Arrow moves the focused item, Shift+Alt+Arrow resizes it. There is no "preview, then Enter to commit" step, which keeps the keyboard flow short but means many emits.
-12. **The task checkbox is pointer-only** (`aria-hidden`, emits `itemActionTriggered` with `toggle`). Keyboard users press Enter on the item, which emits `itemClicked`, and the app's detail UI toggles it; the done state is part of the item's accessible name. This keeps each item a single tab stop. Is a keyboard shortcut (or a focusable checkbox) wanted?
+12. **Tasks toggle with Control+Enter** (or Meta+Enter). The checkbox itself is pointer-only and `aria-hidden`, so each item stays one tab stop; item types declare such shortcuts with `keyActions`. Is another key (Space, `x`) or a focusable checkbox preferred?
 13. **Timed items of 24 hours or more go in the all-day row,** like Google Calendar. Multi-day timed items show as bars in the month view.
 14. **The drag ghost overlays lane 0** in the all-day row and month weeks, instead of re-laying out the other bars while dragging.
-15. **No keyboard drill-down from the month day number.** Month cells are buttons that select the day; the day number is `aria-hidden`. Keyboard users switch to the day view with the view switch.
+15. **Month drill-down from the keyboard is Alt+Enter.** Enter on a month day emits `slotClicked` (for creating), Alt+Enter opens the day view. The day numbers are pointer shortcuts hidden from screen readers.
 16. **ARIA:** slots, month cells and all-day cells are `role="button"` with a roving tabindex, not a full ARIA grid. Only the year view uses `role="grid"`. axe's `target-size` rule is excluded in the a11y tests: 15-minute slots are smaller than 24 px by design.
+
+28. **Readonly and dragging.** In `readonly`, a press-drag-release on empty space counts as a click (`slotClicked`) instead of doing nothing.
+29. **Server rendering.** Without `date` and `timeZone`, the server renders "today" in its own clock and zone, which can differ from the user's. The TSDoc says to set both for SSR; the client corrects it after hydration.
 
 ## Theming
 

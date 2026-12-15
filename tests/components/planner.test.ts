@@ -271,6 +271,32 @@ test.describe('editing', () => {
     await expect(planner.item('planning').locator('[data-edge]')).toHaveCount(0);
   });
 
+  test('readonly selects no range', async ({ page }) => {
+    const { handle, planner } = await load(page, {}, { attrs: 'readonly' });
+    await planner.selectRange(planner.slot(5, 10 * 60), planner.slot(5, 11 * 60));
+    await expect(planner.selection).toHaveCount(0);
+    expect((await handle.getOutputLog())['range']).toBeUndefined();
+  });
+
+  test('keeps the duration of a multi-day timed item dropped into the grid', async ({ page }) => {
+    const items = evalValue(`[{ id: 'conf', type: 'event', calendarId: 'work', title: 'Conference',
+      start: Temporal.ZonedDateTime.from('2026-12-15T09:00[UTC]'), end: Temporal.ZonedDateTime.from('2026-12-17T17:00[UTC]') }]`);
+    const { handle, planner } = await load(page, { items });
+    // The drop point is the slot's centre, 10:15 on the 15-minute snap.
+    await planner.dragItem('conf', planner.slot(3, 10 * 60));
+    await expectOutput(handle, 'moved', [
+      {
+        item: 'conf',
+        span: {
+          allDay: false,
+          start: '2026-12-17T10:15:00+00:00[UTC]',
+          end: '2026-12-19T18:15:00+00:00[UTC]',
+        },
+        calendarId: 'work',
+      },
+    ]);
+  });
+
   test('guards reject edits', async ({ page }) => {
     const { handle, planner } = await load(page, {
       features: evalValue(
@@ -352,6 +378,42 @@ test.describe('keyboard', () => {
     await page.keyboard.press('ArrowDown');
     await header.expectTitle('January 2027');
     await expect(planner.day('2027-01-07')).toBeFocused();
+  });
+
+  test('Home and End stay in the week when edge days are hidden', async ({ page }) => {
+    const { planner } = await load(page, { view: 'month', hiddenDays: ['saturday', 'sunday'] });
+    await planner.day('2026-12-16').focus();
+    await page.keyboard.press('End');
+    await expect(planner.day('2026-12-18')).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(planner.day('2026-12-14')).toBeFocused();
+  });
+
+  test('opens a month day with Alt+Enter', async ({ page }) => {
+    const { handle, planner } = await load(page, { view: 'month' });
+    await planner.day('2026-12-16').focus();
+    await page.keyboard.press('Alt+Enter');
+    await expectOutput(handle, 'day', ['2026-12-16']);
+    await planner.expectView('day');
+  });
+
+  test('toggles a task with Control+Enter', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.item('rent').focus();
+    await page.keyboard.press('Control+Enter');
+    await expectOutput(handle, 'action', ['rent toggle']);
+    expect((await handle.getOutputLog())['click']).toBeUndefined();
+  });
+
+  test('keeps a slot tab stop when the last slot is shorter', async ({ page }) => {
+    const { planner } = await load(page, {
+      dayStart: '07:00',
+      dayEnd: '19:30',
+      slotDuration: 'PT1H',
+    });
+    await planner.slot(1, 8 * 60).focus();
+    await page.keyboard.press('End');
+    await expect(planner.slot(1, 19 * 60)).toBeFocused();
   });
 });
 
