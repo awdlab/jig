@@ -6,7 +6,8 @@ import { resolveWorkspaceDependencies } from './utils/resolve-workspace-dependen
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const repoRoot = path.join(__dirname, '..');
 
-const projectRoot = path.join(repoRoot, 'packages', 'controls');
+// The package folder under packages/, e.g. `planner`; defaults to the controls package.
+const projectRoot = path.join(repoRoot, 'packages', process.argv[2] ?? 'controls');
 const distDir = path.join(projectRoot, 'dist');
 const distPackageJsonPath = path.join(distDir, 'package.json');
 

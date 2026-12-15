@@ -1,4 +1,5 @@
-export type ThemeTemplate = {
+/** Every control's theme template by control name; packages add their own controls by augmenting this interface. */
+export interface ThemeTemplate {
   accordion: Awaited<typeof import('./accordion/index.js')>['accordionControlTemplate'];
   accordionPanel: Awaited<
     typeof import('./accordion-panel/index.js')
@@ -75,6 +76,6 @@ export type ThemeTemplate = {
   tooltip: Awaited<typeof import('./tooltip/index.js')>['tooltipControlTemplate'];
   tree: Awaited<typeof import('./tree/index.js')>['treeControlTemplate'];
   upload: Awaited<typeof import('./upload/index.js')>['uploadControlTemplate'];
-};
+}
 
 export type ControlName = keyof ThemeTemplate;
