@@ -11,24 +11,24 @@ The session ran unattended, so no questions were asked. Each entry is a decision
 ## API and naming
 
 4. **"Kind" → "type".** Items carry `type: 'event' | 'task' | …` instead of `kind`, because `kind` is already JigBase's theme-variant input. Registry: `PlannerItemType`, `providePlannerItemTypes()`, `*jigPlannerItemType`.
-5. **The header is its own component.** `jig-planner-header` takes the planner (`[planner]="p"`) instead of being built into `jig-planner`. That way apps can place, replace or omit the navigation. Is a built-in header (or a `templateHeader` slot) preferred?
-6. **No agenda/list view.** The spec has day, week, month and year. An agenda view would be a natural fifth view; I left it out.
+5. **The header is its own component.** `jig-planner-header` takes the planner (`[planner]="p"`) instead of being built into `jig-planner`. That way apps can place, replace or omit the navigation. **Decided: keep it separate.**
+6. **Agenda view.** **Decided: added.** `view="agenda"` lists the next `agendaDays` days (30 by default) grouped by day, skips empty days and drills into a day from its date. Items aren't draggable there; ArrowUp/ArrowDown move between them.
 7. **`itemActionTriggered`** is the output for actions inside an item template, such as ticking a task off (`action: 'toggle'`). The core still does not change the task; the app writes `done` back.
 8. **`days` is dropped** in favour of `hiddenDays` (a work week is `[6, 7]`). The responsive 3-day fallback was dropped too: columns get a minimum width and the grid scrolls sideways.
 9. **The preview lingers 1500 ms** after an emit, or until `items` changes, so an applied edit doesn't flash back to the old place.
-10. **The planner has its own strings** (`providePlannerTranslations`, English and German built in) instead of the jig translation system, because it is a separate package. It picks the active jig language first.
+10. **Planner strings live in jig's `I18n`.** **Decided: make jig i18n extensible.** `@awdlab/jig/i18n` gained `registerTranslationNamespace` / `extendTranslationNamespace`, the augmentable `JigTranslationNamespaces` and the `translationNamespaces` config option. The planner registers its strings under `planner` (`translations.planner_*`, `I18n.namespace('planner')`). The strings follow the jig language, `locale` only affects `Intl` formatting, and placeholders are `{{ name }}`.
 
 ## Behaviour
 
-11. **Keyboard editing emits on every key press.** Shift+Arrow moves the focused item, Shift+Alt+Arrow resizes it. There is no "preview, then Enter to commit" step, which keeps the keyboard flow short but means many emits.
-12. **Tasks toggle with Control+Enter** (or Meta+Enter). The checkbox itself is pointer-only and `aria-hidden`, so each item stays one tab stop; item types declare such shortcuts with `keyActions`. Is another key (Space, `x`) or a focusable checkbox preferred?
+11. **Keyboard edits are previewed until Enter.** **Decided: confirm.** Shift+Arrow and Shift+Alt+Arrow move a preview and announce it; Enter emits one `itemMoved`/`itemResized`, while Escape, a pointer press or focus leaving the planner drops it.
+12. **Tasks toggle with Control+Enter** (or Meta+Enter). The checkbox itself is pointer-only and `aria-hidden`, so each item stays one tab stop; item types declare such shortcuts with `keyActions`. **Decided: fine for now.**
 13. **Timed items of 24 hours or more go in the all-day row,** like Google Calendar. Multi-day timed items show as bars in the month view.
 14. **The drag ghost overlays lane 0** in the all-day row and month weeks, instead of re-laying out the other bars while dragging.
 15. **Month drill-down from the keyboard is Alt+Enter.** Enter on a month day emits `slotClicked` (for creating), Alt+Enter opens the day view. The day numbers are pointer shortcuts hidden from screen readers.
 16. **ARIA:** slots, month cells and all-day cells are `role="button"` with a roving tabindex, not a full ARIA grid. Only the year view uses `role="grid"`. axe's `target-size` rule is excluded in the a11y tests: 15-minute slots are smaller than 24 px by design.
 
 17. **Readonly and dragging.** In `readonly`, a press-drag-release on empty space counts as a click (`slotClicked`) instead of doing nothing.
-18. **Server rendering.** Without `date` and `timeZone`, the server renders "today" in its own clock and zone, which can differ from the user's. The TSDoc says to set both for SSR; the client corrects it after hydration.
+18. **Server rendering.** Without `date` and `timeZone`, the server renders "today" in its own clock and zone, which can differ from the user's. The TSDoc says to set both for SSR; the client corrects it after hydration. **Decided: documenting it is enough.**
 
 ## Theming
 
@@ -43,6 +43,6 @@ The session ran unattended, so no questions were asked. Each entry is a decision
 24. **API docs generator.** `tools/api-docs-gen.ts` now also reads `packages/planner/src` and renames its modules to `jig-planner/…`, so `{{ api: … }}` works for planner classes.
 25. **`withPlanner` in the docs theme picker,** so every docs page renders planner demos in the selected theme.
 26. **`tools/controls-post-build.ts` takes the package folder as an argument** so the planner reuses it.
-27. **MCP pack not updated.** `@awdlab/jig-mcp` doesn't know about the planner yet. Should the planner be part of it?
+27. **MCP pack covers the planner.** **Decided: add it.** The pack builder serves `planner`, `planner-header`, `planner-item-type` and `planner-decoration` with their `@awdlab/jig-planner` import, the planner guides as `planner-*` concepts, and planner theme parts whose scaffolds import from `@awdlab/jig-planner-themes`.
 28. **Fixed in this branch but belongs to #76:** `tests/components/calendar.test.ts` accessed `outputLog.value` instead of `['value']` (a `noPropertyAccessFromIndexSignature` error in `pnpm test:build`).
-29. **Tests not run.** As asked, neither the Vitest specs nor the Playwright tests were run in the cloud session. They type-check (`tsc` on the specs, `pnpm test:build` on e2e), the libraries build in production mode, and type-aware lint is clean. Screenshot snapshots for `tests/components/planner.test.ts` don't exist yet and will be created on the first run.
+29. **Tests not run.** As asked, neither the Vitest specs nor the Playwright tests were run in the cloud session. They type-check (`tsc` on the specs, `pnpm test:build` on e2e), the libraries build in production mode, and type-aware lint is clean. Screenshot snapshots for `tests/components/planner.test.ts` don't exist yet and will be created on the first run. The new specs (`i18n.spec.ts`, `namespaces.spec.ts`, the MCP `server.spec.ts` planner cases, agenda e2e tests) are likewise unrun.
