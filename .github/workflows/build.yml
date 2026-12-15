@@ -32,6 +32,8 @@ jobs:
         run: pnpm run themes:build
       - name: Build controls
         run: pnpm run controls:build
+      - name: Build planner
+        run: pnpm run planner:build
       - name: Unit Tests
         run: pnpm run unit-test
       - name: Type Fixtures

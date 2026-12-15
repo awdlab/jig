@@ -90,6 +90,8 @@ New controls must be registered in `packages/themes/src/templates/index.ts` (`Th
 
 `number-input` reuses `inputControlTemplate` (`ThemeTemplate.numberInput`), so it has no theme part of its own; `spin-buttons` is its sub-part and is documented on the number-input page (Spin Buttons API tab), not on its own docs page.
 
+The planner lives in its own packages: `packages/planner` (`@awdlab/jig-planner`, Angular) and `packages/planner-themes` (`@awdlab/jig-planner-themes`, framework-free). Its scopes are added to `ThemeTemplate` by module augmentation, themes compose with `withPlanner(theme)`, and its docs live in the Planner tab (`apps/docs/src/app/docs/planner/`).
+
 Always check **all** parts when making changes to a control — a rename or new input affects templates, themes, tests, docs, and demos.
 
 ## Testing
@@ -120,5 +122,7 @@ Always check **all** parts when making changes to a control — a rename or new 
 - Verify a build by its exit code, not by grepping its output: the Angular builder prints `X [ERROR] TS…` with ANSI codes in between, so patterns like `error TS` or `ERROR]` silently match nothing and a failing build reads as clean.
 
 - Every PR needs a changeset, including docs-only ones — the `changeset-check` workflow fails without a `.changeset/*.md` file in the diff. For changes that publish nothing (docs app, tooling, CI), add an **empty** changeset: no package lines between the `---` fences, then the author/email/timestamp comments and a bold one-line summary, ending with "No published package changes."
+
+- In a cloud session with limited resources, don't run the tests (unit or e2e) — compiling, builds and screenshots are fine; the user runs the tests on their dev machine.
 
 ## Imported Claude Cowork project instructions

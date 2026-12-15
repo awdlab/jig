@@ -3,5 +3,6 @@
   "dest": "../dist",
   "lib": {
     "entryFile": "index.ts"
-  }
+  },
+  "allowedNonPeerDependencies": ["@awdlab/jig-custom-types", "@iconify/types"]
 }

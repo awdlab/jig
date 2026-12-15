@@ -15,6 +15,7 @@
     "types:build": "pnpm --filter @awdlab/jig-custom-types build",
     "mcp:build": "pnpm --filter @awdlab/jig-mcp build",
     "pw:build": "pnpm --filter @awdlab/jig-playwright build",
+    "planner:build": "pnpm --filter @awdlab/jig-planner-themes --filter @awdlab/jig-planner build",
     "api-docs:generate": "pnpm --filter @awdlab/jig api-docs:generate",
     "build": "pnpm -r build",
     "format": "oxfmt \"**/*.{ts,mts,json,md}\" && pnpm format:html",
