@@ -3,13 +3,37 @@ name: Deploy to awdserver
 # The image is built here, not on the server — the root server has too little RAM
 # to run the docs build alongside the other apps. CI pushes to GHCR, the SSH step
 # only pulls and restarts.
+#
+# - Every push to main → `:test` → https://jig.awdtest.de (awdware-secrets/test/jig, secret UPDATE_PATH_TEST).
+# - Prod → `:latest` → https://jig.awdlab.dev (awdware-secrets/prod/jig, secret UPDATE_PATH):
+#   - automatically after a `latest` run of the Publish workflow (it calls this one), or
+#   - by hand without publishing: Actions → "Deploy to awdserver" → Run workflow → target "prod".
 
 on:
   push:
-    branches: ["main"]
+    branches: ['main']
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Where to deploy'
+        type: choice
+        options: ['test', 'prod']
+        default: 'test'
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
 
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/jig-docs
+  # Pushes carry no inputs, so they always go to test.
+  TARGET: ${{ inputs.target || 'test' }}
+
+# One deploy per target at a time (queued, not cancelled).
+concurrency:
+  group: deploy-${{ inputs.target || 'test' }}
+  cancel-in-progress: false
 
 jobs:
   image:
@@ -42,7 +66,7 @@ jobs:
           # Single arch — the server is amd64 and multi-arch doubles build time.
           platforms: linux/amd64
           tags: |
-            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ env.TARGET == 'prod' && 'latest' || 'test' }}
             ${{ env.IMAGE }}:${{ github.sha }}
           # Layer cache lives in the Actions cache, so unchanged deps skip reinstall.
           cache-from: type=gha
@@ -54,7 +78,7 @@ jobs:
     environment: awdserver
 
     steps:
-      - name: Deploy with GITHUB_TOKEN
+      - name: Deploy to ${{ env.TARGET }} with GITHUB_TOKEN
         uses: appleboy/ssh-action@v1.2.5
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -64,5 +88,5 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           envs: GITHUB_TOKEN # Forwards to remote — update.ps1 logs in to GHCR with it
           script: |
-            cd ${{ secrets.UPDATE_PATH }}
+            cd ${{ env.TARGET == 'prod' && secrets.UPDATE_PATH || secrets.UPDATE_PATH_TEST }}
             pwsh update.ps1
