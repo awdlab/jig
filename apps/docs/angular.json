@@ -52,7 +52,7 @@
               "entry": "src/server.ts"
             },
             "security": {
-              "allowedHosts": ["jig.awdlab.dev", "jig.awdtest.de"]
+              "allowedHosts": ["jig.awdlab.dev"]
             },
             "optimization": {
               "scripts": false
