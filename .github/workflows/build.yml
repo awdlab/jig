@@ -14,10 +14,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
       - name: Use Node.js 22.22.3
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22.22.3
       - name: Install
@@ -41,7 +41,7 @@ jobs:
       - name: Cache embedding model download
         # The docs build quantizes the search model from the pinned upstream weights;
         # the key carries that pin, so bumping it re-downloads the 30MB once.
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: apps/docs/.potion-cache
           key: potion-${{ hashFiles('apps/docs/tools/quantize-potion.ts') }}
@@ -66,9 +66,9 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.64.1-noble
       options: --user 1001
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22.22.3
       - name: Install
@@ -86,9 +86,9 @@ jobs:
         # is what the downstream Test Results workflow publishes as the PR check.
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          # Unique per shard (upload-artifact@v4 rejects duplicate names). The
+          # Unique per shard (upload-artifact rejects duplicate names). The
           # downstream Test Results workflow globs artifacts/**/*.xml and merges.
           name: test-results-${{ matrix.shard }}
           path: tests/results/test-report.xml
@@ -99,7 +99,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Event File
           path: ${{ github.event_path }}
