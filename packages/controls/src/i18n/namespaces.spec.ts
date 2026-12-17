@@ -13,6 +13,7 @@ declare module './types' {
   interface JigTranslationNamespaces {
     specA: Strings;
     specB: Strings;
+    specC: Strings;
   }
 }
 
@@ -43,6 +44,13 @@ describe('translation namespaces', () => {
       hello: 'Hi',
       nested: { a: 'A', b: 'Bé' },
     });
+  });
+
+  it('serves nothing for a namespace that is only extended so far', async () => {
+    extendTranslationNamespace('specC', { de: async () => ({ hello: 'Hallo' }) });
+    expect((await loadTranslationNamespaces('de'))['specC']).toBeUndefined();
+    registerTranslationNamespace('specC', { en: async () => en });
+    expect((await loadTranslationNamespaces('de'))['specC']).toEqual({ ...en, hello: 'Hallo' });
   });
 
   it('changes its version only for new loaders', () => {

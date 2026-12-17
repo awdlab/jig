@@ -45,6 +45,7 @@ function initialLanguage(options: JigI18nOptions | null): string | null {
 export class I18n extends BaseTranslateService<JigTranslations> {
   private readonly _pendingTasks = inject(PendingTasks);
   private readonly _namespaces = new Map<string, Signal<unknown>>();
+  private _latestLoad?: Promise<JigTranslations>;
 
   protected override readonly setDocumentLangTag: boolean;
 
@@ -62,9 +63,15 @@ export class I18n extends BaseTranslateService<JigTranslations> {
     translationNamespacesVersion();
     // Tracked, so SSR waits for the locale instead of serializing raw key paths.
     const done = this._pendingTasks.add();
-    return Promise.all([loadLanguage(lang as SupportedLanguage), loadTranslationNamespaces(lang)])
+    const load = Promise.all([
+      loadLanguage(lang as SupportedLanguage),
+      loadTranslationNamespaces(lang),
+    ])
       .then(([strings, namespaces]) => ({ ...namespaces, ...strings }) as JigTranslations)
       .finally(done);
+    this._latestLoad = load;
+    // A load that settles after a newer one hands on the newer result, so it cannot overwrite it.
+    return load.then(result => (this._latestLoad === load ? result : (this._latestLoad ?? load)));
   }
 
   /** The strings of a namespace in the active language, or `undefined` until they have loaded. */

@@ -108,6 +108,13 @@ function mergeWithDefaults(options: PositioningOptions): PositioningOptions {
   };
 }
 
+/** The scroll offsets inside `root`, which measuring the natural height would otherwise clamp away. */
+function scrollOffsets(root: HTMLElement): [HTMLElement, number][] {
+  return Array.from(root.querySelectorAll<HTMLElement>('*'))
+    .filter(el => el.scrollTop > 0)
+    .map(el => [el, el.scrollTop]);
+}
+
 export function positionElement(
   anchor: Anchor,
   floatingEl: HTMLElement,
@@ -160,30 +167,53 @@ export function positionElement(
       }
     }
 
+    // Shrinkable content can scroll, so flip only has to find room for its minimum height.
+    const shrinks = options.resize && options.hasShrinkableContent;
+    if (shrinks && options.sizeConstraints?.minHeight) {
+      floatingEl.style.maxHeight = '0px';
+    }
+
+    // Runs last, so the room it measures belongs to the placement flip and shift settled on.
+    const sizeMiddleware = options.resize
+      ? size({
+          apply({ availableHeight }) {
+            if (!shrinks) {
+              return;
+            }
+            const maxHeightInPx = options.sizeConstraints?.maxHeight?.replace(/px$/, '');
+            const room = maxHeightInPx
+              ? Math.min(availableHeight, parseInt(maxHeightInPx))
+              : availableHeight;
+            let maxHeight = Math.max(0, room - 1);
+            const scrolled = scrollOffsets(floatingEl);
+            floatingEl.style.height = '';
+            // Overflow of a bottom-aligned box runs off its top edge, where scrollHeight cannot see it.
+            floatingEl.style.justifyContent = 'flex-start';
+            floatingEl.style.maxHeight = `${maxHeight}px`;
+            // Padding and border sit outside the height, so the box must shrink by what they add.
+            const excess = floatingEl.getBoundingClientRect().height - (room - 1);
+            if (excess > 0) {
+              maxHeight = Math.max(0, maxHeight - excess);
+              floatingEl.style.maxHeight = `${maxHeight}px`;
+            }
+            // A definite height is only needed once the content outgrows the room (so it scrolls).
+            if (floatingEl.scrollHeight > floatingEl.clientHeight) {
+              floatingEl.style.height = `${maxHeight}px`;
+            }
+            scrolled.forEach(([el, top]) => (el.scrollTop = top));
+          },
+        })
+      : undefined;
+
     void computePosition(referenceElement, floatingEl, {
       placement: options.placement,
       strategy: options.strategy,
       middleware: [
         options.offset ? offset(options.offset) : undefined,
-        options.resize
-          ? size({
-              apply({ availableHeight }) {
-                const maxHeightConstraint = options.sizeConstraints?.maxHeight;
-                const maxHeightInPx = maxHeightConstraint?.replace(/px$/, '');
-                const maxHeight = maxHeightInPx
-                  ? Math.min(availableHeight, parseInt(maxHeightInPx))
-                  : availableHeight;
-                if (options.hasShrinkableContent) {
-                  Object.assign(floatingEl.style, {
-                    height: `${maxHeight - 1}px`,
-                  });
-                }
-              },
-            })
-          : undefined,
         ...(options.placement?.includes('-')
           ? [flipMiddleware, shiftMiddleware]
           : [shiftMiddleware, flipMiddleware]),
+        sizeMiddleware,
         ...(options.middleware || []),
       ].filter(Boolean),
     }).then(pos => {

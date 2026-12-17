@@ -129,7 +129,7 @@ export class JigListBox<
 
   protected readonly valueArray = computed(() => {
     const v = this.value();
-    return (Array.isArray(v) ? v : v ? [v] : []) as JigItemsValue<Items>[];
+    return (Array.isArray(v) ? v : v == null ? [] : [v]) as JigItemsValue<Items>[];
   });
   public readonly currentHighlightedValue = signal<JigItemsValue<Items> | null>(null);
 
@@ -181,7 +181,7 @@ export class JigListBox<
 
     effect(() => {
       const currentHighlightedValue = this.currentHighlightedValue();
-      if (!currentHighlightedValue) {
+      if (currentHighlightedValue == null) {
         return;
       }
       const index = flatItems(this.filteredItems()).findIndex(

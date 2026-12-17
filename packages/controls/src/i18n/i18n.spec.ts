@@ -8,6 +8,8 @@ import { registerTranslationNamespace } from './namespaces';
 declare module './types' {
   interface JigTranslationNamespaces {
     specI18n: { greeting: string };
+    specRaceFirst: { name: string };
+    specRaceLate: { name: string };
   }
 }
 
@@ -69,5 +71,59 @@ describe('I18n', () => {
     await expect.poll(() => i18n.namespace('specI18n')()?.greeting).toBe('Hallo');
     expect(i18n.translations.specI18n_greeting()).toBe('Hallo');
     expect(i18n.translations.calendar_today()).toBe('Heute');
+  });
+
+  it('keeps a namespace registered while an earlier, slower load is still running', async () => {
+    document.documentElement.lang = 'de';
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => (release = resolve));
+    let calls = 0;
+    registerTranslationNamespace('specRaceFirst', {
+      en: async () => ({ name: 'first' }),
+      de: async () => {
+        // Only the first load is held back.
+        if (calls++ === 0) await gate;
+        return { name: 'erste' };
+      },
+    });
+    const i18n = setup();
+    TestBed.tick();
+
+    registerTranslationNamespace('specRaceLate', {
+      en: async () => ({ name: 'late' }),
+      de: async () => ({ name: 'spaet' }),
+    });
+    TestBed.tick();
+    await expect.poll(() => i18n.namespace('specRaceLate')()?.name).toBe('spaet');
+
+    release();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(i18n.namespace('specRaceLate')()?.name).toBe('spaet');
+    expect(i18n.namespace('specRaceFirst')()?.name).toBe('erste');
+  });
+
+  it('shows the new language when the language changes during a slower load', async () => {
+    document.documentElement.lang = 'de';
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => (release = resolve));
+    let calls = 0;
+    registerTranslationNamespace('specRaceFirst', {
+      en: async () => ({ name: 'first' }),
+      de: async () => {
+        if (calls++ === 0) await gate;
+        return { name: 'erste' };
+      },
+    });
+    const i18n = setup();
+    TestBed.tick();
+
+    i18n.setLanguage('en');
+    TestBed.tick();
+    await expect.poll(() => i18n.namespace('specRaceFirst')()?.name).toBe('first');
+
+    release();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(i18n.language()).toBe('en');
+    expect(i18n.namespace('specRaceFirst')()?.name).toBe('first');
   });
 });

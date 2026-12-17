@@ -233,9 +233,9 @@ export class JigMenu extends MenuTemplates implements Openable {
       throw new JigError('JigMenu', 'Popover element is not available.');
     }
     if (popoverEl.open()) {
-      popoverEl.hide();
+      this.hide();
     } else {
-      popoverEl.open();
+      this.show();
     }
   }
 

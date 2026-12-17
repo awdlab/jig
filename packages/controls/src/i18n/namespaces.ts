@@ -71,7 +71,8 @@ export async function loadTranslationNamespaces(
   const result: Record<string, Record<string, unknown>> = {};
   await Promise.all(
     [...namespaces].map(async ([namespace, { base, extensions }]) => {
-      const sources = [base, ...extensions].filter(source => !!source);
+      if (!base) return;
+      const sources = [base, ...extensions];
       const loaded = await Promise.all(
         tags.flatMap(tag => sources.map(source => source[tag]?.() ?? Promise.resolve(undefined)))
       );

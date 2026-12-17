@@ -51,6 +51,9 @@ A checkbox indicator is shown per option by default in this mode (`checkbox`
 defaults to `multiple`), and the selected set can be rendered with a
 `#selectedItems` template.
 
+A value without a matching option (for example the id of an item that is not loaded yet) is
+not displayed, but it stays in the value: selecting or deselecting other options keeps it.
+
 {{ demo: Demo_Select_Multiple }}
 
 ### Custom Templates
