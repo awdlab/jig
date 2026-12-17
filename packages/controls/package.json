@@ -33,8 +33,9 @@
     "api-docs:generate": "tsx ../../tools/api-docs-gen.ts"
   },
   "dependencies": {
-    "@iconify/types": "^2.0.0",
     "@awdlab/jig-custom-types": "workspace:*",
+    "@awdlab/jig-themes": "workspace:*",
+    "@iconify/types": "^2.0.0",
     "tslib": "^2.8.1"
   },
   "peerDependencies": {
@@ -44,7 +45,6 @@
     "@angular/forms": "catalog:",
     "@angular/platform-browser": "catalog:",
     "@angular/router": "catalog:",
-    "@awdlab/jig-themes": "workspace:*",
     "@floating-ui/dom": "^1.8.0",
     "@iconify/icons-tabler": "^1.0.0",
     "@ngneers/signal-translate": "^22.0.0",
