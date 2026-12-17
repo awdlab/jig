@@ -48,12 +48,4 @@ tab order.
 ### More than the toolbar
 
 `instance` is the Tiptap `Editor` once it has loaded, for commands the toolbar
-doesn't cover.
-
-```ts
-protected readonly editor = viewChild.required(JigEditor);
-
-insertSignature() {
-  this.editor().instance()?.chain().focus().insertContent('<p>Best, Sam</p>').run();
-}
-```
+doesn't cover. [Editor Toolbar](/complex-controls/editor-toolbar) has an example.

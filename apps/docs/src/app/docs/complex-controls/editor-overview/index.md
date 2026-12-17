@@ -37,20 +37,6 @@ export const appConfig: ApplicationConfig = {
 When you use several complex controls, add them in one call:
 `nova.with(novaPlanner, novaEditor, novaChart)`.
 
-### Usage
-
-```ts
-import { JigEditor } from '@awdlab/jig/editor';
-
-@Component({
-  imports: [JigEditor],
-  template: `<jig-editor label="Notes" placeholder="Write something…" [(value)]="html" />`,
-})
-export class Notes {
-  html = signal('<p>Hello</p>');
-}
-```
-
 ### Concepts
 
 - **The value is HTML.** An empty document is `''`, never `<p></p>`, so

@@ -3,7 +3,7 @@ import { css } from '@awdlab/jig-themes/api';
 import type { editorControlTemplate } from '@awdlab/jig-themes/templates/editor';
 
 type EditorClass = (typeof editorControlTemplate)['classNames'][number];
-type EditorDependency = 'toolbar' | 'tool';
+type EditorDependency = 'toolbar' | 'tool' | 'link-field';
 
 /** The resolved theme values the shared editor styles are built from. */
 export type EditorThemeTokens = {
@@ -84,8 +84,13 @@ export function editorThemeCss(
       line-height: 2.25rem;
       border-radius: calc(${t.radius} - 2px);
     }
-    /* Scoped under the root to outrank the icon button's own resting and hover fills. */
-    ${c('root')} ${d('tool')} {
+    /* Outside the editor the toolbar carries its own frame. */
+    ${d('toolbar')}[data-detached] {
+      border: 1px solid ${t.line};
+      border-radius: ${t.radius};
+    }
+    /* Scoped under the toolbar to outrank the icon button's own resting and hover fills. */
+    ${d('toolbar')} ${d('tool')} {
       &:hover:not(:disabled) {
         background: color-mix(in srgb, ${t.text} 8%, transparent);
         color: ${t.text};
@@ -104,10 +109,8 @@ export function editorThemeCss(
       margin-inline: ${t.padSm};
       background: ${t.line};
     }
-    ${c('content')} {
-      padding: ${t.padLg} calc(${t.padLg} * 1.25);
-    }
     ${c('editable')} {
+      padding: ${t.padLg} calc(${t.padLg} * 1.25);
       line-height: 1.65;
       & > * + * {
         margin-top: 0.75em;
@@ -202,12 +205,14 @@ export function editorThemeCss(
       display: flex;
       align-items: center;
       gap: ${t.padSm};
-      padding: ${t.padSm};
-      border-bottom: 1px solid ${t.line};
-      background: ${t.subtle};
-      input {
+      width: min(24rem, calc(100vw - 2rem));
+      ${d('link-field')} {
         flex: 1 1 auto;
         min-width: 0;
+      }
+      > button {
+        flex: none;
+        white-space: nowrap;
       }
     }
   `;

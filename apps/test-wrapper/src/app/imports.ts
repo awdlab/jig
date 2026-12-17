@@ -18,7 +18,10 @@ export const IMPORTS = {
   defer: () => import('@awdlab/jig/defer').then(m => m.JigDefer),
   dialog: () => import('@awdlab/jig/dialog').then(m => m.JigDialog),
   drawer: () => import('@awdlab/jig/drawer').then(m => m.JigDrawer),
-  editor: () => import('@awdlab/jig/editor').then(m => m.JigEditor),
+  editor: () => [
+    import('@awdlab/jig/editor').then(m => m.JigEditor),
+    import('@awdlab/jig/editor').then(m => m.JigEditorToolbar),
+  ],
   dropdownList: () => import('@awdlab/jig/dropdown-list').then(m => m.JigDropdownList),
   dummyComponent: () => import('./helper-components/dummy').then(m => m.DummyComponent),
   editInplace: () => import('@awdlab/jig/edit-inplace').then(m => m.JigEditInplace),

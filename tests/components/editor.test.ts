@@ -49,6 +49,8 @@ test('toolbar formats the selection and reports its state', async ({ page }, tes
   await editor.tool('Bold').click();
   await editor.expectToolPressed('Bold', true);
   await expectValue(handle, '<p><strong>Hello</strong></p>');
+  await page.mouse.move(600, 400);
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
   await expectScreenshot(page, testInfo, 'bold');
 
   await editor.tool('Bold').click();
@@ -68,6 +70,11 @@ test('applies a link from the link form', async ({ page }) => {
   await editor.content.click();
   await page.keyboard.press('ControlOrMeta+a');
   await editor.tool('Link').click();
+  await expect(editor.linkInput).toBeFocused();
+  const button = (await editor.tool('Link').boundingBox())!;
+  const field = (await editor.linkInput.boundingBox())!;
+  expect(field.y).toBeGreaterThan(button.y + button.height);
+  expect(Math.abs(field.x - button.x)).toBeLessThan(24);
   await editor.linkInput.fill('https://example.com');
   await editor.linkInput.press('Enter');
   const log = (await handle.getOutputLog()) as { value: string[] };
@@ -129,4 +136,102 @@ test('is accessible', async ({ page }) => {
   );
   await new JigEditorHarness(page.locator('jig-editor')).expectReady();
   await expectNoA11yViolations(page);
+});
+
+test('tools and features decide what the document keeps', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-editor label="Notes" [value]="inputs().value" [tools]="inputs().tools" [features]="['heading2']" />`,
+      imports: ['editor'],
+    },
+    {
+      inputs: {
+        value: '<h1>One</h1><h2>Two</h2><blockquote><p>Quote</p></blockquote>',
+        tools: ['bold'],
+      },
+    }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await expect(editor.toolbar.getByRole('button')).toHaveCount(1);
+  await expect(editor.content.locator('h2')).toHaveText('Two');
+  await expect(editor.content.locator('h1, blockquote')).toHaveCount(0);
+
+  await handle.setInputs({
+    value: '<h1>One</h1><h2>Two</h2><blockquote><p>Quote</p></blockquote>',
+    tools: ['bold', 'blockquote'],
+  });
+  await expect(editor.content.locator('blockquote')).toHaveText('Quote');
+  await expect(editor.content.locator('h1')).toHaveCount(0);
+});
+
+test('popover overflow collapses the tools that do not fit', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-editor style="width: 16rem" label="Notes" toolbarOverflow="popover" />`,
+    imports: ['editor'],
+  });
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await editor.toolbar.getByRole('button', { name: 'Show more' }).click();
+  await expect(page.locator('jig-popover').getByRole('button', { name: 'Link' })).toBeVisible();
+});
+
+test('a toolbar template renders and runs the tools', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-editor label="Notes" value="<p>Hi</p>" [tools]="['bold', '|', 'italic']">
+      <ng-template #toolbar let-tools>
+        @for (tool of tools; track $index) {
+          @if (tool !== '|') {
+            <button data-testid="tool" [attr.aria-pressed]="tool.active" (mousedown)="$event.preventDefault()" (click)="tool.run($event)">{{ tool.name }}</button>
+          }
+        }
+      </ng-template>
+    </jig-editor>`,
+    imports: ['editor'],
+  });
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await expect(page.getByTestId('tool')).toHaveText(['Bold', 'Italic']);
+  await expect(editor.toolbar).toHaveCount(0);
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.getByTestId('tool').first().click();
+  await expect(editor.content.locator('strong')).toHaveText('Hi');
+  await expect(page.getByTestId('tool').first()).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('jig-editor-toolbar moves the toolbar out of the editor', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-editor-toolbar data-testid="outlet" [editor]="notes" />
+      <jig-editor #notes label="Notes" value="<p>Hi</p>" [tools]="['bold', 'link']" />`,
+    imports: ['editor'],
+  });
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  const outlet = page.getByTestId('outlet');
+  await expect(editor.toolbar).toHaveCount(0);
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await outlet.getByRole('button', { name: 'Bold' }).click();
+  await expect(editor.content.locator('strong')).toHaveText('Hi');
+  await expect(outlet.getByRole('button', { name: 'Bold' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+  await outlet.getByRole('button', { name: 'Link' }).click();
+  await expect(editor.linkInput).toBeFocused();
+  const button = (await outlet.getByRole('button', { name: 'Link' }).boundingBox())!;
+  const field = (await editor.linkInput.boundingBox())!;
+  expect(field.y).toBeGreaterThan(button.y + button.height);
+});
+
+test('the whole document area takes clicks', async ({ page }) => {
+  await loadComponent(page, { template: `<jig-editor label="Notes" />`, imports: ['editor'] });
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  const area = page.locator('jig-editor .jig-editor-content');
+  const box = (await area.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 4, box.y + box.height - 4);
+  await expect(editor.content).toBeFocused();
 });

@@ -61,7 +61,7 @@ export const editorStyles = createThemePart({
           box-shadow: none;
         }
       }
-      ${c('root')} ${d('tool')} {
+      ${d('toolbar')} ${d('tool')} {
         &[aria-pressed='true'],
         &[aria-pressed='true']:hover:not(:disabled) {
           background: ${v('color.primary.500')};

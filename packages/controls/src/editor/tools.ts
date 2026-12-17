@@ -17,6 +17,7 @@ import tablerUnderline from '@iconify/icons-tabler/underline.js';
 
 import type { IconType } from '@awdlab/jig-custom-types';
 import type { Editor } from '@tiptap/core';
+import type { StarterKitOptions } from '@tiptap/starter-kit';
 
 /** A button of the editor toolbar; `'|'` draws a separator. */
 export type EditorTool =
@@ -37,6 +38,22 @@ export type EditorTool =
   | 'undo'
   | 'redo'
   | '|';
+
+/** A formatting the document supports, with its shortcuts and markdown input rules. */
+export type EditorFeature = Exclude<EditorTool, '|' | 'undo' | 'redo'>;
+
+/** A toolbar button's live state, for templates that render their own toolbar. */
+export interface EditorToolState {
+  tool: Exclude<EditorTool, '|'>;
+  /** The translated button label. */
+  name: string;
+  icon: IconType;
+  /** Whether the selection already has this formatting. */
+  active: boolean;
+  enabled: boolean;
+  /** Applies the tool; `link` opens the link popover at the clicked button when given the click event, else at the selection. */
+  run: (event?: Event) => void;
+}
 
 /** The toolbar of an editor that doesn't set `tools`. */
 export const DEFAULT_EDITOR_TOOLS: readonly EditorTool[] = [
@@ -141,3 +158,29 @@ export const EDITOR_TOOLS: Record<Exclude<EditorTool, '|'>, EditorToolDefinition
     enabled: editor => editor.isEditable && editor.can().redo(),
   },
 };
+
+/** StarterKit options that enable exactly `features`; paragraphs, line breaks and history are always on. */
+export function starterKitOptions(
+  features: ReadonlySet<EditorFeature>
+): Partial<StarterKitOptions> {
+  const toggle = (feature: EditorFeature) => (features.has(feature) ? undefined : false);
+  const levels = ([1, 2, 3] as const).filter(level => features.has(`heading${level}`));
+  const lists = features.has('bulletList') || features.has('orderedList') ? undefined : false;
+  return {
+    bold: toggle('bold'),
+    italic: toggle('italic'),
+    underline: toggle('underline'),
+    strike: toggle('strike'),
+    code: toggle('code'),
+    heading: levels.length ? { levels } : false,
+    bulletList: toggle('bulletList'),
+    orderedList: toggle('orderedList'),
+    listItem: lists,
+    listKeymap: lists,
+    blockquote: toggle('blockquote'),
+    codeBlock: toggle('codeBlock'),
+    horizontalRule: toggle('horizontalRule'),
+    link: features.has('link') ? { openOnClick: false } : false,
+    trailingNode: false,
+  };
+}

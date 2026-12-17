@@ -15,13 +15,15 @@ export const editorStyles = createThemePart({
         min-height: 0;
       }
       ${c('content')} {
+        display: flex;
+        flex-direction: column;
         flex: 1 1 auto;
         min-height: var(--jig-editor-min-height, 8rem);
         overflow: auto;
       }
       ${c('editable')} {
+        flex: 1 0 auto;
         outline: none;
-        min-height: 100%;
         white-space: pre-wrap;
         overflow-wrap: anywhere;
       }
