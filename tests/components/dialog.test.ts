@@ -481,6 +481,38 @@ test('a press that starts inside and ends on the backdrop does not close', async
   expect((await handle.getOutputLog())['open']).toBeUndefined();
 });
 
+test('a resized dialog is clamped to the viewport, not the page content', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <jig-dialog title="Resizable" [open]="inputs().open" [modal]="true" [resizable]="true">
+          Content
+        </jig-dialog>
+      `,
+      imports: ['dialog'],
+    },
+    { inputs: { open: true } }
+  );
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  await dialog.expectOpened();
+
+  // A resize as the directive sees it: a press on the host, then a size change.
+  await dialog.wrapper.evaluate(el => {
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    el.style.height = '2000px';
+  });
+  await nextFrames(page);
+
+  const viewport = page.viewportSize()!;
+  await expect
+    .poll(async () => {
+      const box = (await dialog.wrapper.boundingBox())!;
+      return Math.round(box.y + box.height);
+    })
+    .toBe(viewport.height);
+});
+
 function nextFrames(page: import('@playwright/test').Page) {
   return page.evaluate(
     () =>

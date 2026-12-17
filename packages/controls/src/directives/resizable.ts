@@ -149,17 +149,16 @@ export class JigResizable {
       // If the element is also movable, bake its position to avoid misplacement after resizing
       this._jigMovable?.bakePosition();
 
-      // calculate the max width & height of the element based on the size, position & body
-
-      const bodyWidth = this._document.body.clientWidth;
-      const bodyHeight = this._document.body.clientHeight;
-
+      // The root's client box is the viewport, whatever the height of the page content.
+      const viewport = this._document.documentElement;
       const elRect = this._el.nativeElement.getBoundingClientRect();
 
       // Growth runs toward the inline-end, so the room available is measured from
       // the opposite edge under RTL.
-      const maxWidth = isRtl(this._el.nativeElement) ? elRect.right : bodyWidth - elRect.left;
-      const maxHeight = bodyHeight - elRect.top;
+      const maxWidth = isRtl(this._el.nativeElement)
+        ? elRect.right
+        : viewport.clientWidth - elRect.left;
+      const maxHeight = viewport.clientHeight - elRect.top;
 
       const inputMaxWidth = this.sizeLimits()?.maxWidth;
       const inputMaxHeight = this.sizeLimits()?.maxHeight;
