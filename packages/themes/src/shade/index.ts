@@ -5,6 +5,7 @@ import { accordionPanelStyles } from '@awdlab/jig-themes/shade/accordion-panel';
 import { movableStyles, resizableStyles, scrollShadowStyles } from '@awdlab/jig-themes/shade/api';
 import { avatarGroupStyles, avatarStyles } from '@awdlab/jig-themes/shade/avatar';
 import { badgeStyles } from '@awdlab/jig-themes/shade/badge';
+import { boardStyles } from '@awdlab/jig-themes/shade/board';
 import {
   animation,
   backdrop,
@@ -103,6 +104,7 @@ export const shade = createTheme(
     avatarStyles,
     backdrop,
     badgeStyles,
+    boardStyles,
     breadcrumbStyles,
     buttonGroupStyles,
     buttonStyles,

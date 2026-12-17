@@ -10,6 +10,7 @@ export interface ThemeTemplate {
   avatar: Awaited<typeof import('./avatar/index.js')>['avatarControlTemplate'];
   avatarGroup: Awaited<typeof import('./avatar/index.js')>['avatarGroupControlTemplate'];
   badge: Awaited<typeof import('./badge/index.js')>['badgeControlTemplate'];
+  board: Awaited<typeof import('./board/index.js')>['boardControlTemplate'];
   breadcrumb: Awaited<typeof import('./breadcrumb/index.js')>['breadcrumbControlTemplate'];
   button: Awaited<typeof import('./button/index.js')>['buttonControlTemplate'];
   buttonGroup: Awaited<typeof import('./button-group/index.js')>['buttonGroupControlTemplate'];

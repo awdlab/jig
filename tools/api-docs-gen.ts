@@ -25,7 +25,12 @@ const OUT_DIR = '../../apps/docs/src/app/docs/_generated';
 
 const options: TypeDocOptions = {
   tsconfig: './tsconfig.typedoc.json',
-  entryPoints: ['./src/**/*.ts', '../planner/src/**/*.ts'],
+  entryPoints: [
+    './src/**/*.ts',
+    '../planner/src/**/*.ts',
+    '../editor/src/**/*.ts',
+    '../chart/src/**/*.ts',
+  ],
   exclude: ['**/tests/**', '**/*.spec.ts', '**/*.test.ts', '**/test-setup.ts'],
   searchInComments: true,
   outputs: [
@@ -282,6 +287,10 @@ const MODULE_PREFIXES: [from: string, to: string][] = [
   ['controls/src', 'index'],
   ['planner/src/', 'jig-planner/'],
   ['planner/src', 'jig-planner'],
+  ['editor/src/', 'jig-editor/'],
+  ['editor/src', 'jig-editor'],
+  ['chart/src/', 'jig-chart/'],
+  ['chart/src', 'jig-chart'],
 ];
 
 /** Both packages are entry points, so TypeDoc names modules from `packages/`; restore the docs names. */

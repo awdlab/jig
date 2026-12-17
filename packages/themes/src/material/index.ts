@@ -9,6 +9,7 @@ import {
 } from '@awdlab/jig-themes/material/api';
 import { avatarGroupStyles, avatarStyles } from '@awdlab/jig-themes/material/avatar';
 import { badgeStyles } from '@awdlab/jig-themes/material/badge';
+import { boardStyles } from '@awdlab/jig-themes/material/board';
 import {
   animation,
   backdrop,
@@ -112,6 +113,7 @@ export const material = createTheme(
     avatarStyles,
     backdrop,
     badgeStyles,
+    boardStyles,
     breadcrumbStyles,
     buttonGroupStyles,
     buttonStyles,

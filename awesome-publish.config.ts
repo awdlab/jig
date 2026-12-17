@@ -15,7 +15,7 @@ export default defineConfig({
   // Build the 7 publishable packages (in dependency order) — not the docs app,
   // test-wrapper or isolated. Runs at the repo root before packing.
   buildCommand:
-    'pnpm --filter @awdlab/jig --filter @awdlab/jig-themes --filter @awdlab/jig-custom-types --filter @awdlab/jig-playwright --filter @awdlab/jig-mcp --filter @awdlab/jig-planner-themes --filter @awdlab/jig-planner build',
+    'pnpm --filter @awdlab/jig --filter @awdlab/jig-themes --filter @awdlab/jig-custom-types --filter @awdlab/jig-playwright --filter @awdlab/jig-mcp --filter @awdlab/jig-planner-themes --filter @awdlab/jig-planner --filter @awdlab/jig-editor-themes --filter @awdlab/jig-editor --filter @awdlab/jig-chart-themes --filter @awdlab/jig-chart build',
   access: 'public',
   // Provenance requires a PUBLIC source repo; awdlab/jig is private, so
   // npm rejects it with E422. Re-enable if the repo is ever made public.

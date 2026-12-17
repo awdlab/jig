@@ -3,6 +3,7 @@ import { accordionPanelStyles } from '@awdlab/jig-themes/base/accordion-panel';
 import { movableStyles, resizableStyles, scrollShadowStyles } from '@awdlab/jig-themes/base/api';
 import { avatarGroupStyles, avatarStyles } from '@awdlab/jig-themes/base/avatar';
 import { badgeStyles } from '@awdlab/jig-themes/base/badge';
+import { boardStyles } from '@awdlab/jig-themes/base/board';
 import { breadcrumbStyles } from '@awdlab/jig-themes/base/breadcrumb';
 import { buttonStyles } from '@awdlab/jig-themes/base/button';
 import { buttonGroupStyles } from '@awdlab/jig-themes/base/button-group';
@@ -69,6 +70,7 @@ export const baseStyles = {
   avatar: avatarStyles,
   avatarGroup: avatarGroupStyles,
   badge: badgeStyles,
+  board: boardStyles,
   breadcrumb: breadcrumbStyles,
   button: buttonStyles,
   buttonGroup: buttonGroupStyles,

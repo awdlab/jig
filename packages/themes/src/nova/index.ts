@@ -5,6 +5,7 @@ import { accordionPanelStyles } from '@awdlab/jig-themes/nova/accordion-panel';
 import { movableStyles, resizableStyles, scrollShadowStyles } from '@awdlab/jig-themes/nova/api';
 import { avatarGroupStyles, avatarStyles } from '@awdlab/jig-themes/nova/avatar';
 import { badgeStyles } from '@awdlab/jig-themes/nova/badge';
+import { boardStyles } from '@awdlab/jig-themes/nova/board';
 import {
   animation,
   backdrop,
@@ -108,6 +109,7 @@ export const nova = createTheme(
     avatarStyles,
     backdrop,
     badgeStyles,
+    boardStyles,
     breadcrumbStyles,
     buttonGroupStyles,
     buttonStyles,
