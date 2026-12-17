@@ -41,7 +41,6 @@ export class LanguageSwitcher {
 | `isLanguage(tag)`        | Whether that tag is currently active.                                   |
 | `translate(key, params)` | One-off lookup with interpolation.                                      |
 | `translations`           | The signal tree behind every built-in string.                           |
-| `namespace(key)`         | The strings another package registered under `key`, as a signal.        |
 
 ### Initial language and `<html lang>`
 
@@ -103,48 +102,6 @@ key path.
 
 Custom loaders are additional languages; the built-in `en` and `de` always
 resolve to the shipped translations.
-
-### Strings from other packages
-
-Packages built on jig, such as `@awdlab/jig/planner`, keep their strings in the
-same `I18n` service under their own base key, so they switch language with
-everything else. A package registers its strings once, with English as the
-fallback for every key, and adds the key to `JigTranslationNamespaces`:
-
-```ts
-import { registerTranslationNamespace } from '@awdlab/jig/i18n';
-
-declare module '@awdlab/jig/i18n' {
-  interface JigTranslationNamespaces {
-    scheduler: SchedulerTranslations;
-  }
-}
-
-registerTranslationNamespace('scheduler', {
-  en: () => import('./i18n/en').then(m => m.en),
-  de: () => import('./i18n/de').then(m => m.de),
-});
-```
-
-The strings are then part of `translations`, prefixed with the key
-(`translations.scheduler_title()`), and `namespace('scheduler')` returns the
-whole group as a signal. A namespace registered after the language has loaded
-reloads it. A namespace can't replace a built-in group: built-in keys win.
-
-Apps add languages or override single strings of a namespace through
-`translationNamespaces`; missing keys fall back to the package's strings for
-that language, then to English:
-
-```ts
-provideJigControls({
-  theme: { preset: nova },
-  translationNamespaces: {
-    planner: { de: async () => ({ today: 'Jetzt' }) },
-  },
-});
-```
-
-`extendTranslationNamespace(key, loaders)` does the same outside the config.
 
 ### Interpolation
 

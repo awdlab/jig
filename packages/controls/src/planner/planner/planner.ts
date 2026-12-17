@@ -41,7 +41,6 @@ import {
   formatSpanTime,
   formatTime,
 } from '../format';
-import { injectPlannerTranslations, interpolate } from '../i18n';
 import { BUILT_IN_ITEM_TYPES, itemFlag, keyCombination, type PlannerItemType } from '../item-types';
 import {
   dayMarkers,
@@ -379,7 +378,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   private readonly _document = inject(DOCUMENT);
   private readonly _platform = inject(Platform);
-  private readonly _i18n = inject(I18n, { optional: true });
+  private readonly _i18n = inject(I18n);
   private readonly _providedFeatures = (inject(PLANNER_FEATURES, { optional: true }) ?? []).flat();
   private readonly _destroyRef = inject(DestroyRef);
 
@@ -389,10 +388,8 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   // ---- Settings -------------------------------------------------------------------------------
 
-  protected readonly appliedLocale = computed(
-    () => this.locale() ?? this._i18n?.language() ?? 'en'
-  );
-  protected readonly strings = injectPlannerTranslations();
+  protected readonly appliedLocale = computed(() => this.locale() ?? this._i18n.language());
+  protected readonly i18n = this._i18n.translations;
   protected readonly appliedTimeZone = computed(() => this.timeZone() ?? Temporal.Now.timeZoneId());
   private readonly _firstDay = computed(() => ISO_WEEKDAY[this.firstDayOfWeek()]);
   private readonly _hidden = computed(() => new Set(this.hiddenDays().map(d => ISO_WEEKDAY[d])));
@@ -430,7 +427,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     )
   );
   protected readonly regionLabel = computed(
-    () => this.label() ?? interpolate(this.strings().region, { range: this.rangeTitle() })
+    () => this.label() ?? this.i18n['planner_region']({ range: this.rangeTitle() })
   );
 
   private readonly _visibleCalendars = computed(() =>
@@ -697,7 +694,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
         key: weekStart.toString(),
         index,
         weekNumber,
-        weekNumberLabel: interpolate(this.strings().weekNumber, { week: String(weekNumber) }),
+        weekNumberLabel: this.i18n['planner_weekNumber']({ week: weekNumber }),
         days: dates.map((date, column) => ({
           key: date.toString(),
           date,
@@ -829,12 +826,13 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   });
 
   protected moreLabel(count: number): string {
-    return interpolate(this.strings().more, { count });
+    return this.i18n['planner_more']({ count });
   }
 
   private itemCountLabel(count: number, plural: Intl.PluralRules): string {
-    const forms = this.strings().itemCount;
-    return interpolate(plural.select(count) === 'one' ? forms.one : forms.other, { count });
+    return plural.select(count) === 'one'
+      ? this.i18n['planner_itemCount_one']({ count })
+      : this.i18n['planner_itemCount_other']({ count });
   }
 
   protected readonly yearWeekdays = computed(() => {
@@ -1207,8 +1205,6 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   /** The localized title of the visible range, e.g. for a custom toolbar. */
   public readonly title = this.rangeTitle;
-  /** The planner strings in the active language. */
-  public readonly translations = computed(() => this.strings());
 
   // ---- Rendering helpers ----------------------------------------------------------------------
 
@@ -1271,14 +1267,14 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const tz = this.appliedTimeZone();
     const locale = this.appliedLocale();
     if ('point' in span) return formatTime(span.point, locale, tz, this.timeFormat());
-    if (span.allDay) return this.strings().allDay;
+    if (span.allDay) return this.i18n['planner_allDay']();
     const days = spanDays(span, tz);
     const first = days.start.equals(date);
     const last = days.end.subtract({ days: 1 }).equals(date);
     if (first && last) return formatSpanTime(span, locale, tz, this.timeFormat());
     if (first) return `${formatTime(span.start, locale, tz, this.timeFormat())} –`;
     if (last) return `– ${formatTime(span.end, locale, tz, this.timeFormat())}`;
-    return this.strings().allDay;
+    return this.i18n['planner_allDay']();
   }
 
   /** Up and Down move between agenda items. */
@@ -1300,7 +1296,6 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   ): PlannerItemView<T> {
     const tz = this.appliedTimeZone();
     const locale = this.appliedLocale();
-    const strings = this.strings();
     const definition = entry.definition;
     const item = entry.item;
     const timeLabel = formatSpanTime(entry.span, locale, tz, this.timeFormat());
@@ -1311,9 +1306,9 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
           ? ''
           : formatTime(entry.span.start, locale, tz, this.timeFormat());
     const color = this.colorOf(entry.calendar);
-    const title = item.title || strings.untitled;
+    const title = item.title || this.i18n['planner_untitled']();
     const labelContext = { calendar: entry.calendar, timeLabel, placement };
-    const stateLabel = definition.stateLabel?.(item, strings);
+    const stateLabel = definition.stateLabel?.(item, { done: this.i18n['planner_done']() });
     // The default name starts with the text the built-in templates show, so it contains the visible label.
     const location = (item as Partial<PlannerEvent>).location;
     const shown =
@@ -1328,7 +1323,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       definition.label?.(item, labelContext) ??
       [
         shown.filter(Boolean).join(' '),
-        placement === 'agenda' ? timeLabel || strings.allDay : '',
+        placement === 'agenda' ? timeLabel || this.i18n['planner_allDay']() : '',
         formatSpanDays(entry.span, locale, tz),
         entry.calendar?.name,
         stateLabel,
@@ -1411,7 +1406,8 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const locale = this.appliedLocale();
     const tz = this.appliedTimeZone();
     const slot = this._slotMinutes();
-    const strings = this.strings();
+    const newItem = this.i18n['planner_newItem'];
+    newItem(); // read here, so a language switch renews the cache
     const calendars = this._calendarMap();
     const time = this.timeFormat(); // read here, so a new format renews the cache
     const cache = new Map<string, string>();
@@ -1427,7 +1423,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
           end: wallClock(target.date, Math.min(minute + slot, MINUTES_PER_DAY), tz),
         };
         const calendar = target.calendarId ? calendars.get(target.calendarId)?.name : undefined;
-        label = interpolate(strings.newItem, {
+        label = newItem({
           range: [formatSpan(span, locale, tz, time), calendar].filter(Boolean).join(', '),
         });
         cache.set(key, label);
@@ -2190,14 +2186,14 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       calendarId,
     });
     this._keyboardEdit.set({ entry, span: next, calendarId, moved, edit });
-    const title = entry.item.title || this.strings().untitled;
+    const title = entry.item.title || this.i18n['planner_untitled']();
     this.announcement.set(
       edit
-        ? interpolate(this.strings().preview, {
+        ? this.i18n['planner_preview']({
             title,
             range: formatSpan(edit.span, this.appliedLocale(), tz, this.timeFormat()),
           })
-        : interpolate(this.strings().notAllowed, { title })
+        : this.i18n['planner_notAllowed']({ title })
     );
     const target = spanDays(next, tz).start;
     if (
@@ -2213,16 +2209,16 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   private confirmKeyboardEdit(): void {
     const editing = this._keyboardEdit();
     if (!editing) return;
-    const title = editing.entry.item.title || this.strings().untitled;
+    const title = editing.entry.item.title || this.i18n['planner_untitled']();
     if (!editing.edit) {
-      this.announcement.set(interpolate(this.strings().notAllowed, { title }));
+      this.announcement.set(this.i18n['planner_notAllowed']({ title }));
       return;
     }
     const edit = editing.edit;
     this._keyboardEdit.set(null);
     this.commit(edit, editing.entry);
     this.announcement.set(
-      interpolate(edit.action === 'move' ? this.strings().moved : this.strings().resized, {
+      this.i18n[edit.action === 'move' ? 'planner_moved' : 'planner_resized']({
         title,
         range: formatSpan(
           edit.span,
@@ -2240,7 +2236,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const editing = this._keyboardEdit();
     if (!editing) return;
     this._keyboardEdit.set(null);
-    if (announce) this.announcement.set(this.strings().editCancelled);
+    if (announce) this.announcement.set(this.i18n['planner_editCancelled']());
     this.focusItem(editing.entry.item.id);
   }
 

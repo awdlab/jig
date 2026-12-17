@@ -1,10 +1,10 @@
 @if (tools().length) {
-  <jig-toolbar [ptInt]="this" [ptDep]="'toolbar'" [attr.aria-label]="strings().toolbar">
+  <jig-toolbar [ptInt]="this" [ptDep]="'toolbar'" [attr.aria-label]="i18n['editor_toolbar']()">
     @for (tool of tools(); track $index) {
       @if (tool === '|') {
         <span [ptInt]="this" [ptClass]="'separator'" aria-hidden="true"></span>
       } @else {
-        @let name = strings()[tool];
+        @let name = toolName(tool);
         <button
           jigButton
           type="button"
@@ -31,15 +31,15 @@
         #linkInput
         jigInput
         type="url"
-        [attr.aria-label]="strings().linkAddress"
+        [attr.aria-label]="i18n['editor_linkAddress']()"
         (keydown.enter)="applyLink(linkInput.value); $event.preventDefault()"
         (keydown.escape)="closeLinkForm()"
       />
       <button jigButton type="button" (click)="applyLink(linkInput.value)">
-        {{ strings().linkApply }}
+        {{ i18n['editor_linkApply']() }}
       </button>
       <button jigButton type="button" kind="text" color="surface" (click)="removeLink()">
-        {{ strings().linkRemove }}
+        {{ i18n['editor_linkRemove']() }}
       </button>
     </div>
   }

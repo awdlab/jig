@@ -17,9 +17,9 @@ import { JigInput } from '@awdlab/jig/input';
 import { JigToolbar } from '@awdlab/jig/toolbar';
 import { JigTooltip } from '@awdlab/jig/tooltip';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
+import { I18n } from '@awdlab/jig/i18n';
 import { editorControlTemplate } from '@awdlab/jig-themes/editor/templates/editor';
 
-import { injectEditorTranslations } from '../i18n';
 import { EditorTemplates } from './editor-templates';
 import { DEFAULT_EDITOR_TOOLS, EDITOR_TOOLS } from '../tools';
 
@@ -60,7 +60,7 @@ export class JigEditor extends EditorTemplates {
     disabled: () => this.disabled(),
   });
 
-  protected readonly strings = injectEditorTranslations();
+  protected readonly i18n = inject(I18n).translations;
   protected readonly definitions = EDITOR_TOOLS;
   protected readonly linkOpen = signal(false);
 
@@ -123,6 +123,10 @@ export class JigEditor extends EditorTemplates {
   /** Moves focus into the document. */
   public focus(): void {
     this._editor()?.commands.focus();
+  }
+
+  protected toolName(tool: Exclude<EditorTool, '|'>): string {
+    return this.i18n[`editor_${tool}`]();
   }
 
   protected active(tool: Exclude<EditorTool, '|'>): boolean {

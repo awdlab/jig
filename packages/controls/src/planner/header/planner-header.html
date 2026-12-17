@@ -6,14 +6,14 @@
     [ptDep]="'today'"
     (click)="planner().goToToday()"
   >
-    {{ strings().today }}
+    {{ i18n['planner_today']() }}
   </button>
   <button
     jigButton
     [kind]="'icon'"
     [ptInt]="this"
     [ptDep]="'previous'"
-    [attr.aria-label]="strings().previous"
+    [attr.aria-label]="i18n['planner_previous']()"
     (click)="planner().step(-1)"
   >
     @if (iconPrevious(); as icon) {
@@ -27,7 +27,7 @@
     [kind]="'icon'"
     [ptInt]="this"
     [ptDep]="'next'"
-    [attr.aria-label]="strings().next"
+    [attr.aria-label]="i18n['planner_next']()"
     (click)="planner().step(1)"
   >
     @if (iconNext(); as icon) {
@@ -52,7 +52,7 @@
       [options]="viewOptions()"
       [value]="planner().view()"
       (valueChange)="selectView($event)"
-      [label]="strings().viewSwitch"
+      [label]="i18n['planner_viewSwitch']()"
     />
   </div>
 }

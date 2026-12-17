@@ -6,12 +6,9 @@ import {
   provideAppInitializer,
 } from '@angular/core';
 import {
-  extendTranslationNamespace,
   JIG_I18N_OPTIONS,
   registerCustomLanguages,
   type JigI18nOptions,
-  type TranslationNamespace,
-  type TranslationNamespaceLoaders,
   type Translations,
 } from '@awdlab/jig/i18n';
 import { type DeepPartial, Logger, type LogLevel } from '@awdlab/jig/utils';
@@ -25,13 +22,6 @@ export const JIG_CONFIG = new InjectionToken<JigConfig>('JIG_CONFIG');
 export type JigConfig = {
   readonly logLevel: LogLevel;
   readonly customTranslations?: Record<string, () => Promise<Translations>>;
-  /**
-   * Languages or overrides for the strings other packages register under their own base key,
-   * such as `planner`. Missing keys fall back to the package's strings.
-   */
-  readonly translationNamespaces?: {
-    readonly [K in TranslationNamespace]?: TranslationNamespaceLoaders<K>;
-  };
   /**
    * Initial language tag for the built-in strings. Omit it to adopt `<html lang>`,
    * pass `null` for the browser language.
@@ -91,7 +81,6 @@ export type JigConfigInit = DeepPartial<
   | 'theme.colors.*'
   | 'theme.defaults.*'
   | 'customTranslations.*'
-  | 'translationNamespaces.*'
 >;
 
 export const defaultJigConfig: JigConfig = {
@@ -136,7 +125,6 @@ export function provideJigConfig(config?: JigConfigInit): EnvironmentProviders {
       useValue: {
         logLevel: config?.logLevel ?? defaultJigConfig.logLevel,
         customTranslations: config?.customTranslations,
-        translationNamespaces: config?.translationNamespaces,
         language: config?.language,
         syncDocumentLang: config?.syncDocumentLang ?? defaultJigConfig.syncDocumentLang,
         disableAnimations: config?.disableAnimations ?? defaultJigConfig.disableAnimations,
@@ -201,13 +189,6 @@ export function provideJigConfig(config?: JigConfigInit): EnvironmentProviders {
       const config = inject(JIG_CONFIG);
       if (config?.customTranslations) {
         registerCustomLanguages(config.customTranslations);
-      }
-      const namespaces = (config?.translationNamespaces ?? {}) as Record<
-        string,
-        TranslationNamespaceLoaders<TranslationNamespace>
-      >;
-      for (const [namespace, languages] of Object.entries(namespaces)) {
-        extendTranslationNamespace(namespace as TranslationNamespace, languages);
       }
       Logger.logLevel = config.logLevel ?? Logger.logLevel;
     }),

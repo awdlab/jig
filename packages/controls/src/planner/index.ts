@@ -1,7 +1,6 @@
 export * from './types';
 export * from './temporal';
 export * from './format';
-export * from './i18n';
 export * from './item-types';
 export * from './features';
 export * from './recurrence';

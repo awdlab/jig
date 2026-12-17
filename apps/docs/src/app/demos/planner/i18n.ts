@@ -1,11 +1,9 @@
 import { Component, inject } from '@angular/core';
-import { extendTranslationNamespace, I18n, JIG_I18N_OPTIONS } from '@awdlab/jig/i18n';
+import { I18n, JIG_I18N_OPTIONS } from '@awdlab/jig/i18n';
 import { JigSelectButton } from '@awdlab/jig/select-button';
 import { JigPlanner, JigPlannerHeader } from '@awdlab/jig/planner';
 
 import { sampleCalendars, sampleItems } from './sample-data';
-
-extendTranslationNamespace('planner', { de: async () => ({ more: '+{{ count }} mehr' }) });
 
 @Component({
   imports: [JigPlanner, JigPlannerHeader, JigSelectButton],

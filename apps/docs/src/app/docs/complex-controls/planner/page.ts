@@ -8,9 +8,7 @@ import { Demo_Planner_Tasks } from '../../../demos/planner/tasks';
 import { Demo_Planner_Templates } from '../../../demos/planner/templates';
 import { Demo_Planner_Views } from '../../../demos/planner/views';
 
-import { plannerEn } from '@awdlab/jig/planner';
-
-import { i18nNamespaceKeys } from '../../../utils/i18n-doc/i18n-doc-config';
+import { i18nKeys } from '../../../utils/i18n-doc/i18n-doc-config';
 
 import type { JigDocsPage } from '../../../utils/page/types';
 
@@ -41,7 +39,7 @@ export const PlannerPage: JigDocsPage = {
     },
     { kind: 'single', title: 'API', mdFile: 'complex-controls/planner/api.md' },
     { kind: 'single', title: 'A11y', mdFile: 'complex-controls/planner/a11y.md' },
-    i18nNamespaceKeys('planner', plannerEn, {
+    i18nKeys('planner', {
       allDay: 'Label of the all-day row and of all-day items.',
       more: 'Button for the items a busy month day hides; interpolates {{ count }}.',
       today: 'Header button that shows today.',

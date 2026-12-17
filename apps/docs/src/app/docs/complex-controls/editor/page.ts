@@ -6,9 +6,7 @@ import { Demo_Editor_Forms } from '../../../demos/editor/forms';
 import { Demo_Editor_States } from '../../../demos/editor/states';
 import { Demo_Editor_Tools } from '../../../demos/editor/tools';
 
-import { editorEn } from '@awdlab/jig/editor';
-
-import { i18nNamespaceKeys } from '../../../utils/i18n-doc/i18n-doc-config';
+import { i18nKeys } from '../../../utils/i18n-doc/i18n-doc-config';
 
 import type { JigDocsPage } from '../../../utils/page/types';
 
@@ -37,7 +35,7 @@ export const EditorPage: JigDocsPage = {
     },
     { kind: 'single', title: 'API', mdFile: 'complex-controls/editor/api.md' },
     { kind: 'single', title: 'A11y', mdFile: 'complex-controls/editor/a11y.md' },
-    i18nNamespaceKeys('editor', editorEn, {
+    i18nKeys('editor', {
       toolbar: 'Accessible name of the toolbar.',
       bold: 'Name of the bold button.',
       italic: 'Name of the italic button.',

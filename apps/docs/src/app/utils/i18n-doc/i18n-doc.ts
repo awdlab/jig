@@ -52,21 +52,10 @@ export class JigDocsI18n {
   protected readonly rows = computed<I18nRow[]>(() => {
     const data = this.data();
     const en = this._en();
-    if (data.kind !== 'keys') {
+    if (data.kind !== 'keys' || !en) {
       return [];
     }
-    const values = data.values ?? en?.[data.group as keyof Translations];
-    return values ? flatten(data.group, values, data.descriptions) : [];
-  });
-
-  protected readonly namespaced = computed(() => {
-    const data = this.data();
-    return data.kind === 'keys' && data.values !== undefined;
-  });
-
-  protected readonly group = computed(() => {
-    const data = this.data();
-    return data.kind === 'keys' ? data.group : '';
+    return flatten(data.group, en[data.group], data.descriptions);
   });
 
   protected readonly related = computed(() => {

@@ -1,4 +1,5 @@
-import { Component, computed, contentChild, input, TemplateRef } from '@angular/core';
+import { Component, computed, contentChild, inject, input, TemplateRef } from '@angular/core';
+import { I18n } from '@awdlab/jig/i18n';
 import { NgTemplateOutlet } from '@angular/common';
 import { templateTypesFn } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf, JigBase } from '@awdlab/jig/base';
@@ -14,7 +15,7 @@ import type { IconType } from '@awdlab/jig-custom-types';
 /** The part of a planner the header drives; every `JigPlanner` fits, whatever its item type. */
 export type PlannerHeaderTarget = Pick<
   JigPlanner,
-  'view' | 'step' | 'goToToday' | 'showView' | 'title' | 'translations' | 'rangeContext'
+  'view' | 'step' | 'goToToday' | 'showView' | 'title' | 'rangeContext'
 >;
 
 /** The context of the header's title template. */
@@ -82,11 +83,10 @@ export class JigPlannerHeader extends JigBase<'plannerHeader'> {
 
   protected readonly theme = this.injectThemeTemplate(plannerHeaderControlTemplate, 'root');
 
-  protected readonly strings = computed(() => this.planner().translations());
-  protected readonly viewOptions = computed(() => {
-    const strings = this.strings();
-    return this.views().map(view => ({ label: strings.views[view], value: view }));
-  });
+  protected readonly i18n = inject(I18n).translations;
+  protected readonly viewOptions = computed(() =>
+    this.views().map(view => ({ label: this.i18n[`planner_views_${view}`](), value: view }))
+  );
 
   protected selectView(view: PlannerView | null): void {
     if (view) this.planner().view.set(view);

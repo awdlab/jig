@@ -49,7 +49,7 @@ renders is ordinary HTML you can target with `pt` or CSS. The placeholder is the
 ### Internationalization
 
 The toolbar's names and the link form's labels follow the active jig language,
-in English and German. They live in jig's `I18n` service under the `editor` key;
-the editor page's i18n tab lists every key. Add a language or change single
-strings through `translationNamespaces`, as described in
-[Internationalization](/complex-controls/planner-internationalization).
+in English and German. They are part of jig's built-in translations under the
+`editor` key; the editor page's i18n tab lists every key. A language added
+through `customTranslations` includes them, as described in
+[i18n](/guides/i18n).
