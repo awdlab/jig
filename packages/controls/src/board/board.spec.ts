@@ -2,8 +2,9 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideJigControls } from '@awdlab/jig/api/ng';
+import { I18n } from '@awdlab/jig/i18n';
 import { nova } from '@awdlab/jig-themes/nova';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { JigBoard } from './board';
 import { applyBoardColumnMove, applyBoardMove } from './move';
@@ -374,6 +375,14 @@ describe('jig-board', () => {
   });
 
   describe('keyboard column move', () => {
+    // signal-translate echoes the flat key back until translations are loaded.
+    beforeEach(async () => {
+      const i18n = TestBed.inject(I18n);
+      await vi.waitFor(() =>
+        expect(i18n.translations._unsafe['board_columnMove']()).not.toBe('board_columnMove')
+      );
+    });
+
     function movable() {
       const ctx = setup();
       ctx.host.columnsMovable.set(true);
@@ -424,7 +433,7 @@ describe('jig-board', () => {
     });
 
     it('a drop at the same place, Escape and focus loss emit nothing', () => {
-      const { host, handle, column, press, live } = movable();
+      const { host, handle, column, press, live, fixture } = movable();
       handle('doing').focus();
       press(handle('doing'), ' ');
       press(handle('doing'), 'Enter');
@@ -435,6 +444,7 @@ describe('jig-board', () => {
       press(handle('doing'), ' ');
       press(handle('doing'), 'ArrowRight');
       handle('doing').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      fixture.detectChanges();
       expect(host.columnMoves).toEqual([]);
       expect(column('doing').hasAttribute('data-grabbed')).toBe(false);
     });

@@ -333,7 +333,10 @@ export class JigBoard extends BoardTemplates {
   }
 
   private columnIndex(column: BoardColumn): number {
-    return Math.max(0, this.columns().findIndex(c => c.id === column.id));
+    return Math.max(
+      0,
+      this.columns().findIndex(c => c.id === column.id)
+    );
   }
 
   private grabColumn(column: BoardColumn): void {

@@ -38,6 +38,16 @@ export const BoardPage: JigDocsPage = {
       dropped:
         'Announcement when a card is dropped. Receives `title`, `column`, `position` and `total`.',
       cancelled: 'Announcement when a move is cancelled. Receives `title`.',
+      columnMove: 'Label of the move handle in a column header. Receives `title`.',
+      columnInstructions:
+        'Keyboard instructions read to screen reader users when a column move handle is focused.',
+      columnGrabbed:
+        'Announcement when a column is picked up. Receives `title`, `position` and `total`.',
+      columnMoved:
+        'Announcement after an arrow key moves the picked-up column. Receives `title`, `position` and `total`.',
+      columnDropped:
+        'Announcement when a column is dropped. Receives `title`, `position` and `total`.',
+      columnCancelled: 'Announcement when a column move is cancelled. Receives `title`.',
     }),
   ],
 };
