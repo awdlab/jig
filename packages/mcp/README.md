@@ -7,8 +7,10 @@
 **[Model Context Protocol](https://modelcontextprotocol.io) server that teaches AI coding
 agents [@awdlab/jig](https://www.npmjs.com/package/@awdlab/jig)** — every
 control's API, selector and usage, plus the concept guides (theming, colors, passthrough,
-state, …). It covers the [@awdlab/jig-planner](https://www.npmjs.com/package/@awdlab/jig-planner)
-calendar planner too.
+state, …). It covers the complex controls too: the
+[@awdlab/jig-planner](https://www.npmjs.com/package/@awdlab/jig-planner) calendar planner, the
+[@awdlab/jig-editor](https://www.npmjs.com/package/@awdlab/jig-editor) rich text editor and
+[@awdlab/jig-chart](https://www.npmjs.com/package/@awdlab/jig-chart) charts.
 
 [![Main package](https://img.shields.io/badge/Main%20package-%40awdlab%2Fjig-e90464?style=for-the-badge)](https://www.npmjs.com/package/@awdlab/jig)
 [![Documentation](https://img.shields.io/badge/Documentation-jig.awdlab.dev-8514f5?style=for-the-badge)](https://jig.awdlab.dev)

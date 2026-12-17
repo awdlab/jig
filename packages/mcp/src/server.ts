@@ -21,7 +21,8 @@ export function createServer(): McpServer {
     {
       instructions:
         'Knowledge server for @awdlab/jig, an Angular UI component library, and ' +
-        '@awdlab/jig-planner, its calendar planner. Capabilities: ' +
+        'its complex controls @awdlab/jig-planner, @awdlab/jig-editor and @awdlab/jig-chart. ' +
+        'Capabilities: ' +
         '(docs) list_controls / get_control / search_docs; ' +
         '(theming) get_theme_schema / get_control_theme / scaffold_theme_part; ' +
         '(migration) list_migration_sources / map_component / search_migration; ' +

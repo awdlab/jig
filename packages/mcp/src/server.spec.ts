@@ -194,6 +194,31 @@ describe('planner', () => {
   });
 });
 
+describe('editor and chart', () => {
+  it('get_control serves each from its own package', async () => {
+    for (const name of ['editor', 'chart']) {
+      const text = callText(await client.callTool({ name: 'get_control', arguments: { name } }));
+      expect(text).toContain(`jig-${name}`);
+      expect(text).toContain(`@awdlab/jig-${name}`);
+    }
+  });
+
+  it('serves their guides as concepts', () => {
+    expect(pack.concepts.map(c => c.slug)).toEqual(
+      expect.arrayContaining(['editor-overview', 'editor-toolbar', 'chart-overview', 'chart-types'])
+    );
+  });
+
+  it('scaffolds their theme parts from their themes packages', async () => {
+    for (const name of ['editor', 'chart']) {
+      const text = callText(
+        await client.callTool({ name: 'scaffold_theme_part', arguments: { name } })
+      );
+      expect(text).toContain(`from '@awdlab/jig-${name}-themes/templates/${name}'`);
+    }
+  });
+});
+
 describe('migration tools', () => {
   it('list_migration_sources lists the seeded libraries', async () => {
     const text = callText(await client.callTool({ name: 'list_migration_sources', arguments: {} }));

@@ -37,15 +37,21 @@ const TYPEDOC = join(DOCS, '_generated/typedoc.json');
 const COMPONENTS = join(DOCS, 'components');
 const GUIDES = join(DOCS, 'guides');
 const THEME_TEMPLATES = join(REPO_ROOT, 'packages/themes/src/templates');
-const PLANNER_DOCS = join(DOCS, 'planner');
-const PLANNER_SRC = join(REPO_ROOT, 'packages/planner/src');
-const PLANNER_THEME_TEMPLATES = join(REPO_ROOT, 'packages/planner-themes/src/templates');
-/** TypeDoc names planner modules `jig-planner/<path>`; see tools/api-docs-gen.ts. */
-const PLANNER_MODULE = 'jig-planner/';
-/** Planner classes whose usage is documented on a planner guide rather than their own page. */
-const PLANNER_USAGE_PAGES: Record<string, string> = {
-  'planner-item-type': 'item-types',
-  'planner-decoration': 'features',
+const COMPLEX_DOCS = join(DOCS, 'complex-controls');
+/** Complex Controls folders that are served as controls, or not at all, instead of as concepts. */
+const NOT_CONCEPTS = new Set(['introduction', 'planner', 'planner-header', 'editor', 'chart']);
+/** The complex-control packages; TypeDoc names their modules `jig-<name>/<path>` (see tools/api-docs-gen.ts). */
+const PACKAGES = ['planner', 'editor', 'chart'].map(name => ({
+  module: `jig-${name}/`,
+  importPath: `@awdlab/jig-${name}`,
+  src: join(REPO_ROOT, `packages/${name}/src`),
+  templates: join(REPO_ROOT, `packages/${name}-themes/src/templates`),
+  templatesEntry: `@awdlab/jig-${name}-themes/templates`,
+}));
+/** Classes whose usage is documented on a guide rather than their own page. */
+const USAGE_PAGES: Record<string, string> = {
+  'planner-item-type': 'planner-item-types',
+  'planner-decoration': 'planner-features',
 };
 const AUTHORED = resolve(HERE, '../authored');
 const OUT = resolve(HERE, '../data/knowledge-pack.json');
@@ -209,15 +215,15 @@ function buildControls(): PackControl[] {
 
       const kind = controlKind(cls);
       const modName = String(mod.name);
-      const planner = modName.startsWith(PLANNER_MODULE);
+      const pkg = PACKAGES.find(p => modName.startsWith(p.module));
       // Internal control name = last segment of the module path (e.g.
       // `select/select` -> `select`). One module can export several controls
       // (roving group + item); the later ones fall back to their own class name
       // so every entry stays individually addressable by `get_control`.
-      // Planner classes are named after their class (`JigPlannerHeader` -> `planner-header`).
+      // Complex-control classes are named after their class (`JigPlannerHeader` -> `planner-header`).
       const moduleName = modName.split('/').pop()!;
       const name =
-        planner || controls.some(c => c.name === moduleName)
+        pkg || controls.some(c => c.name === moduleName)
           ? identToScope(cls.name.replace(/^Jig/, ''))
           : moduleName;
 
@@ -225,22 +231,22 @@ function buildControls(): PackControl[] {
       const inputs = groupProps(cls, 'Inputs', byId);
       const outputs = groupProps(cls, 'Outputs', byId);
 
-      const mdPath = planner
-        ? join(PLANNER_DOCS, PLANNER_USAGE_PAGES[name] ?? name, 'index.md')
+      const mdPath = pkg
+        ? join(COMPLEX_DOCS, USAGE_PAGES[name] ?? name, 'index.md')
         : join(COMPONENTS, name, 'index.md');
       const rawUsage = existsSync(mdPath) ? readFileSync(mdPath, 'utf-8') : '';
       const usage = stripPlaceholders(rawUsage);
       const classSummary = partsToText(cls.comment?.summary);
-      const summary = planner
+      const summary = pkg
         ? firstSentence(classSummary) || firstSentence(usage) || `The ${cls.name} ${kind}.`
         : firstSentence(usage) || classSummary || `The ${cls.name} ${kind}.`;
 
       const fallbackSelector = kind === 'control' ? `jig-${name}` : `[jig${pascal(name)}]`;
-      const sourceFile = planner
-        ? join(PLANNER_SRC, `${modName.slice(PLANNER_MODULE.length)}.ts`)
+      const sourceFile = pkg
+        ? join(pkg.src, `${modName.slice(pkg.module.length)}.ts`)
         : join(CONTROLS_SRC, `${modName}.ts`);
       const selector = selectorFor(sourceFile, cls.name, fallbackSelector);
-      const importPath = planner ? '@awdlab/jig-planner' : `@awdlab/jig/${modName.split('/')[0]}`;
+      const importPath = pkg?.importPath ?? `@awdlab/jig/${modName.split('/')[0]}`;
 
       controls.push({
         name,
@@ -277,10 +283,9 @@ function buildControls(): PackControl[] {
 function buildConcepts(): PackConcept[] {
   const concepts: PackConcept[] = [];
 
-  function walk(dir: string, trail: string[], skip: ReadonlySet<string> = new Set()): void {
+  function walk(dir: string, trail: string[]): void {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       if (entry.isDirectory()) {
-        if (skip.has(entry.name)) continue;
         walk(join(dir, entry.name), [...trail, entry.name]);
       } else if (entry.name === 'index.md') {
         const raw = readFileSync(join(dir, entry.name), 'utf-8');
@@ -295,8 +300,11 @@ function buildConcepts(): PackConcept[] {
   }
 
   walk(GUIDES, []);
-  // The planner guides; its component pages are served as controls.
-  walk(PLANNER_DOCS, ['planner'], new Set(['planner', 'planner-header']));
+  for (const entry of readdirSync(COMPLEX_DOCS, { withFileTypes: true })) {
+    if (entry.isDirectory() && !NOT_CONCEPTS.has(entry.name)) {
+      walk(join(COMPLEX_DOCS, entry.name), [entry.name]);
+    }
+  }
   concepts.sort((a, b) => a.slug.localeCompare(b.slug));
   return concepts;
 }
@@ -318,7 +326,7 @@ function buildThemeParts(): ThemePart[] {
   const parts: ThemePart[] = [];
   const sources = [
     { dir: THEME_TEMPLATES, entry: '@awdlab/jig-themes/templates' },
-    { dir: PLANNER_THEME_TEMPLATES, entry: '@awdlab/jig-planner-themes/templates' },
+    ...PACKAGES.map(p => ({ dir: p.templates, entry: p.templatesEntry })),
   ];
   for (const source of sources) {
     for (const entry of readdirSync(source.dir, { withFileTypes: true })) {
