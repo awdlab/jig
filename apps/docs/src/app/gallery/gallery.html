@@ -15,13 +15,13 @@
       <span class="text-xs font-semibold tracking-wide uppercase opacity-50">Button</span>
       <div class="flex flex-col gap-2">
         @for (color of buttonColors(); track color) {
-        <div class="flex flex-wrap items-center gap-2">
-          @for (kind of buttonKinds(); track kind) {
-          <button jigButton [kind]="kind" [color]="color">
-            {{ kind === 'icon' ? '★' : kind }}
-          </button>
-          }
-        </div>
+          <div class="flex flex-wrap items-center gap-2">
+            @for (kind of buttonKinds(); track kind) {
+              <button jigButton [kind]="kind" [color]="color">
+                {{ kind === 'icon' ? '★' : kind }}
+              </button>
+            }
+          </div>
         }
       </div>
     </section>
@@ -139,7 +139,7 @@
       <span class="text-xs font-semibold tracking-wide uppercase opacity-50">Chip</span>
       <div class="flex flex-wrap gap-2">
         @for (color of chipColors(); track color) {
-        <jig-chip [color]="color">{{ color }}</jig-chip>
+          <jig-chip [color]="color">{{ color }}</jig-chip>
         }
       </div>
     </section>
@@ -149,11 +149,11 @@
       <span class="text-xs font-semibold tracking-wide uppercase opacity-50">Tag</span>
       <div class="flex flex-col gap-2">
         @for (kind of tagKinds(); track kind) {
-        <div class="flex flex-wrap items-center gap-2">
-          @for (color of tagColors(); track color) {
-          <jig-tag [kind]="kind" [color]="color">{{ color }}</jig-tag>
-          }
-        </div>
+          <div class="flex flex-wrap items-center gap-2">
+            @for (color of tagColors(); track color) {
+              <jig-tag [kind]="kind" [color]="color">{{ color }}</jig-tag>
+            }
+          </div>
         }
       </div>
     </section>
@@ -163,7 +163,7 @@
       <span class="text-xs font-semibold tracking-wide uppercase opacity-50">Hint</span>
       <div class="flex flex-col gap-2">
         @for (kind of hintKinds(); track kind) {
-        <jig-hint [kind]="kind">{{ kind ?? 'default' }} hint</jig-hint>
+          <jig-hint [kind]="kind">{{ kind ?? 'default' }} hint</jig-hint>
         }
       </div>
     </section>
@@ -173,7 +173,7 @@
       <span class="text-xs font-semibold tracking-wide uppercase opacity-50">Message</span>
       <div class="flex flex-wrap gap-2">
         @for (color of messageColors(); track color) {
-        <jig-message [kind]="messageKinds()[0]" [color]="color">{{ color }} message</jig-message>
+          <jig-message [kind]="messageKinds()[0]" [color]="color">{{ color }} message</jig-message>
         }
       </div>
     </section>

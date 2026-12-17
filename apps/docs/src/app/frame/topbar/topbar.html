@@ -22,9 +22,9 @@
         by awdlab
       </a>
       @if (isDocsPage()) {
-      <!-- Desktop only: on mobile (<=900px) the breadcrumb moves into the page
+        <!-- Desktop only: on mobile (<=900px) the breadcrumb moves into the page
              content (see page-renderer), matching the hamburger/sidebar divide. -->
-      <jig-breadcrumb class="nav:block hidden min-w-0 text-base" [items]="breadcrumbItems()" />
+        <jig-breadcrumb class="nav:block hidden min-w-0 text-base" [items]="breadcrumbItems()" />
       }
     </div>
     <div class="flex h-full items-center gap-2 text-2xl text-(--jig-color-surface-800)">
@@ -46,15 +46,15 @@
            landing page has no drawer, so they stay in the topbar there. -->
       <jig-docs-topbar-actions [class]="isDocsPage() ? 'nav:flex hidden' : 'flex'" />
       @if (isDocsPage()) {
-      <button
-        class="hide-when-large"
-        jigButton
-        kind="icon"
-        aria-label="Menu Toggle"
-        (click)="toggleMenu()"
-      >
-        <jig-icon size="28px" [icon]="iconBars" />
-      </button>
+        <button
+          class="hide-when-large"
+          jigButton
+          kind="icon"
+          aria-label="Menu Toggle"
+          (click)="toggleMenu()"
+        >
+          <jig-icon size="28px" [icon]="iconBars" />
+        </button>
       }
     </div>
   </div>

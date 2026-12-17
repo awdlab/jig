@@ -48,12 +48,12 @@
 
         <jig-avatar-group>
           @for (m of members; track m.id) {
-          <jig-avatar
-            [initials]="m.initials"
-            [bgColor]="m.color"
-            [size]="30"
-            [jigTooltip]="m.name"
-          />
+            <jig-avatar
+              [initials]="m.initials"
+              [bgColor]="m.color"
+              [size]="30"
+              [jigTooltip]="m.name"
+            />
           }
         </jig-avatar-group>
 
@@ -92,12 +92,12 @@
 
     <!-- Overdue banner -->
     @if (overdueCount() > 0) {
-    <div class="px-(--jig-size-padding-lg) pt-(--jig-size-padding-md)">
-      <jig-message kind="outlined" color="warning">
-        {{ overdueCount() }} task{{ overdueCount() === 1 ? '' : 's' }} past due — review the
-        highlighted cards.
-      </jig-message>
-    </div>
+      <div class="px-(--jig-size-padding-lg) pt-(--jig-size-padding-md)">
+        <jig-message kind="outlined" color="warning">
+          {{ overdueCount() }} task{{ overdueCount() === 1 ? '' : 's' }} past due — review the
+          highlighted cards.
+        </jig-message>
+      </div>
     }
 
     <!-- Board / List views -->
@@ -113,149 +113,150 @@
           <div class="h-[42rem] overflow-x-auto p-(--jig-size-padding-lg)">
             <div class="flex h-full gap-(--jig-size-padding-lg)">
               @for (col of columns; track col.id) {
-              <section
-                class="flex h-full w-[min(18rem,calc(100vw-7rem))] shrink-0 flex-col rounded-(--jig-size-rounded-lg) border bg-(--jig-color-surface-100) transition-colors"
-                [class]="
+                <section
+                  class="flex h-full w-[min(18rem,calc(100vw-7rem))] shrink-0 flex-col rounded-(--jig-size-rounded-lg) border bg-(--jig-color-surface-100) transition-colors"
+                  [class]="
                     dragOverCol() === col.id
                       ? 'border-(--jig-color-primary-400)'
                       : 'border-(--jig-color-surface-200)'
                   "
-                (dragover)="$event.preventDefault()"
-                (dragenter)="dragOverCol.set(col.id)"
-                (drop)="onDrop(col.id)"
-              >
-                <div
-                  class="flex items-center gap-(--jig-size-padding-sm) px-(--jig-size-padding-md) py-(--jig-size-padding-md)"
+                  (dragover)="$event.preventDefault()"
+                  (dragenter)="dragOverCol.set(col.id)"
+                  (drop)="onDrop(col.id)"
                 >
-                  <span
-                    aria-hidden="true"
-                    class="size-2 rounded-full"
-                    [style.background]="'var(--jig-color-' + col.color + '-500)'"
-                  ></span>
-                  <span class="font-(--jig-font-weight-semibold)">{{ col.title }}</span>
-                  <jig-tag [color]="col.color">{{ countIn(col.id) }}</jig-tag>
-                  <span class="grow"></span>
-                  <button jigButton kind="icon" jigTooltip="Add task" (click)="addTask(col.id)">
-                    <jig-icon [icon]="plusIcon" />
-                  </button>
-                </div>
-
-                <div
-                  class="flex min-h-0 grow flex-col gap-(--jig-size-padding-md) overflow-y-auto px-(--jig-size-padding-md) pb-(--jig-size-padding-md)"
-                >
-                  @for (task of tasksIn(col.id); track task.id) {
                   <div
-                    draggable="true"
-                    class="card group relative w-full cursor-grab text-start transition-shadow ring-inset hover:shadow-(--jig-shadow-md) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--jig-color-primary-500) active:cursor-grabbing"
-                    [class]="
+                    class="flex items-center gap-(--jig-size-padding-sm) px-(--jig-size-padding-md) py-(--jig-size-padding-md)"
+                  >
+                    <span
+                      aria-hidden="true"
+                      class="size-2 rounded-full"
+                      [style.background]="'var(--jig-color-' + col.color + '-500)'"
+                    ></span>
+                    <span class="font-(--jig-font-weight-semibold)">{{ col.title }}</span>
+                    <jig-tag [color]="col.color">{{ countIn(col.id) }}</jig-tag>
+                    <span class="grow"></span>
+                    <button jigButton kind="icon" jigTooltip="Add task" (click)="addTask(col.id)">
+                      <jig-icon [icon]="plusIcon" />
+                    </button>
+                  </div>
+
+                  <div
+                    class="flex min-h-0 grow flex-col gap-(--jig-size-padding-md) overflow-y-auto px-(--jig-size-padding-md) pb-(--jig-size-padding-md)"
+                  >
+                    @for (task of tasksIn(col.id); track task.id) {
+                      <div
+                        draggable="true"
+                        class="card group relative w-full cursor-grab text-start transition-shadow ring-inset hover:shadow-(--jig-shadow-md) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--jig-color-primary-500) active:cursor-grabbing"
+                        [class]="
                           density() === 'compact'
                             ? 'p-(--jig-size-padding-sm)'
                             : 'p-(--jig-size-padding-md)'
                         "
-                    [class.opacity-40]="isDragging(task.id)"
-                    [class.ring-1]="task.overdue"
-                    [class.ring-(--jig-color-warning-400)]="task.overdue"
-                    role="button"
-                    tabindex="0"
-                    (click)="openTask(task.id)"
-                    (keydown.enter)="openTask(task.id)"
-                    (keydown.space)="$event.preventDefault(); openTask(task.id)"
-                    (dragstart)="onDragStart($event, task)"
-                    (dragend)="onDragEnd()"
-                  >
-                    <div
-                      class="mb-(--jig-size-padding-sm) flex items-start gap-(--jig-size-padding-sm)"
-                    >
-                      <span class="min-w-0 grow font-(--jig-font-weight-medium)">
-                        {{ task.title }}
-                      </span>
-                      <jig-tag [color]="priorityMeta[task.priority].color">
-                        {{ priorityMeta[task.priority].label }}
-                      </jig-tag>
-                      <button
-                        jigButton
-                        kind="icon"
-                        #cardMenuBtn
-                        aria-label="Card actions"
-                        class="-my-1 -mr-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
-                        (click)="$event.stopPropagation(); cardMenu.show()"
+                        [class.opacity-40]="isDragging(task.id)"
+                        [class.ring-1]="task.overdue"
+                        [class.ring-(--jig-color-warning-400)]="task.overdue"
+                        role="button"
+                        tabindex="0"
+                        (click)="openTask(task.id)"
+                        (keydown.enter)="openTask(task.id)"
+                        (keydown.space)="$event.preventDefault(); openTask(task.id)"
+                        (dragstart)="onDragStart($event, task)"
+                        (dragend)="onDragEnd()"
                       >
-                        <jig-icon [icon]="dotsIcon" />
-                      </button>
-                      <jig-menu
-                        #cardMenu
-                        [popover]="true"
-                        [anchor]="cardMenuBtn"
-                        placement="bottom-end"
-                        [items]="cardMenuItems(task)"
-                      />
-                    </div>
+                        <div
+                          class="mb-(--jig-size-padding-sm) flex items-start gap-(--jig-size-padding-sm)"
+                        >
+                          <span class="min-w-0 grow font-(--jig-font-weight-medium)">
+                            {{ task.title }}
+                          </span>
+                          <jig-tag [color]="priorityMeta[task.priority].color">
+                            {{ priorityMeta[task.priority].label }}
+                          </jig-tag>
+                          <button
+                            jigButton
+                            kind="icon"
+                            #cardMenuBtn
+                            aria-label="Card actions"
+                            class="-my-1 -mr-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                            (click)="$event.stopPropagation(); cardMenu.show()"
+                          >
+                            <jig-icon [icon]="dotsIcon" />
+                          </button>
+                          <jig-menu
+                            #cardMenu
+                            [popover]="true"
+                            [anchor]="cardMenuBtn"
+                            placement="bottom-end"
+                            [items]="cardMenuItems(task)"
+                          />
+                        </div>
 
-                    @if (density() !== 'compact' && task.labels.length) {
-                    <div
-                      class="mb-(--jig-size-padding-sm) flex flex-wrap gap-(--jig-size-padding-sm)"
-                    >
-                      @for (label of task.labels; track label.text) {
-                      <jig-tag [color]="label.color">{{ label.text }}</jig-tag>
-                      }
-                    </div>
-                    }
+                        @if (density() !== 'compact' && task.labels.length) {
+                          <div
+                            class="mb-(--jig-size-padding-sm) flex flex-wrap gap-(--jig-size-padding-sm)"
+                          >
+                            @for (label of task.labels; track label.text) {
+                              <jig-tag [color]="label.color">{{ label.text }}</jig-tag>
+                            }
+                          </div>
+                        }
 
-                    <div
-                      class="flex items-center gap-(--jig-size-padding-md) text-(length:--jig-font-size-xs) text-(--jig-color-surface-600)"
-                    >
-                      @if (task.subtasks.length) {
-                      <span class="flex items-center gap-1" jigTooltip="Subtasks done">
-                        <jig-icon [icon]="subtaskIcon" />
-                        {{ doneCount(task) }}/{{ task.subtasks.length }}
-                      </span>
-                      } @if (task.attachments.length) {
-                      <span class="flex items-center gap-1">
-                        <jig-icon [icon]="paperclipIcon" /> {{ task.attachments.length }}
-                      </span>
-                      }
-                      <span
-                        class="flex items-center gap-1"
-                        [class.text-(--jig-color-warning-700)]="task.overdue"
-                      >
-                        {{ task.due }}
-                      </span>
-                      <span class="grow"></span>
-                      <button
-                        type="button"
-                        #assignBtn
-                        draggable="false"
-                        class="shrink-0 rounded-full transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--jig-color-primary-500)"
-                        [attr.aria-label]="
+                        <div
+                          class="flex items-center gap-(--jig-size-padding-md) text-(length:--jig-font-size-xs) text-(--jig-color-surface-600)"
+                        >
+                          @if (task.subtasks.length) {
+                            <span class="flex items-center gap-1" jigTooltip="Subtasks done">
+                              <jig-icon [icon]="subtaskIcon" />
+                              {{ doneCount(task) }}/{{ task.subtasks.length }}
+                            </span>
+                          }
+                          @if (task.attachments.length) {
+                            <span class="flex items-center gap-1">
+                              <jig-icon [icon]="paperclipIcon" /> {{ task.attachments.length }}
+                            </span>
+                          }
+                          <span
+                            class="flex items-center gap-1"
+                            [class.text-(--jig-color-warning-700)]="task.overdue"
+                          >
+                            {{ task.due }}
+                          </span>
+                          <span class="grow"></span>
+                          <button
+                            type="button"
+                            #assignBtn
+                            draggable="false"
+                            class="shrink-0 rounded-full transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--jig-color-primary-500)"
+                            [attr.aria-label]="
                               'Reassign — currently ' + member(task.assigneeId).name
                             "
-                        (click)="$event.stopPropagation(); assignMenu.show()"
+                            (click)="$event.stopPropagation(); assignMenu.show()"
+                          >
+                            <jig-avatar
+                              [initials]="member(task.assigneeId).initials"
+                              [bgColor]="member(task.assigneeId).color"
+                              [size]="24"
+                              [jigTooltip]="member(task.assigneeId).name"
+                            />
+                          </button>
+                          <jig-menu
+                            #assignMenu
+                            [popover]="true"
+                            [anchor]="assignBtn"
+                            placement="bottom-end"
+                            [items]="assigneeMenuItems(task)"
+                          />
+                        </div>
+                      </div>
+                    } @empty {
+                      <p
+                        class="rounded-(--jig-size-rounded-md) border border-dashed border-(--jig-color-surface-300) px-(--jig-size-padding-md) py-(--jig-size-padding-lg) text-center text-(length:--jig-font-size-xs) text-(--jig-color-surface-600)"
                       >
-                        <jig-avatar
-                          [initials]="member(task.assigneeId).initials"
-                          [bgColor]="member(task.assigneeId).color"
-                          [size]="24"
-                          [jigTooltip]="member(task.assigneeId).name"
-                        />
-                      </button>
-                      <jig-menu
-                        #assignMenu
-                        [popover]="true"
-                        [anchor]="assignBtn"
-                        placement="bottom-end"
-                        [items]="assigneeMenuItems(task)"
-                      />
-                    </div>
+                        Drop cards here
+                      </p>
+                    }
                   </div>
-                  } @empty {
-                  <p
-                    class="rounded-(--jig-size-rounded-md) border border-dashed border-(--jig-color-surface-300) px-(--jig-size-padding-md) py-(--jig-size-padding-lg) text-center text-(length:--jig-font-size-xs) text-(--jig-color-surface-600)"
-                  >
-                    Drop cards here
-                  </p>
-                  }
-                </div>
-              </section>
+                </section>
               }
             </div>
           </div>
@@ -272,38 +273,38 @@
           <div class="h-[42rem] overflow-y-auto p-(--jig-size-padding-lg)">
             <ul class="flex flex-col gap-(--jig-size-padding-sm)">
               @for (task of visibleTasks(); track task.id) {
-              <li>
-                <button
-                  type="button"
-                  class="card flex w-full items-center gap-(--jig-size-padding-md) p-(--jig-size-padding-md) text-start transition-shadow hover:shadow-(--jig-shadow-sm)"
-                  (click)="openTask(task.id)"
-                >
-                  @if (task.labels[0]?.text === 'Bug') {
-                  <jig-icon [icon]="bugIcon" class="text-(--jig-color-error-700)" />
-                  }
-                  <span class="min-w-0 grow truncate font-(--jig-font-weight-medium)">
-                    {{ task.title }}
-                  </span>
-                  <jig-tag [color]="priorityMeta[task.priority].color">
-                    {{ priorityMeta[task.priority].label }}
-                  </jig-tag>
-                  <span
-                    class="w-24 text-(length:--jig-font-size-xs) text-(--jig-color-surface-600)"
+                <li>
+                  <button
+                    type="button"
+                    class="card flex w-full items-center gap-(--jig-size-padding-md) p-(--jig-size-padding-md) text-start transition-shadow hover:shadow-(--jig-shadow-sm)"
+                    (click)="openTask(task.id)"
                   >
-                    {{ columnTitle(task.columnId) }}
-                  </span>
-                  <jig-avatar
-                    [initials]="member(task.assigneeId).initials"
-                    [bgColor]="member(task.assigneeId).color"
-                    [size]="24"
-                    [jigTooltip]="member(task.assigneeId).name"
-                  />
-                </button>
-              </li>
+                    @if (task.labels[0]?.text === 'Bug') {
+                      <jig-icon [icon]="bugIcon" class="text-(--jig-color-error-700)" />
+                    }
+                    <span class="min-w-0 grow truncate font-(--jig-font-weight-medium)">
+                      {{ task.title }}
+                    </span>
+                    <jig-tag [color]="priorityMeta[task.priority].color">
+                      {{ priorityMeta[task.priority].label }}
+                    </jig-tag>
+                    <span
+                      class="w-24 text-(length:--jig-font-size-xs) text-(--jig-color-surface-600)"
+                    >
+                      {{ columnTitle(task.columnId) }}
+                    </span>
+                    <jig-avatar
+                      [initials]="member(task.assigneeId).initials"
+                      [bgColor]="member(task.assigneeId).color"
+                      [size]="24"
+                      [jigTooltip]="member(task.assigneeId).name"
+                    />
+                  </button>
+                </li>
               } @empty {
-              <li class="py-(--jig-size-padding-xl) text-center text-(--jig-color-surface-600)">
-                No tasks match the current filter.
-              </li>
+                <li class="py-(--jig-size-padding-xl) text-center text-(--jig-color-surface-600)">
+                  No tasks match the current filter.
+                </li>
               }
             </ul>
           </div>
@@ -329,123 +330,128 @@
 
 <ng-template #detailBody>
   @if (selectedTask(); as task) {
-  <div class="flex flex-col gap-(--jig-size-padding-lg)">
-    <!-- Editable title -->
-    <jig-edit-inplace
-      class="text-(length:--jig-font-size-lg) font-(--jig-font-weight-bold)"
-      [value]="task.title"
-      (valueChange)="renameTask(task, $event)"
-    />
-
-    <div class="flex flex-wrap gap-(--jig-size-padding-sm)">
-      <jig-tag [color]="priorityMeta[task.priority].color">
-        {{ priorityMeta[task.priority].label }} priority
-      </jig-tag>
-      @for (label of task.labels; track label.text) {
-      <jig-tag [color]="label.color">{{ label.text }}</jig-tag>
-      }
-    </div>
-
-    <!-- Status picker -->
-    <div class="flex flex-col gap-(--jig-size-padding-sm)">
-      <span
-        class="text-(length:--jig-font-size-xs) font-(--jig-font-weight-semibold) text-(--jig-color-surface-600) uppercase"
-      >
-        Status
-      </span>
-      <jig-radio-group
-        class="flex flex-wrap gap-(--jig-size-padding-md)"
-        [value]="task.columnId"
-        (valueChange)="setStatus(task, $event)"
-      >
-        @for (opt of statusOptions; track opt.value) {
-        <jig-radio [value]="opt.value">{{ opt.title }}</jig-radio>
-        }
-      </jig-radio-group>
-    </div>
-
-    <!-- Progress -->
-    <div class="flex flex-col gap-(--jig-size-padding-sm)">
-      <span
-        class="flex items-center justify-between text-(length:--jig-font-size-xs) font-(--jig-font-weight-semibold) text-(--jig-color-surface-600) uppercase"
-      >
-        Progress <span class="text-(--jig-color-text)">{{ task.progress }}%</span>
-      </span>
-      <jig-slider
-        label="Progress"
-        [value]="task.progress"
-        (valueChange)="setProgress(task, $event)"
+    <div class="flex flex-col gap-(--jig-size-padding-lg)">
+      <!-- Editable title -->
+      <jig-edit-inplace
+        class="text-(length:--jig-font-size-lg) font-(--jig-font-weight-bold)"
+        [value]="task.title"
+        (valueChange)="renameTask(task, $event)"
       />
-    </div>
 
-    <!-- Collapsible detail sections -->
-    <jig-accordion [multiple]="true">
-      <jig-accordion-panel header="Description">
-        <ng-template #content>
-          <p class="text-(length:--jig-font-size-sm) text-(--jig-color-surface-600)">
-            {{ task.description }}
-          </p>
-        </ng-template>
-      </jig-accordion-panel>
+      <div class="flex flex-wrap gap-(--jig-size-padding-sm)">
+        <jig-tag [color]="priorityMeta[task.priority].color">
+          {{ priorityMeta[task.priority].label }} priority
+        </jig-tag>
+        @for (label of task.labels; track label.text) {
+          <jig-tag [color]="label.color">{{ label.text }}</jig-tag>
+        }
+      </div>
 
-      <jig-accordion-panel [header]="'Subtasks · ' + doneCount(task) + '/' + task.subtasks.length">
-        <ng-template #content>
-          @if (task.subtasks.length) {
-          <ul class="flex flex-col gap-(--jig-size-padding-sm)">
-            @for (sub of task.subtasks; track sub.id) {
-            <li class="flex items-center gap-(--jig-size-padding-sm)">
-              <jig-checkbox [value]="sub.done" (valueChange)="toggleSubtask(task, sub, $event)" />
-              <span
-                class="text-(length:--jig-font-size-sm)"
-                [class.line-through]="sub.done"
-                [class.text-(--jig-color-surface-600)]="sub.done"
-              >
-                {{ sub.label }}
-              </span>
-            </li>
-            }
-          </ul>
-          } @else {
-          <p class="text-(length:--jig-font-size-sm) text-(--jig-color-surface-600)">
-            No subtasks yet.
-          </p>
+      <!-- Status picker -->
+      <div class="flex flex-col gap-(--jig-size-padding-sm)">
+        <span
+          class="text-(length:--jig-font-size-xs) font-(--jig-font-weight-semibold) text-(--jig-color-surface-600) uppercase"
+        >
+          Status
+        </span>
+        <jig-radio-group
+          class="flex flex-wrap gap-(--jig-size-padding-md)"
+          [value]="task.columnId"
+          (valueChange)="setStatus(task, $event)"
+        >
+          @for (opt of statusOptions; track opt.value) {
+            <jig-radio [value]="opt.value">{{ opt.title }}</jig-radio>
           }
-        </ng-template>
-      </jig-accordion-panel>
+        </jig-radio-group>
+      </div>
 
-      <jig-accordion-panel [header]="'Attachments · ' + task.attachments.length">
-        <ng-template #content>
-          <div class="flex flex-col gap-(--jig-size-padding-md)">
-            @for (att of task.attachments; track att.id) {
-            <div
-              class="flex items-center gap-(--jig-size-padding-sm) rounded-(--jig-size-rounded-md) border border-(--jig-color-surface-200) px-(--jig-size-padding-md) py-(--jig-size-padding-sm) text-(length:--jig-font-size-sm)"
-            >
-              <jig-icon [icon]="paperclipIcon" class="text-(--jig-color-surface-600)" />
-              <span class="grow truncate">{{ att.name }}</span>
-              <span class="text-(length:--jig-font-size-xs) text-(--jig-color-surface-600)">
-                {{ att.size }}
-              </span>
-            </div>
+      <!-- Progress -->
+      <div class="flex flex-col gap-(--jig-size-padding-sm)">
+        <span
+          class="flex items-center justify-between text-(length:--jig-font-size-xs) font-(--jig-font-weight-semibold) text-(--jig-color-surface-600) uppercase"
+        >
+          Progress <span class="text-(--jig-color-text)">{{ task.progress }}%</span>
+        </span>
+        <jig-slider
+          label="Progress"
+          [value]="task.progress"
+          (valueChange)="setProgress(task, $event)"
+        />
+      </div>
+
+      <!-- Collapsible detail sections -->
+      <jig-accordion [multiple]="true">
+        <jig-accordion-panel header="Description">
+          <ng-template #content>
+            <p class="text-(length:--jig-font-size-sm) text-(--jig-color-surface-600)">
+              {{ task.description }}
+            </p>
+          </ng-template>
+        </jig-accordion-panel>
+
+        <jig-accordion-panel
+          [header]="'Subtasks · ' + doneCount(task) + '/' + task.subtasks.length"
+        >
+          <ng-template #content>
+            @if (task.subtasks.length) {
+              <ul class="flex flex-col gap-(--jig-size-padding-sm)">
+                @for (sub of task.subtasks; track sub.id) {
+                  <li class="flex items-center gap-(--jig-size-padding-sm)">
+                    <jig-checkbox
+                      [value]="sub.done"
+                      (valueChange)="toggleSubtask(task, sub, $event)"
+                    />
+                    <span
+                      class="text-(length:--jig-font-size-sm)"
+                      [class.line-through]="sub.done"
+                      [class.text-(--jig-color-surface-600)]="sub.done"
+                    >
+                      {{ sub.label }}
+                    </span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-(length:--jig-font-size-sm) text-(--jig-color-surface-600)">
+                No subtasks yet.
+              </p>
             }
-            <jig-upload #up="jigUpload" (uploadRequested)="onUpload($event, task, up)">
-              <input type="file" multiple />
-              Drop files or click to attach
-            </jig-upload>
-          </div>
-        </ng-template>
-      </jig-accordion-panel>
-    </jig-accordion>
+          </ng-template>
+        </jig-accordion-panel>
 
-    <!-- Danger zone -->
-    <button
-      jigButton
-      kind="secondary"
-      color="error"
-      class="self-start"
-      (click)="deleteTask(task.id)"
-    >
-      <jig-icon [icon]="trashIcon" /> Delete task
-    </button>
-  </div>
+        <jig-accordion-panel [header]="'Attachments · ' + task.attachments.length">
+          <ng-template #content>
+            <div class="flex flex-col gap-(--jig-size-padding-md)">
+              @for (att of task.attachments; track att.id) {
+                <div
+                  class="flex items-center gap-(--jig-size-padding-sm) rounded-(--jig-size-rounded-md) border border-(--jig-color-surface-200) px-(--jig-size-padding-md) py-(--jig-size-padding-sm) text-(length:--jig-font-size-sm)"
+                >
+                  <jig-icon [icon]="paperclipIcon" class="text-(--jig-color-surface-600)" />
+                  <span class="grow truncate">{{ att.name }}</span>
+                  <span class="text-(length:--jig-font-size-xs) text-(--jig-color-surface-600)">
+                    {{ att.size }}
+                  </span>
+                </div>
+              }
+              <jig-upload #up="jigUpload" (uploadRequested)="onUpload($event, task, up)">
+                <input type="file" multiple />
+                Drop files or click to attach
+              </jig-upload>
+            </div>
+          </ng-template>
+        </jig-accordion-panel>
+      </jig-accordion>
+
+      <!-- Danger zone -->
+      <button
+        jigButton
+        kind="secondary"
+        color="error"
+        class="self-start"
+        (click)="deleteTask(task.id)"
+      >
+        <jig-icon [icon]="trashIcon" /> Delete task
+      </button>
+    </div>
   }
 </ng-template>
