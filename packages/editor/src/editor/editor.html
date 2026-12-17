@@ -1,0 +1,52 @@
+@if (tools().length) {
+  <jig-toolbar [ptInt]="this" [ptDep]="'toolbar'" [attr.aria-label]="strings().toolbar">
+    @for (tool of tools(); track $index) {
+      @if (tool === '|') {
+        <span [ptInt]="this" [ptClass]="'separator'" aria-hidden="true"></span>
+      } @else {
+        @let name = strings()[tool];
+        <button
+          jigButton
+          type="button"
+          color="surface"
+          [ptInt]="this"
+          [ptDep]="'tool'"
+          kind="icon"
+          jigButtonInline
+          [attr.aria-pressed]="active(tool)"
+          [attr.aria-label]="name"
+          [jigTooltip]="name"
+          [disabled]="!enabled(tool)"
+          (mousedown)="$event.preventDefault()"
+          (click)="run(tool)"
+        >
+          <jig-icon [icon]="definitions[tool].icon" />
+        </button>
+      }
+    }
+  </jig-toolbar>
+  @if (linkOpen()) {
+    <div [ptInt]="this" [ptClass]="'link-form'">
+      <input
+        #linkInput
+        jigInput
+        type="url"
+        [attr.aria-label]="strings().linkAddress"
+        (keydown.enter)="applyLink(linkInput.value); $event.preventDefault()"
+        (keydown.escape)="closeLinkForm()"
+      />
+      <button jigButton type="button" (click)="applyLink(linkInput.value)">
+        {{ strings().linkApply }}
+      </button>
+      <button jigButton type="button" kind="text" color="surface" (click)="removeLink()">
+        {{ strings().linkRemove }}
+      </button>
+    </div>
+  }
+}
+<div #content [ptInt]="this" [ptClass]="'content'"></div>
+@if (footerTemplate(); as template) {
+  <div [ptInt]="this" [ptClass]="'footer'">
+    <ng-container *ngTemplateOutlet="template; context: footerContext()" />
+  </div>
+}

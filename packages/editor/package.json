@@ -1,0 +1,66 @@
+{
+  "name": "@awdlab/jig-editor",
+  "version": "0.0.0",
+  "description": "A themeable rich text editor for Angular, built on Tiptap and @awdlab/jig.",
+  "license": "MIT",
+  "homepage": "https://jig.awdlab.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/awdlab/jig.git",
+    "directory": "packages/editor"
+  },
+  "keywords": [
+    "angular",
+    "editor",
+    "rich-text",
+    "wysiwyg",
+    "tiptap",
+    "signals",
+    "jig"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "ng": "ng",
+    "build:pre": "cpy package.json src/",
+    "build": "pnpm build:pre && ng build && pnpm build:post",
+    "build:post": "tsx ../../tools/controls-post-build.ts editor",
+    "test": "ng test --watch=false"
+  },
+  "dependencies": {
+    "@iconify/types": "^2.0.0",
+    "@awdlab/jig-custom-types": "workspace:*",
+    "tslib": "^2.8.1",
+    "@iconify/icons-tabler": "^1.2.95"
+  },
+  "peerDependencies": {
+    "@angular/common": "catalog:",
+    "@angular/core": "catalog:",
+    "@awdlab/jig": "workspace:*",
+    "@awdlab/jig-editor-themes": "workspace:*",
+    "@awdlab/jig-themes": "workspace:*",
+    "@tiptap/core": "^3.0.0",
+    "@tiptap/extensions": "^3.0.0",
+    "@tiptap/pm": "^3.0.0",
+    "@tiptap/starter-kit": "^3.0.0"
+  },
+  "devDependencies": {
+    "@angular/build": "catalog:",
+    "@angular/cli": "catalog:",
+    "@angular/compiler": "catalog:",
+    "@angular/compiler-cli": "catalog:",
+    "@angular/platform-browser": "catalog:",
+    "@awdlab/jig": "workspace:*",
+    "@awdlab/jig-editor-themes": "workspace:*",
+    "@awdlab/jig-themes": "workspace:*",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extensions": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "ng-packagr": "^22.2.4",
+    "typescript": "catalog:",
+    "vitest": "^5.0.5"
+  },
+  "sideEffects": false
+}
