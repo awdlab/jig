@@ -18,8 +18,16 @@ export const dropdownListStyles = createThemePart({
       ${c('root')} ${d('popover', 'content')} {
         padding: 0;
       }
+      /* The popover content is the frame: the list follows its rounding and paints nothing of its own. */
+      ${c('root')} ${d('popover', 'content')} > *,
+      ${c('content')} {
+        border-radius: inherit;
+      }
       ${c('root')} ${d('list-box')} {
         border-width: 0;
+        border-radius: inherit;
+        background: transparent;
+        box-shadow: none;
       }
     `,
   },

@@ -9,6 +9,7 @@ export const listBoxStyles = createThemePart({
       /* The role host owns the scroll port: role="listbox" must be both the scrollable
          region (so the keyboard reaches it) and the direct parent of its options. */
       ${c('root')} {
+        box-sizing: border-box;
         width: 100%;
         height: 100%;
         display: flex;
