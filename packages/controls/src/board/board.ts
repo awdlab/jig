@@ -1,0 +1,582 @@
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  afterNextRender,
+  booleanAttribute,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  effect,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { JigTemplate } from '@awdlab/jig/api/ng';
+import { JigPt, provideSelf } from '@awdlab/jig/base';
+import { I18n } from '@awdlab/jig/i18n';
+import { boardControlTemplate } from '@awdlab/jig-themes/templates/board';
+
+import { BoardTemplates } from './board-templates';
+
+import type { BoardCard, BoardCardMove, BoardColumn, BoardColumnMove } from './types';
+
+/** Pointer travel in px before a mouse or pen press turns into a drag. */
+const DRAG_THRESHOLD = 5;
+/** Hold time in ms before a touch press turns into a drag. */
+const LONG_PRESS_MS = 300;
+/** Touch travel in px during the hold that hands the gesture back to native scrolling. */
+const TOUCH_SLOP = 8;
+/** Distance in px from a scroller edge where auto-scroll kicks in. */
+const EDGE = 48;
+/** Auto-scroll speed in px per frame at the very edge. */
+const MAX_SPEED = 16;
+
+let boardSeq = 0;
+
+const INTERACTIVE =
+  'a, button, input, select, textarea, label, [contenteditable], [role="button"], [role="checkbox"], [role="switch"], [role="link"]';
+
+/** Whether `event` started on interactive content inside `el` rather than on `el` itself. */
+function fromInteractive(event: Event, el: Element): boolean {
+  const hit = (event.target as Element | null)?.closest(INTERACTIVE);
+  return !!hit && hit !== el && el.contains(hit);
+}
+
+type CardTarget = { columnId: string; index: number };
+type Ghost = { x: number; y: number; width: number; offsetX: number; offsetY: number };
+type Session = {
+  kind: 'card' | 'column';
+  card?: BoardCard;
+  column?: BoardColumn;
+  el: HTMLElement;
+  pointerId: number;
+  startX: number;
+  startY: number;
+  active: boolean;
+  touch: boolean;
+  timer?: ReturnType<typeof setTimeout>;
+};
+
+/** Scroll step for a pointer at `pos` inside `[start, end]`, negative near the start. */
+const edgeStep = (pos: number, start: number, end: number): number => {
+  if (pos < start + EDGE) return -Math.ceil(((start + EDGE - pos) / EDGE) * MAX_SPEED);
+  if (pos > end - EDGE) return Math.ceil(((pos - end + EDGE) / EDGE) * MAX_SPEED);
+  return 0;
+};
+
+/**
+ * A Kanban board: columns of cards that move by pointer, touch or keyboard. It never changes
+ * its inputs; apply `cardMoved` with `applyBoardMove` and `columnMoved` with `applyBoardColumnMove`.
+ *
+ * Mouse and pen drags start after 5px of travel. Touch drags start after a 300ms long press
+ * without moving, so a swipe still scrolls the page and the board; `touch-action` stays `auto`.
+ * Keyboard: Enter on a focused card emits `cardClicked`, Space picks it up, arrow keys move a
+ * preview (Up/Down within the column, Left/Right across columns), Enter or Space drops it and
+ * Escape, Tab or any focus loss cancels; every step is announced in a live region.
+ * @category control
+ */
+@Component({
+  selector: 'jig-board',
+  templateUrl: './board.html',
+  imports: [NgTemplateOutlet, JigTemplate, JigPt],
+  providers: [provideSelf(JigBoard)],
+  host: {
+    '[attr.data-dragging]': 'movingColumn() ? "column" : dragging() ? "card" : null',
+    '[attr.data-readonly]': 'readonly() ? "" : null',
+    '(click)': 'swallowClick($event)',
+    '(dragstart)': 'session ? $event.preventDefault() : null',
+  },
+})
+export class JigBoard extends BoardTemplates {
+  /**
+   * Columns in display order.
+   */
+  public readonly columns = input.required<readonly BoardColumn[]>();
+  /**
+   * Cards of all columns; their array order is the display order within a column.
+   */
+  public readonly cards = input.required<readonly BoardCard[]>();
+  /**
+   * Disables dragging, keyboard moves and the add buttons; Enter and clicks still emit {@link cardClicked}.
+   * @default false
+   */
+  public readonly readonly = input(false, { transform: booleanAttribute });
+  /**
+   * Shows an add button below each column that emits {@link cardAddRequested}.
+   * @default false
+   */
+  public readonly addCardEnabled = input(false, { transform: booleanAttribute });
+  /**
+   * Shows an add button after the last column that emits {@link columnAddRequested}.
+   * @default false
+   */
+  public readonly addColumnEnabled = input(false, { transform: booleanAttribute });
+  /**
+   * Lets column headers be dragged to reorder columns, which emits {@link columnMoved}. Ignored while {@link readonly}.
+   * @default false
+   */
+  public readonly columnsMovable = input(false, { transform: booleanAttribute });
+
+  /**
+   * A card was dropped at a new position; drops at the original position emit nothing.
+   * Column limits never block it.
+   */
+  public readonly cardMoved = output<BoardCardMove>();
+  /**
+   * A card was clicked (not dragged) or Enter was pressed on it while not picked up.
+   */
+  public readonly cardClicked = output<{ card: BoardCard; event: Event }>();
+  /**
+   * The add button of a column was clicked.
+   */
+  public readonly cardAddRequested = output<{ columnId: string }>();
+  /**
+   * A column was dropped at a new position; needs {@link columnsMovable}.
+   */
+  public readonly columnMoved = output<BoardColumnMove>();
+  /**
+   * The add-column button was clicked.
+   */
+  public readonly columnAddRequested = output<void>();
+
+  protected readonly theme = this.injectThemeTemplate(boardControlTemplate, 'board');
+  protected readonly i18n = inject(I18n).translations;
+  protected readonly instructionsId = `jig-board-instructions-${++boardSeq}`;
+  private readonly _document = inject(DOCUMENT);
+  private readonly _injector = inject(Injector);
+  private readonly _host = this.element.nativeElement as HTMLElement;
+
+  /** The card under a pointer drag or keyboard grab. */
+  protected readonly movingCard = signal<BoardCard | null>(null);
+  protected readonly grabbed = signal(false);
+  protected readonly dragging = computed(() => !!this.movingCard() && !this.grabbed());
+  protected readonly cardTarget = signal<CardTarget | null>(null);
+  protected readonly movingColumn = signal<BoardColumn | null>(null);
+  protected readonly columnTarget = signal<number | null>(null);
+  protected readonly ghost = signal<Ghost | null>(null);
+  protected readonly announcement = signal('');
+
+  protected session: Session | null = null;
+  private _point = { x: 0, y: 0 };
+  private _frame = 0;
+  private _swallowClick = false;
+  private _userSelect = '';
+  private _endListeners: (() => void) | null = null;
+  private _refocusId: string | null = null;
+
+  protected readonly cardsByColumn = computed(() => {
+    const map = new Map<string, BoardCard[]>();
+    for (const card of this.cards()) {
+      const list = map.get(card.columnId);
+      if (list) list.push(card);
+      else map.set(card.columnId, [card]);
+    }
+    return map;
+  });
+
+  /** Where the card drop indicator sits: before `beforeId`, or at the end when it is null. */
+  protected readonly cardIndicator = computed(() => {
+    const target = this.cardTarget();
+    const card = this.movingCard();
+    if (!target || !card) return null;
+    const rest = this.rest(target.columnId, card);
+    return { columnId: target.columnId, beforeId: rest[target.index]?.id ?? null };
+  });
+
+  /** Where the column drop indicator sits: before `beforeId`, or at the end when it is null. */
+  protected readonly columnIndicator = computed(() => {
+    const index = this.columnTarget();
+    const column = this.movingColumn();
+    if (index === null || !column) return null;
+    const rest = this.columns().filter(c => c.id !== column.id);
+    return { beforeId: rest[index]?.id ?? null };
+  });
+
+  constructor() {
+    super();
+    inject(DestroyRef).onDestroy(() => this.endSession(false));
+    effect(() => {
+      const cards = this.cards();
+      const columns = this.columns();
+      untracked(() => this.dropStaleState(cards, columns));
+    });
+  }
+
+  /** Cancels a grab or drag whose card or column changed or vanished, and refocuses a moved card. */
+  private dropStaleState(cards: readonly BoardCard[], columns: readonly BoardColumn[]): void {
+    const card = this.movingCard() ?? this.session?.card;
+    const target = this.cardTarget();
+    const current = card && cards.find(c => c.id === card.id);
+    const stale =
+      (card && current?.columnId !== card.columnId) ||
+      (target && !columns.some(c => c.id === target.columnId));
+    const column = this.movingColumn() ?? this.session?.column;
+    if (stale || (column && !columns.some(c => c.id === column.id))) {
+      if (this.grabbed()) this.cancelGrab();
+      else this.endSession(false);
+    }
+    const id = this._refocusId;
+    if (!id) return;
+    this._refocusId = null;
+    afterNextRender(() => this.refocus(id), { injector: this._injector });
+  }
+
+  /** Focuses the card with `id` after the next render, if it is shown; e.g. after applying a move. */
+  public focusCard(id: string): void {
+    afterNextRender(() => this.cardElement(id)?.focus(), { injector: this._injector });
+  }
+
+  private refocus(id: string): void {
+    const active = this._document.activeElement;
+    if (active && active !== this._document.body && !this._host.contains(active)) return;
+    this.cardElement(id)?.focus();
+  }
+
+  private cardElement(id: string): HTMLElement | undefined {
+    return Array.from(this._host.querySelectorAll<HTMLElement>('[data-card-id]')).find(
+      el => el.dataset['cardId'] === id
+    );
+  }
+
+  protected overLimit(column: BoardColumn): boolean {
+    return column.limit !== undefined && this.count(column) > column.limit;
+  }
+
+  protected count(column: BoardColumn): number {
+    return this.cardsByColumn().get(column.id)?.length ?? 0;
+  }
+
+  protected onCardPointerDown(event: PointerEvent, card: BoardCard): void {
+    this.startSession(event, { kind: 'card', card });
+  }
+
+  protected onColumnPointerDown(event: PointerEvent, column: BoardColumn): void {
+    if (this.columnsMovable()) this.startSession(event, { kind: 'column', column });
+  }
+
+  protected onCardClick(event: Event, card: BoardCard): void {
+    if (this._swallowClick || fromInteractive(event, event.currentTarget as Element)) return;
+    this.cardClicked.emit({ card, event });
+  }
+
+  protected swallowClick(event: Event): void {
+    if (!this._swallowClick) return;
+    this._swallowClick = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  protected onCardKeydown(event: KeyboardEvent, card: BoardCard): void {
+    if (event.target !== event.currentTarget) return;
+    if (event.repeat && (event.key === ' ' || event.key === 'Enter')) {
+      event.preventDefault();
+      return;
+    }
+    const moving = this.grabbed() ? this.movingCard() : null;
+    if (!moving) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (!this.movingCard()) this.cardClicked.emit({ card, event });
+      } else if (event.key === ' ') {
+        event.preventDefault();
+        if (!this.readonly() && !this.movingCard()) this.grab(card);
+      }
+      return;
+    }
+    if (moving.id !== card.id) return;
+    const target = this.cardTarget() ?? this.origin(card);
+    const columns = this.columns();
+    const col = columns.findIndex(c => c.id === target.columnId);
+    switch (event.key) {
+      case 'Enter':
+      case ' ':
+        event.preventDefault();
+        this.dropGrabbed();
+        return;
+      case 'Escape':
+        event.preventDefault();
+        this.cancelGrab();
+        return;
+      case 'ArrowUp':
+      case 'ArrowDown': {
+        event.preventDefault();
+        const max = this.rest(target.columnId, card).length;
+        const step = event.key === 'ArrowUp' ? -1 : 1;
+        this.preview({ ...target, index: Math.max(0, Math.min(max, target.index + step)) });
+        return;
+      }
+      case 'ArrowLeft':
+      case 'ArrowRight': {
+        event.preventDefault();
+        const next = columns[col + (event.key === 'ArrowLeft' ? -1 : 1)];
+        if (!next) return;
+        const max = this.rest(next.id, card).length;
+        this.preview({ columnId: next.id, index: Math.min(max, target.index) });
+        return;
+      }
+    }
+  }
+
+  protected onCardFocusOut(card: BoardCard): void {
+    if (this.grabbed() && this.movingCard()?.id === card.id) this.cancelGrab();
+  }
+
+  private grab(card: BoardCard): void {
+    const target = this.origin(card);
+    this.movingCard.set(card);
+    this.grabbed.set(true);
+    this.cardTarget.set(target);
+    this.announce('board_grabbed', card, target);
+  }
+
+  private preview(target: CardTarget): void {
+    const card = this.movingCard();
+    if (!card) return;
+    this.cardTarget.set(target);
+    this.announce('board_moved', card, target);
+    afterNextRender(
+      () =>
+        this._host
+          .querySelector('[data-drop-indicator]')
+          ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }),
+      { injector: this._injector }
+    );
+  }
+
+  private dropGrabbed(): void {
+    const card = this.movingCard();
+    const target = this.cardTarget();
+    this.resetCard();
+    if (!card || !target) return;
+    this.announce('board_dropped', card, target);
+    this.commitCard(card, target, true);
+  }
+
+  private cancelGrab(): void {
+    const card = this.movingCard();
+    this.resetCard();
+    if (card) this.announcement.set(this.i18n['board_cancelled']({ title: this.title(card) }));
+  }
+
+  private resetCard(): void {
+    this.movingCard.set(null);
+    this.grabbed.set(false);
+    this.cardTarget.set(null);
+  }
+
+  private announce(
+    key: 'board_grabbed' | 'board_moved' | 'board_dropped',
+    card: BoardCard,
+    target: CardTarget
+  ): void {
+    const column = this.columns().find(c => c.id === target.columnId);
+    this.announcement.set(
+      this.i18n[key]({
+        title: this.title(card),
+        column: column?.title ?? target.columnId,
+        position: target.index + 1,
+        total: this.rest(target.columnId, card).length + 1,
+      })
+    );
+  }
+
+  private title(card: BoardCard): string {
+    return card.title ?? card.id;
+  }
+
+  /** Cards of a column without the given card. */
+  private rest(columnId: string, card: BoardCard): BoardCard[] {
+    return (this.cardsByColumn().get(columnId) ?? []).filter(c => c.id !== card.id);
+  }
+
+  private origin(card: BoardCard): CardTarget {
+    const index = (this.cardsByColumn().get(card.columnId) ?? []).findIndex(c => c.id === card.id);
+    return { columnId: card.columnId, index: Math.max(0, index) };
+  }
+
+  private commitCard(moving: BoardCard, target: CardTarget, refocus: boolean): void {
+    const card = this.cards().find(c => c.id === moving.id);
+    if (!card || !this.columns().some(c => c.id === target.columnId)) return;
+    const from = this.origin(card);
+    if (from.columnId === target.columnId && from.index === target.index) return;
+    this._refocusId = refocus ? card.id : null;
+    this.cardMoved.emit({ card, toColumnId: target.columnId, index: target.index });
+  }
+
+  private startSession(event: PointerEvent, item: Pick<Session, 'kind' | 'card' | 'column'>): void {
+    if (this.readonly() || this.session || this.movingCard() || event.button > 0) return;
+    const el = event.currentTarget as HTMLElement;
+    if (fromInteractive(event, el)) return;
+    const session: Session = {
+      ...item,
+      el,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      active: false,
+      touch: event.pointerType === 'touch',
+    };
+    this.session = session;
+    this._point = { x: event.clientX, y: event.clientY };
+    if (session.touch) session.timer = setTimeout(() => this.activate(), LONG_PRESS_MS);
+
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== session.pointerId) return;
+      this._point = { x: e.clientX, y: e.clientY };
+      if (!session.active) {
+        const distance = Math.hypot(e.clientX - session.startX, e.clientY - session.startY);
+        if (session.touch) {
+          if (distance > TOUCH_SLOP) this.endSession(false);
+          return;
+        }
+        if (distance < DRAG_THRESHOLD) return;
+        this.activate();
+      }
+      this.updateDrag();
+    };
+    const up = (e: PointerEvent) => {
+      if (e.pointerId === session.pointerId) this.endSession(session.active);
+    };
+    const cancel = () => this.endSession(false);
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || !session.active) return;
+      e.preventDefault();
+      this.endSession(false);
+    };
+    // Once a drag is active, blocking touchmove keeps the browser from scrolling.
+    const touchmove = (e: TouchEvent) => {
+      if (session.active && e.cancelable) e.preventDefault();
+    };
+    const contextmenu = (e: Event) => {
+      if (session.touch) e.preventDefault();
+    };
+    const doc = this._document;
+    const win = doc.defaultView;
+    win?.addEventListener('blur', cancel);
+    doc.addEventListener('pointermove', move);
+    doc.addEventListener('pointerup', up);
+    doc.addEventListener('pointercancel', cancel);
+    doc.addEventListener('keydown', key, true);
+    doc.addEventListener('touchmove', touchmove, { passive: false });
+    doc.addEventListener('contextmenu', contextmenu);
+    this._endListeners = () => {
+      doc.removeEventListener('pointermove', move);
+      doc.removeEventListener('pointerup', up);
+      doc.removeEventListener('pointercancel', cancel);
+      doc.removeEventListener('keydown', key, true);
+      doc.removeEventListener('touchmove', touchmove);
+      doc.removeEventListener('contextmenu', contextmenu);
+      win?.removeEventListener('blur', cancel);
+    };
+  }
+
+  private activate(): void {
+    const session = this.session;
+    if (!session || session.active) return;
+    session.active = true;
+    const rect = session.el.getBoundingClientRect();
+    const { x, y } = this._point;
+    this.ghost.set({
+      x: rect.left,
+      y: rect.top,
+      width: rect.width,
+      offsetX: session.startX - rect.left,
+      offsetY: session.startY - rect.top,
+    });
+    if (session.card) this.movingCard.set(session.card);
+    if (session.column) this.movingColumn.set(session.column);
+    this._userSelect = this._document.body.style.userSelect;
+    this._document.body.style.userSelect = 'none';
+    this._document.getSelection()?.removeAllRanges();
+    this._point = { x, y };
+    this.updateDrag();
+    this._frame = requestAnimationFrame(this.autoScroll);
+  }
+
+  private readonly autoScroll = () => {
+    if (!this.session?.active) return;
+    const { x, y } = this._point;
+    const board = this._host.getBoundingClientRect();
+    const dx = edgeStep(x, board.left, board.right);
+    if (dx) this._host.scrollLeft += dx;
+    if (this.session.kind === 'card') {
+      const body = this.hit()?.querySelector<HTMLElement>('[data-column-body]');
+      const rect = body?.getBoundingClientRect();
+      const dy = rect ? edgeStep(y, rect.top, rect.bottom) : 0;
+      if (body && dy) body.scrollTop += dy;
+    }
+    this.updateDrag();
+    this._frame = requestAnimationFrame(this.autoScroll);
+  };
+
+  /** The column under the pointer. */
+  private hit(): HTMLElement | null {
+    const { x, y } = this._point;
+    const column = this._document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-column-id]');
+    return column && this._host.contains(column) ? column : null;
+  }
+
+  private updateDrag(): void {
+    const { x, y } = this._point;
+    this.ghost.update(g => g && { ...g, x: x - g.offsetX, y: y - g.offsetY });
+    const card = this.movingCard();
+    if (card) {
+      const column = this.hit();
+      if (!column) return this.cardTarget.set(null);
+      const others = Array.from(column.querySelectorAll<HTMLElement>('[data-card-id]')).filter(
+        el => el.dataset['cardId'] !== card.id
+      );
+      const index = others.filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.top + r.height / 2 < y;
+      }).length;
+      this.cardTarget.set({ columnId: column.dataset['columnId'] ?? '', index });
+      return;
+    }
+    const column = this.movingColumn();
+    if (!column) return;
+    // ponytail: assumes left-to-right column order, mirror for RTL when needed
+    const others = Array.from(
+      this._host.querySelectorAll<HTMLElement>(':scope > [data-column-id]')
+    ).filter(el => el.dataset['columnId'] !== column.id);
+    this.columnTarget.set(
+      others.filter(el => {
+        const r = el.getBoundingClientRect();
+        return r.left + r.width / 2 < x;
+      }).length
+    );
+  }
+
+  private endSession(commit: boolean): void {
+    const session = this.session;
+    if (!session) return;
+    this.session = null;
+    clearTimeout(session.timer);
+    cancelAnimationFrame(this._frame);
+    this._endListeners?.();
+    this._endListeners = null;
+    if (!session.active) return;
+    this._document.body.style.userSelect = this._userSelect;
+    this._swallowClick = true;
+    setTimeout(() => (this._swallowClick = false));
+    const card = this.movingCard();
+    const cardTarget = this.cardTarget();
+    const column = this.movingColumn();
+    const columnTarget = this.columnTarget();
+    const focused = this._document.activeElement === session.el;
+    this.resetCard();
+    this.movingColumn.set(null);
+    this.columnTarget.set(null);
+    this.ghost.set(null);
+    if (!commit) return;
+    if (card && cardTarget) this.commitCard(card, cardTarget, focused);
+    const columns = this.columns();
+    const current = column && columns.find(c => c.id === column.id);
+    if (current && columnTarget !== null && columnTarget !== columns.indexOf(current)) {
+      this.columnMoved.emit({ column: current, index: columnTarget });
+    }
+  }
+}

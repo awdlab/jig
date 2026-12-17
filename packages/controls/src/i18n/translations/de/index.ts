@@ -127,6 +127,17 @@ export const de = {
   chip: {
     close: 'Entfernen',
   },
+  board: {
+    addCard: 'Karte hinzufügen',
+    addColumn: 'Spalte hinzufügen',
+    instructions:
+      'Leertaste nimmt die Karte auf, die Pfeiltasten verschieben sie, Leertaste oder Eingabetaste legt sie ab.',
+    grabbed:
+      '{{ title }} in {{ column }} aufgenommen, Position {{ position }} von {{ total }}. Pfeiltasten verschieben, Eingabetaste legt ab, Escape bricht ab.',
+    moved: '{{ title }}: {{ column }}, Position {{ position }} von {{ total }}.',
+    dropped: '{{ title }} in {{ column }} abgelegt, Position {{ position }} von {{ total }}.',
+    cancelled: 'Verschieben von {{ title }} abgebrochen.',
+  },
   breadcrumb: {
     label: 'Navigationspfad',
     overflow: 'Mehr anzeigen',

@@ -1,0 +1,375 @@
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { provideJigControls } from '@awdlab/jig/api/ng';
+import { nova } from '@awdlab/jig-themes/nova';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { JigBoard } from './board';
+import { applyBoardMove } from './move';
+
+import type { BoardCard, BoardCardMove, BoardColumn, BoardColumnMove } from './types';
+
+const COLUMNS: BoardColumn[] = [
+  { id: 'todo', title: 'Todo' },
+  { id: 'doing', title: 'Doing', limit: 1 },
+  { id: 'done', title: 'Done' },
+];
+const CARDS: BoardCard[] = [
+  { id: 'a', columnId: 'todo', title: 'A' },
+  { id: 'b', columnId: 'todo', title: 'B' },
+  { id: 'c', columnId: 'doing', title: 'C' },
+  { id: 'd', columnId: 'todo', title: 'D' },
+];
+
+@Component({
+  imports: [JigBoard],
+  template: `
+    <jig-board
+      [columns]="columns()"
+      [cards]="cards()"
+      [readonly]="readonly()"
+      addCardEnabled
+      addColumnEnabled
+      [columnsMovable]="columnsMovable()"
+      (cardMoved)="moves.push($event)"
+      (cardClicked)="clicks.push($event.card.id)"
+      (columnMoved)="columnMoves.push($event)"
+    />
+  `,
+})
+class Host {
+  public columns = signal(COLUMNS);
+  public cards = signal(CARDS);
+  public readonly = signal(false);
+  public columnsMovable = signal(false);
+  public moves: BoardCardMove[] = [];
+  public clicks: string[] = [];
+  public columnMoves: BoardColumnMove[] = [];
+}
+
+const original = document.elementFromPoint;
+afterEach(() => {
+  document.elementFromPoint = original;
+});
+
+beforeEach(() => {
+  TestBed.configureTestingModule({
+    providers: [provideJigControls({ theme: { preset: nova }, disableAnimations: true })],
+  });
+});
+
+function setup() {
+  const fixture = TestBed.createComponent(Host);
+  fixture.detectChanges();
+  const root = fixture.nativeElement as HTMLElement;
+  const column = (id: string) => root.querySelector<HTMLElement>(`[data-column-id="${id}"]`)!;
+  const card = (id: string) => root.querySelector<HTMLElement>(`[data-card-id="${id}"]`)!;
+  const press = (el: HTMLElement, key: string, repeat = false) => {
+    el.dispatchEvent(
+      new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true })
+    );
+    fixture.detectChanges();
+  };
+  return { fixture, host: fixture.componentInstance, root, column, card, press };
+}
+
+function pointer(target: EventTarget, type: string, x: number, y: number) {
+  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });
+  Object.defineProperties(event, {
+    pointerId: { value: 1 },
+    pointerType: { value: 'mouse' },
+  });
+  target.dispatchEvent(event);
+}
+
+function rect(el: HTMLElement, top: number, height: number, left = 0) {
+  el.getBoundingClientRect = () => new DOMRect(left, top, 100, height);
+}
+
+/** Drags a card with the mouse and drops it while the pointer is over the given column. */
+function drag(ctx: ReturnType<typeof setup>, cardId: string, columnId: string, y: number) {
+  document.elementFromPoint = () => ctx.column(columnId);
+  pointer(ctx.card(cardId), 'pointerdown', 0, 0);
+  pointer(document, 'pointermove', 20, y);
+  ctx.fixture.detectChanges();
+  pointer(document, 'pointerup', 20, y);
+  ctx.fixture.detectChanges();
+}
+
+describe('jig-board', () => {
+  it('renders columns and cards in order', () => {
+    const { root, column } = setup();
+    const ids = (els: NodeListOf<HTMLElement>) => Array.from(els).map(el => el.dataset['cardId']);
+    expect(
+      Array.from(root.querySelectorAll<HTMLElement>('[data-column-id]')).map(
+        el => el.dataset['columnId']
+      )
+    ).toEqual(['todo', 'doing', 'done']);
+    expect(ids(column('todo').querySelectorAll('[data-card-id]'))).toEqual(['a', 'b', 'd']);
+    expect(ids(column('doing').querySelectorAll('[data-card-id]'))).toEqual(['c']);
+    expect(column('done').querySelectorAll('[data-card-id]').length).toBe(0);
+  });
+
+  it('emits cardMoved with target index on drop', () => {
+    const ctx = setup();
+    rect(ctx.card('c'), 0, 20);
+    drag(ctx, 'a', 'doing', 5);
+    expect(ctx.host.moves).toEqual([{ card: CARDS[0], toColumnId: 'doing', index: 0 }]);
+    expect(ctx.host.cards()).toBe(CARDS);
+    expect(CARDS[0]!.columnId).toBe('todo');
+  });
+
+  it('pointer drop at the same position emits nothing', () => {
+    const ctx = setup();
+    rect(ctx.card('a'), 0, 20);
+    rect(ctx.card('b'), 20, 20);
+    rect(ctx.card('d'), 40, 20);
+    drag(ctx, 'a', 'todo', 5);
+    expect(ctx.host.moves).toEqual([]);
+  });
+
+  it('keyboard grab, ArrowRight, Enter emits once', () => {
+    const { host, card, column, press } = setup();
+    card('a').focus();
+    press(card('a'), ' ');
+    expect(card('a').hasAttribute('data-grabbed')).toBe(true);
+    press(card('a'), 'ArrowRight');
+    expect(column('doing').hasAttribute('data-drop-target')).toBe(true);
+    expect(column('doing').querySelector('[data-drop-indicator]')).not.toBeNull();
+    press(card('a'), 'Enter');
+    expect(host.moves).toEqual([{ card: CARDS[0], toColumnId: 'doing', index: 0 }]);
+    expect(card('a').hasAttribute('data-grabbed')).toBe(false);
+  });
+
+  it('keyboard ArrowDown moves the preview within the column', () => {
+    const { host, card, press } = setup();
+    press(card('a'), ' ');
+    press(card('a'), 'ArrowDown');
+    press(card('a'), 'ArrowDown');
+    press(card('a'), 'ArrowDown');
+    press(card('a'), 'Enter');
+    expect(host.moves).toEqual([{ card: CARDS[0], toColumnId: 'todo', index: 2 }]);
+  });
+
+  it('keyboard drop at the same position emits nothing', () => {
+    const { host, card, press } = setup();
+    press(card('b'), ' ');
+    press(card('b'), 'Enter');
+    expect(host.moves).toEqual([]);
+  });
+
+  it('Escape after grab emits nothing', () => {
+    const { host, card, press, root } = setup();
+    press(card('a'), ' ');
+    press(card('a'), 'ArrowRight');
+    press(card('a'), 'Escape');
+    expect(card('a').hasAttribute('data-grabbed')).toBe(false);
+    expect(root.querySelector('[data-drop-indicator]')).toBeNull();
+    press(card('a'), ' ');
+    press(card('a'), 'Escape');
+    expect(host.moves).toEqual([]);
+  });
+
+  it('focus loss after grab cancels', () => {
+    const { host, card, press, fixture } = setup();
+    press(card('a'), ' ');
+    press(card('a'), 'ArrowRight');
+    card('a').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    fixture.detectChanges();
+    expect(card('a').hasAttribute('data-grabbed')).toBe(false);
+    expect(host.moves).toEqual([]);
+  });
+
+  it('readonly disables drag and add', () => {
+    const ctx = setup();
+    ctx.host.readonly.set(true);
+    ctx.fixture.detectChanges();
+    ctx.press(ctx.card('a'), ' ');
+    expect(ctx.card('a').hasAttribute('data-grabbed')).toBe(false);
+    drag(ctx, 'a', 'done', 5);
+    expect(ctx.host.moves).toEqual([]);
+    expect(ctx.root.querySelector('[data-add-card]')).toBeNull();
+    expect(ctx.root.querySelector('[data-add-column]')).toBeNull();
+  });
+
+  it('column above limit still emits', () => {
+    const { host, card, column, press, fixture } = setup();
+    expect(column('doing').hasAttribute('data-over-limit')).toBe(false);
+    press(card('a'), ' ');
+    press(card('a'), 'ArrowRight');
+    press(card('a'), 'Enter');
+    expect(host.moves.length).toBe(1);
+    host.cards.set(applyBoardMove(host.cards(), host.moves[0]!));
+    fixture.detectChanges();
+    expect(column('doing').hasAttribute('data-over-limit')).toBe(true);
+  });
+
+  it('empty column is a drop target', () => {
+    const ctx = setup();
+    drag(ctx, 'a', 'done', 5);
+    expect(ctx.host.moves).toEqual([{ card: CARDS[0], toColumnId: 'done', index: 0 }]);
+    ctx.press(ctx.card('b'), ' ');
+    ctx.press(ctx.card('b'), 'ArrowRight');
+    ctx.press(ctx.card('b'), 'ArrowRight');
+    ctx.press(ctx.card('b'), 'Enter');
+    expect(ctx.host.moves[1]).toEqual({ card: CARDS[1], toColumnId: 'done', index: 0 });
+  });
+
+  it('Enter emits cardClicked and Space grabs', () => {
+    const { host, card, press } = setup();
+    press(card('a'), 'Enter');
+    expect(host.clicks).toEqual(['a']);
+    expect(card('a').hasAttribute('data-grabbed')).toBe(false);
+    press(card('a'), ' ', true);
+    expect(card('a').hasAttribute('data-grabbed')).toBe(false);
+    press(card('a'), ' ');
+    expect(card('a').hasAttribute('data-grabbed')).toBe(true);
+    press(card('a'), 'Enter');
+    expect(host.clicks).toEqual(['a']);
+  });
+
+  it('no cardClicked after a drag released over the source card', () => {
+    const ctx = setup();
+    rect(ctx.card('a'), 0, 20);
+    rect(ctx.card('b'), 20, 20);
+    rect(ctx.card('d'), 40, 20);
+    drag(ctx, 'a', 'todo', 5);
+    ctx.card('a').click();
+    expect(ctx.host.clicks).toEqual([]);
+    ctx.card('a').click();
+    expect(ctx.host.clicks).toEqual(['a']);
+  });
+
+  it('card removed mid-grab cancels the grab', () => {
+    const { host, card, press, fixture } = setup();
+    press(card('a'), ' ');
+    press(card('a'), 'ArrowRight');
+    host.cards.set(CARDS.filter(c => c.id !== 'a'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-drop-indicator]')).toBeNull();
+    press(card('b'), ' ');
+    press(card('b'), 'ArrowRight');
+    press(card('b'), 'Enter');
+    expect(host.moves).toEqual([{ card: CARDS[1], toColumnId: 'doing', index: 0 }]);
+  });
+
+  it('target column removed mid-grab cancels the grab', () => {
+    const { host, card, press, fixture } = setup();
+    press(card('a'), ' ');
+    press(card('a'), 'ArrowRight');
+    host.columns.set(COLUMNS.filter(c => c.id !== 'doing'));
+    fixture.detectChanges();
+    expect(card('a').hasAttribute('data-grabbed')).toBe(false);
+    press(card('a'), 'Enter');
+    expect(host.moves).toEqual([]);
+    expect(host.clicks).toEqual(['a']);
+  });
+
+  it('refocuses the card after a keyboard move is applied', async () => {
+    const { host, card, press, fixture } = setup();
+    card('a').focus();
+    press(card('a'), ' ');
+    press(card('a'), 'ArrowRight');
+    press(card('a'), 'Enter');
+    host.cards.set(applyBoardMove(host.cards(), host.moves[0]!));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(card('a').closest('[data-column-id]')!.getAttribute('data-column-id')).toBe('doing');
+    expect(document.activeElement).toBe(card('a'));
+  });
+
+  it('window blur cancels a pointer drag', () => {
+    const ctx = setup();
+    document.elementFromPoint = () => ctx.column('done');
+    pointer(ctx.card('a'), 'pointerdown', 0, 0);
+    pointer(document, 'pointermove', 20, 5);
+    window.dispatchEvent(new Event('blur'));
+    pointer(document, 'pointerup', 20, 5);
+    ctx.fixture.detectChanges();
+    expect(ctx.host.moves).toEqual([]);
+    expect(ctx.root.querySelector('jig-board')!.hasAttribute('data-dragging')).toBe(false);
+  });
+
+  it('columnsMovable enables column header drag', () => {
+    const ctx = setup();
+    const header = () => ctx.column('doing').firstElementChild as HTMLElement;
+    const dragColumn = () => {
+      rect(ctx.column('todo'), 0, 100, 0);
+      rect(ctx.column('done'), 0, 100, 200);
+      pointer(header(), 'pointerdown', 150, 5);
+      pointer(document, 'pointermove', 20, 5);
+      ctx.fixture.detectChanges();
+      pointer(document, 'pointerup', 20, 5);
+      ctx.fixture.detectChanges();
+    };
+    dragColumn();
+    expect(ctx.host.columnMoves).toEqual([]);
+    ctx.host.columnsMovable.set(true);
+    ctx.fixture.detectChanges();
+    expect(header().hasAttribute('data-movable')).toBe(true);
+    dragColumn();
+    expect(ctx.host.columnMoves).toEqual([{ column: COLUMNS[1], index: 0 }]);
+  });
+  it('no cardClicked for clicks on interactive content inside a card', () => {
+    const { host, card } = setup();
+    const button = document.createElement('button');
+    card('a').appendChild(button);
+    button.click();
+    expect(host.clicks).toEqual([]);
+    card('a').click();
+    expect(host.clicks).toEqual(['a']);
+  });
+
+  it('an ignored keyboard move does not steal focus on a later move', async () => {
+    const ctx = setup();
+    ctx.card('a').focus();
+    ctx.press(ctx.card('a'), ' ');
+    ctx.press(ctx.card('a'), 'ArrowRight');
+    ctx.press(ctx.card('a'), 'Enter');
+    expect(ctx.host.moves.length).toBe(1);
+    ctx.card('a').blur();
+    drag(ctx, 'b', 'done', 5);
+    expect(ctx.host.moves.length).toBe(2);
+    ctx.host.cards.set(applyBoardMove(ctx.host.cards(), ctx.host.moves[1]!));
+    ctx.fixture.detectChanges();
+    await ctx.fixture.whenStable();
+    expect(document.activeElement).not.toBe(ctx.card('a'));
+  });
+
+  it('Enter during a pointer drag emits no cardClicked', () => {
+    const ctx = setup();
+    document.elementFromPoint = () => ctx.column('done');
+    pointer(ctx.card('a'), 'pointerdown', 0, 0);
+    pointer(document, 'pointermove', 20, 5);
+    ctx.fixture.detectChanges();
+    ctx.press(ctx.card('a'), 'Enter');
+    expect(ctx.host.clicks).toEqual([]);
+    pointer(document, 'pointerup', 20, 5);
+  });
+
+  it('prevents the default of a repeated Space', () => {
+    const { card } = setup();
+    const event = new KeyboardEvent('keydown', {
+      key: ' ',
+      repeat: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    card('a').dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('focusCard focuses a card after the next render', async () => {
+    const { fixture, card } = setup();
+    const board = fixture.debugElement.query(By.directive(JigBoard)).componentInstance as JigBoard;
+    board.focusCard('c');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(card('c'));
+    board.focusCard('missing');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(card('c'));
+  });
+});
