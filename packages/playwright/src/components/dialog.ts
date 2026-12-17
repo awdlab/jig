@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { dialogControlTemplate } from '@awdlab/jig-themes/templates/dialog';
+import { dialogControlTemplate } from '@awdlab/jig/themes/templates/dialog';
 import { themeClasses } from '../utils/theme.js';
 import { JigHarness } from '../harness.js';
 

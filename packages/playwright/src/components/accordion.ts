@@ -1,6 +1,6 @@
 import { type Locator, expect } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { accordionPanelControlTemplate } from '@awdlab/jig-themes/templates/accordion-panel';
+import { accordionPanelControlTemplate } from '@awdlab/jig/themes/templates/accordion-panel';
 import { JigHarness } from '../harness.js';
 
 export class JigAccordionHarness extends JigHarness {

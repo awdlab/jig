@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { spinButtonsControlTemplate } from '@awdlab/jig-themes/templates/spin-buttons';
+import { spinButtonsControlTemplate } from '@awdlab/jig/themes/templates/spin-buttons';
 import { themeClasses } from '../utils/theme.js';
 import { JigHarness } from '../harness.js';
 import { JigButtonHarness } from './button.js';

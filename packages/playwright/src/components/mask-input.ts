@@ -1,6 +1,6 @@
 import { type Locator, expect } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { maskInputControlTemplate } from '@awdlab/jig-themes/templates/mask-input';
+import { maskInputControlTemplate } from '@awdlab/jig/themes/templates/mask-input';
 import { JigHarness } from '../harness.js';
 
 /**

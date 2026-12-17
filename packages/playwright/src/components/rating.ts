@@ -1,4 +1,4 @@
-import { ratingControlTemplate } from '@awdlab/jig-themes/templates/rating';
+import { ratingControlTemplate } from '@awdlab/jig/themes/templates/rating';
 import { themeClasses } from '../utils/theme.js';
 import { expect, type Locator } from '@playwright/test';
 import { JigHarness } from '../harness.js';

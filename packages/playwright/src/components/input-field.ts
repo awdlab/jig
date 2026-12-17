@@ -1,6 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { inputFieldControlTemplate } from '@awdlab/jig-themes/templates/input-field';
+import { inputFieldControlTemplate } from '@awdlab/jig/themes/templates/input-field';
 import { JigHarness } from '../harness.js';
 
 export class JigInputFieldHarness<

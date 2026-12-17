@@ -1,4 +1,4 @@
-import { snackbarControlTemplate } from '@awdlab/jig-themes/templates/snackbar';
+import { snackbarControlTemplate } from '@awdlab/jig/themes/templates/snackbar';
 import { themeClasses } from '../utils/theme.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { JigHarness } from '../harness.js';

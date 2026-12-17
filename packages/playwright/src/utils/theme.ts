@@ -1,4 +1,4 @@
-import type { ControlTemplate, ThemeClasses } from '@awdlab/jig-themes';
+import type { ControlTemplate, ThemeClasses } from '@awdlab/jig/themes';
 
 export function themeClasses<CT extends ControlTemplate>(template: CT): ThemeClasses<CT> {
   const result = {} as Record<string, unknown>;

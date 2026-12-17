@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { toggleButtonControlTemplate } from '@awdlab/jig-themes/templates/toggle-button';
+import { toggleButtonControlTemplate } from '@awdlab/jig/themes/templates/toggle-button';
 import { JigHarness } from '../harness.js';
 
 export class JigToggleButtonHarness extends JigHarness {

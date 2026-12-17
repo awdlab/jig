@@ -1,4 +1,4 @@
-import { badgeControlTemplate } from '@awdlab/jig-themes/templates/badge';
+import { badgeControlTemplate } from '@awdlab/jig/themes/templates/badge';
 import { themeClasses } from '../utils/theme.js';
 import { expect, type Locator } from '@playwright/test';
 import { JigHarness } from '../harness.js';

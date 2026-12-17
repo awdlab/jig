@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { buttonGroupControlTemplate } from '@awdlab/jig-themes/templates/button-group';
+import { buttonGroupControlTemplate } from '@awdlab/jig/themes/templates/button-group';
 import { themeClasses } from '../utils/theme.js';
 import { JIG_CLASSES } from '../utils/classes.js';
 import { JigButtonHarness } from './button.js';

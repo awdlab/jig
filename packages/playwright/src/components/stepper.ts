@@ -1,4 +1,4 @@
-import { stepperControlTemplate } from '@awdlab/jig-themes/templates/stepper';
+import { stepperControlTemplate } from '@awdlab/jig/themes/templates/stepper';
 import { themeClasses } from '../utils/theme.js';
 import { expect, type Locator } from '@playwright/test';
 import { JigHarness } from '../harness.js';

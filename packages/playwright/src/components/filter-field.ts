@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { filterFieldControlTemplate } from '@awdlab/jig-themes/templates/filter-field';
+import { filterFieldControlTemplate } from '@awdlab/jig/themes/templates/filter-field';
 import { themeClasses } from '../utils/theme.js';
 import { JIG_CLASSES } from '../utils/classes.js';
 import { JigInputHarness } from './input.js';

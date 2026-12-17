@@ -1,4 +1,4 @@
-import { stateControlTemplate } from '@awdlab/jig-themes/templates/state';
+import { stateControlTemplate } from '@awdlab/jig/themes/templates/state';
 import { expect, type Locator } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
 import { JigSpinnerHarness } from './spinner.js';

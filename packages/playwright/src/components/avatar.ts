@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { avatarControlTemplate } from '@awdlab/jig-themes/templates/avatar';
+import { avatarControlTemplate } from '@awdlab/jig/themes/templates/avatar';
 import { JigHarness } from '../harness.js';
 
 export class JigAvatarHarness extends JigHarness {

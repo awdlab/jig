@@ -1,4 +1,4 @@
-import { skeletonControlTemplate } from '@awdlab/jig-themes/templates/skeleton';
+import { skeletonControlTemplate } from '@awdlab/jig/themes/templates/skeleton';
 import { themeClasses } from '../utils/theme.js';
 import { expect } from '@playwright/test';
 import { JigHarness } from '../harness.js';

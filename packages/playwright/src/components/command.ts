@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { commandControlTemplate } from '@awdlab/jig-themes/templates/command';
+import { commandControlTemplate } from '@awdlab/jig/themes/templates/command';
 import { themeClasses } from '../utils/theme.js';
 import { JIG_CLASSES } from '../utils/classes.js';
 import { JigHarness } from '../harness.js';

@@ -1,4 +1,4 @@
-import { tagControlTemplate } from '@awdlab/jig-themes/templates/tag';
+import { tagControlTemplate } from '@awdlab/jig/themes/templates/tag';
 import { themeClasses } from '../utils/theme.js';
 import { expect, type Locator } from '@playwright/test';
 import { JigHarness } from '../harness.js';

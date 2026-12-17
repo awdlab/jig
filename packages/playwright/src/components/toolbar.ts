@@ -1,7 +1,7 @@
 import { expect, type Locator } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { toolbarControlTemplate } from '@awdlab/jig-themes/templates/toolbar';
-import { toolbarRegionControlTemplate } from '@awdlab/jig-themes/templates/toolbar-region';
+import { toolbarControlTemplate } from '@awdlab/jig/themes/templates/toolbar';
+import { toolbarRegionControlTemplate } from '@awdlab/jig/themes/templates/toolbar-region';
 import { JigHarness } from '../harness.js';
 
 export type JigToolbarPlacement = 'start' | 'center' | 'end';

@@ -1,4 +1,4 @@
-import { hintControlTemplate } from '@awdlab/jig-themes/templates/hint';
+import { hintControlTemplate } from '@awdlab/jig/themes/templates/hint';
 import { themeClasses } from '../utils/theme.js';
 import { expect, type Locator } from '@playwright/test';
 import { JigHarness } from '../harness.js';

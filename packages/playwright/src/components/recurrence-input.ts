@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { recurrenceInputControlTemplate } from '@awdlab/jig-themes/templates/recurrence-input';
+import { recurrenceInputControlTemplate } from '@awdlab/jig/themes/templates/recurrence-input';
 import type { RecurrenceWeekday } from '@awdlab/jig/recurrence-input';
 import { themeClasses } from '../utils/theme.js';
 import { JigCalendarHarness } from './calendar.js';

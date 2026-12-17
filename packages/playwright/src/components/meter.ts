@@ -1,6 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { meterControlTemplate } from '@awdlab/jig-themes/templates/meter';
+import { meterControlTemplate } from '@awdlab/jig/themes/templates/meter';
 import { JigHarness } from '../harness.js';
 
 export class JigMeterHarness extends JigHarness {
