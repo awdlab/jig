@@ -1,6 +1,6 @@
 import type { MaskInputCfg } from './types';
 
-const formatSymbols = {
+export const formatSymbols = {
   d: 'day',
   M: 'month',
   y: 'year',
@@ -12,8 +12,18 @@ const formatSymbols = {
   S: 'fractionalSecond',
 } as const;
 
+/** Segment names the date/time masks use, each with a translated section label. */
+export type DateTimeSegment = (typeof formatSymbols)[keyof typeof formatSymbols];
+
+const dateTimeSegments = new Set<string>(Object.values(formatSymbols));
+
+/** Whether `name` is a date/time segment name with a translated section label. */
+export function isDateTimeSegment(name: string): name is DateTimeSegment {
+  return dateTimeSegments.has(name);
+}
+
 type GroupedFormatSymbol = {
-  symbol: (typeof formatSymbols)[keyof typeof formatSymbols];
+  symbol: DateTimeSegment;
   length: number;
 };
 

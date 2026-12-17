@@ -687,7 +687,9 @@ for (const { name, attributes, value } of [
     await mask.press('Backspace');
     await page.getByRole('button', { name: 'elsewhere' }).focus();
 
-    await expect(page.locator('jig-calendar jig-mask-input').first()).not.toContainText('Y');
+    await expect
+      .poll(async () => (await mask.sections.allInnerTexts()).join(''))
+      .not.toContain('Y');
     // A write-back would arrive after the text; give it the chance to.
     await page.waitForTimeout(300);
     expect(await handle.getOutputLog()).toEqual({});

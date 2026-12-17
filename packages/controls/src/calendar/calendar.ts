@@ -98,6 +98,12 @@ export class JigCalendar extends CalendarTemplates {
    */
   public readonly format = input('MM/dd/yyyy');
   /**
+   * Space-separated ids of elements that describe the control, such as a `jig-hint`'s `controlId`.
+   * Set as `aria-describedby` on the date input, or on the calendar group when {@link inline}.
+   * @default null
+   */
+  public readonly describedBy = input<string | null>(null);
+  /**
    * The earliest selectable date, compared by day. Earlier days render disabled but stay navigable.
    * A signal forms `min()` rule binds here automatically.
    * @default null

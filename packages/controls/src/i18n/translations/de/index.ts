@@ -108,6 +108,17 @@ export const de = {
     roleDescription: 'formatierte Eingabe',
     segmentRange: '{{ name }}, {{ min }} bis {{ max }}',
     optionSeparator: ' oder ',
+    segment: {
+      day: 'Tag',
+      month: 'Monat',
+      year: 'Jahr',
+      hour24: 'Stunde',
+      hour12: 'Stunde',
+      minute: 'Minute',
+      second: 'Sekunde',
+      period: 'AM/PM',
+      fractionalSecond: 'Millisekunde',
+    },
   },
   colorPicker: {
     trigger: 'Farbe auswählen',
