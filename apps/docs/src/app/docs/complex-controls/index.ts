@@ -5,16 +5,16 @@ import { ChartTypesPage } from './chart-types/page';
 import { EditorOverviewPage } from './editor-overview/page';
 import { EditorThemingPage } from './editor-theming/page';
 import { EditorToolbarPage } from './editor-toolbar/page';
-import { PlannerEditingPage } from './editing/page';
+import { PlannerEditingPage } from './planner-editing/page';
 import { EditorPage } from './editor/page';
-import { PlannerFeaturesPage } from './features/page';
-import { PlannerI18nPage } from './i18n/page';
+import { PlannerFeaturesPage } from './planner-features/page';
+import { PlannerI18nPage } from './planner-i18n/page';
 import { ComplexControlsIntroductionPage } from './introduction/page';
-import { PlannerItemTypesPage } from './item-types/page';
-import { PlannerOverviewPage } from './overview/page';
+import { PlannerItemTypesPage } from './planner-item-types/page';
+import { PlannerOverviewPage } from './planner-overview/page';
 import { PlannerPage } from './planner/page';
 import { PlannerHeaderPage } from './planner-header/page';
-import { PlannerThemingPage } from './theming/page';
+import { PlannerThemingPage } from './planner-theming/page';
 
 import type { JigDocsGroup } from '../../utils/page/types';
 

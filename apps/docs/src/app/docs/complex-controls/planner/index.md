@@ -57,7 +57,7 @@ planner leaves it to you to update `done`.
 Drag an item to move it, drag its edge to resize it, and drag across empty
 slots to select a range. On touch, press and hold to start a drag. The planner
 shows a preview while dragging and emits the result when you let go; apply it
-with `applyPlannerEdit` or your own code. See [Editing](/complex-controls/editing).
+with `applyPlannerEdit` or your own code. See [Editing](/complex-controls/planner-editing).
 
 {{ demo: Demo_Planner_Editing }}
 

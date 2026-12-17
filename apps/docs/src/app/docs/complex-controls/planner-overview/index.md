@@ -84,12 +84,12 @@ export class MyPlanner {
 
 - **Items** are plain objects with an `id`, a `type` and a `calendarId`. The
   built-in types are `event` and `task`; you can add your own, see
-  [Item Types](/complex-controls/item-types).
+  [Item Types](/complex-controls/planner-item-types).
 - **Calendars** group items and give them a colour. Hidden calendars keep their
   items out of every view. The `columns` layout gives each calendar its own
   column, for side-by-side schedules.
 - **Edits are proposals.** Dragging, resizing and selecting emit `itemMoved`,
   `itemResized` and `rangeSelected`; you apply them. See
-  [Editing](/complex-controls/editing).
+  [Editing](/complex-controls/planner-editing).
 - **Features** extend the planner without changing it: recurring items, working
-  hours, permissions. See [Features](/complex-controls/features).
+  hours, permissions. See [Features](/complex-controls/planner-features).

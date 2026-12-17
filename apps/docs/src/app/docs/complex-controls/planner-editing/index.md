@@ -47,7 +47,7 @@ dragging an all-day item into the time grid gives it a time. Set
 Use a feature's `guardEdit` to adjust or reject edits while the user drags:
 snap to a grid, keep items inside working hours, or block calendars the user
 may not change. A rejected edit is shown as invalid and is not emitted. See
-[Features](/complex-controls/features).
+[Features](/complex-controls/planner-features).
 
 ### Read-only
 

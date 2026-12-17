@@ -8,7 +8,7 @@
 [@awdlab/jig](https://www.npmjs.com/package/@awdlab/jig).**
 
 [![Main package](https://img.shields.io/badge/Main%20package-%40awdlab%2Fjig-e90464?style=for-the-badge)](https://www.npmjs.com/package/@awdlab/jig)
-[![Planner docs](https://img.shields.io/badge/Planner%20docs-jig.awdlab.dev-8514f5?style=for-the-badge)](https://jig.awdlab.dev/complex-controls/overview)
+[![Planner docs](https://img.shields.io/badge/Planner%20docs-jig.awdlab.dev-8514f5?style=for-the-badge)](https://jig.awdlab.dev/complex-controls/planner-overview)
 
 </div>
 
@@ -47,7 +47,7 @@ provideJigControls({ theme: { preset: withPlanner(nova) } });
 ## Documentation
 
 Views, item types, editing, features, theming and i18n:
-**[jig.awdlab.dev/complex-controls/overview](https://jig.awdlab.dev/complex-controls/overview)**
+**[jig.awdlab.dev/complex-controls/planner-overview](https://jig.awdlab.dev/complex-controls/planner-overview)**
 
 ## License
 

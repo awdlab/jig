@@ -5,7 +5,7 @@ import type { JigDocsPage } from '../../../utils/page/types';
 
 export const PlannerEditingPage: JigDocsPage = {
   kind: 'single',
-  title: `Editing`,
-  mdFile: 'complex-controls/editing/index.md',
+  title: `Planner Editing`,
+  mdFile: 'complex-controls/planner-editing/index.md',
   components: [Demo_Planner_Editing, Demo_Planner_Readonly],
 };

@@ -75,16 +75,6 @@ export const docsChildRoutes: Routes = [
     component: JigDocsMenu,
     children: [
       ...getTabRoutes(ALL_DOCS_TABS),
-      // The planner's docs used to be a tab of their own; keep old links alive.
-      {
-        path: 'planner',
-        children: [
-          {
-            path: '**',
-            redirectTo: ({ url }) => `/complex-controls/${url.map(s => s.path).join('/')}`,
-          },
-        ],
-      },
       {
         path: '',
         pathMatch: 'full',

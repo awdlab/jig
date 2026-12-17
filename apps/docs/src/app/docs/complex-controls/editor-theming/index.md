@@ -52,4 +52,4 @@ The toolbar's names and the link form's labels follow the active jig language,
 in English and German. They live in jig's `I18n` service under the `editor` key;
 the editor page's i18n tab lists every key. Add a language or change single
 strings through `translationNamespaces`, as described in
-[Internationalization](/complex-controls/internationalization).
+[Internationalization](/complex-controls/planner-internationalization).
