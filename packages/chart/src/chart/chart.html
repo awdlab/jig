@@ -1,0 +1,33 @@
+<canvas
+  #canvas
+  [ptInt]="this"
+  [ptClass]="'canvas'"
+  role="img"
+  [attr.aria-label]="label()"
+  (click)="onClick($event)"
+></canvas>
+<table [ptInt]="this" [ptClass]="'sr-only'">
+  <caption>
+    {{
+      label()
+    }}
+  </caption>
+  <thead>
+    <tr>
+      <td></td>
+      @for (heading of table().headings; track $index) {
+        <th scope="col">{{ heading }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (row of table().rows; track $index) {
+      <tr>
+        <th scope="row">{{ row.label }}</th>
+        @for (cell of row.cells; track $index) {
+          <td>{{ cell }}</td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

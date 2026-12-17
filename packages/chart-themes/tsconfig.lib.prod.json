@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.lib.json",
+  "compilerOptions": {
+    "declarationMap": false,
+    "paths": {
+      "@awdlab/jig-custom-types": ["../custom-types/dist/index"],
+      "@awdlab/jig-themes": ["../themes/dist/index"],
+      "@awdlab/jig-themes/*": ["../themes/dist/*/index"],
+      "@awdlab/jig-chart-themes": ["./src/index"],
+      "@awdlab/jig-chart-themes/*": ["./src/*/index"]
+    }
+  }
+}

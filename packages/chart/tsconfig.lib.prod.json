@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.lib.json",
+  "compilerOptions": {
+    "declarationMap": false,
+    "paths": {
+      "@awdlab/jig-custom-types": ["../custom-types/dist/index"],
+      "@awdlab/jig-themes": ["../themes/dist/index"],
+      "@awdlab/jig-themes/*": ["../themes/dist/*/index"],
+      "@awdlab/jig-chart-themes": ["../chart-themes/dist/index"],
+      "@awdlab/jig-chart-themes/*": ["../chart-themes/dist/*/index"],
+      "@awdlab/jig/api/ng": ["../controls/dist/types/awdlab-jig-api-ng.d.ts"],
+      "@awdlab/jig/*": ["../controls/dist/types/awdlab-jig-*.d.ts"]
+    }
+  },
+  "angularCompilerOptions": {
+    "compilationMode": "partial"
+  }
+}
