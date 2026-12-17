@@ -8,11 +8,11 @@ screen readers the same data as a table.
 ### Installation
 
 The chart ships with `@awdlab/jig` as `@awdlab/jig/chart`; its styles come from
-`@awdlab/jig/themes/chart`. Chart.js and the Tabler icons are optional peer
-dependencies, so you choose their versions and apps without a chart never install them.
+`@awdlab/jig/themes/chart`. Chart.js is an optional peer dependency, so you choose its
+version and apps without a chart never install it.
 
 ```bash
-pnpm add chart.js @iconify/icons-tabler
+pnpm add chart.js
 ```
 
 Chart.js is MIT licensed.

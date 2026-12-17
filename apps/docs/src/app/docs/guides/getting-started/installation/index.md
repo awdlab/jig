@@ -28,7 +28,7 @@ The complex controls need their libraries only when you import them:
 | --------------------- | -------------------------------------------------------------------------------------------------- |
 | `@awdlab/jig/planner` | `temporal-polyfill` (browsers without native Temporal)                                             |
 | `@awdlab/jig/editor`  | `@tiptap/core`, `@tiptap/extensions`, `@tiptap/pm`, `@tiptap/starter-kit`, `@iconify/icons-tabler` |
-| `@awdlab/jig/chart`   | `chart.js`, `@iconify/icons-tabler`                                                                |
+| `@awdlab/jig/chart`   | `chart.js`                                                                                         |
 
 Most likely you have to add these to your app and are already using the others:
 
