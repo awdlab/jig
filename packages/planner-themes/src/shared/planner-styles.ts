@@ -400,6 +400,7 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
     }
     ${c('item')}[data-placement='point'] {
       background: ${t.background};
+      color: ${t.text};
       border: 1px solid color-mix(in srgb, var(--jig-planner-color) 45%, ${t.line});
       border-radius: 9999px;
     }

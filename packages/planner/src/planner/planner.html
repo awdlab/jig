@@ -349,6 +349,7 @@
             [style.grid-column]="column.index + 2"
             [attr.data-time-col]="column.index"
             [attr.data-today]="column.today ? '' : null"
+            [attr.data-calendar]="column.column.calendarId ?? null"
             [attr.data-calendar-start]="column.column.calendarId ? column.dayStart : null"
             [attr.aria-label]="
               (dayHeaders()[days().indexOf(column.column.date)]?.label ?? '') +
@@ -389,15 +390,19 @@
               ></div>
             }
             @if (selection(); as selection) {
-              @if (selection.area === 'time' && selection.column === column.index) {
-                <div
-                  [class]="theme.class('selection')"
-                  [style.top.%]="selection.top"
-                  [style.height.%]="selection.height"
-                  [attr.data-invalid]="selection.invalid ? '' : null"
-                >
-                  {{ selection.label }}
-                </div>
+              @if (selection.area === 'time') {
+                @for (segment of selection.segments; track segment.column; let first = $first) {
+                  @if (segment.column === column.index) {
+                    <div
+                      [class]="theme.class('selection')"
+                      [style.top.%]="segment.top"
+                      [style.height.%]="segment.height"
+                      [attr.data-invalid]="selection.invalid ? '' : null"
+                    >
+                      {{ first ? selection.label : '' }}
+                    </div>
+                  }
+                }
               }
             }
             @for (item of column.items; track item.key) {

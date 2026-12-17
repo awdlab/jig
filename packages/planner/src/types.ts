@@ -148,3 +148,11 @@ export interface PlannerDecorationContext {
 export type PlannerItemTemplate<T extends PlannerItem = PlannerItem> = TemplateRef<
   PlannerItemContext<T>
 >;
+
+/** Marks an item `withRecurrence` expanded from a recurring master; its `id` is `${occurrenceOf}::${occurrenceStart}`. */
+export interface PlannerOccurrence {
+  /** The id of the recurring master item. */
+  occurrenceOf: string;
+  /** The occurrence's start as produced by the rule, before any edit. */
+  occurrenceStart: Temporal.PlainDate | Temporal.ZonedDateTime;
+}

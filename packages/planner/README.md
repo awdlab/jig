@@ -8,7 +8,7 @@
 [@awdlab/jig](https://www.npmjs.com/package/@awdlab/jig).**
 
 [![Main package](https://img.shields.io/badge/Main%20package-%40awdlab%2Fjig-e90464?style=for-the-badge)](https://www.npmjs.com/package/@awdlab/jig)
-[![Planner docs](https://img.shields.io/badge/Planner%20docs-jig.awdlab.dev-8514f5?style=for-the-badge)](https://jig.awdlab.dev/planner/overview)
+[![Planner docs](https://img.shields.io/badge/Planner%20docs-jig.awdlab.dev-8514f5?style=for-the-badge)](https://jig.awdlab.dev/complex-controls/overview)
 
 </div>
 
@@ -29,6 +29,9 @@ pnpm add @awdlab/jig @awdlab/jig-themes @awdlab/jig-planner @awdlab/jig-planner-
 pnpm add temporal-polyfill
 ```
 
+Load the polyfill with `import 'temporal-polyfill/global';` at the top of `main.ts`, and of
+`server.ts` when you use server-side rendering.
+
 ```ts
 import { withPlanner } from '@awdlab/jig-planner-themes';
 import { nova } from '@awdlab/jig-themes/nova';
@@ -44,7 +47,7 @@ provideJigControls({ theme: { preset: withPlanner(nova) } });
 ## Documentation
 
 Views, item types, editing, features, theming and i18n:
-**[jig.awdlab.dev/planner/overview](https://jig.awdlab.dev/planner/overview)**
+**[jig.awdlab.dev/complex-controls/overview](https://jig.awdlab.dev/complex-controls/overview)**
 
 ## License
 

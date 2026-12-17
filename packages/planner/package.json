@@ -48,6 +48,8 @@
   },
   "devDependencies": {
     "@angular/build": "catalog:",
+    "@angular/compiler": "catalog:",
+    "@angular/platform-browser": "catalog:",
     "@angular/cli": "catalog:",
     "@angular/compiler-cli": "catalog:",
     "@awdlab/jig": "workspace:*",

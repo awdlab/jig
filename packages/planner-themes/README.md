@@ -6,7 +6,7 @@
 
 **Theme parts for [@awdlab/jig-planner](https://www.npmjs.com/package/@awdlab/jig-planner).**
 
-[![Planner docs](https://img.shields.io/badge/Planner%20docs-jig.awdlab.dev-8514f5?style=for-the-badge)](https://jig.awdlab.dev/planner/theming)
+[![Planner docs](https://img.shields.io/badge/Planner%20docs-jig.awdlab.dev-8514f5?style=for-the-badge)](https://jig.awdlab.dev/complex-controls/theming)
 
 </div>
 

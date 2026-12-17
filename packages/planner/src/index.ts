@@ -4,6 +4,7 @@ export * from './format';
 export * from './i18n';
 export * from './item-types';
 export * from './features';
+export * from './recurrence';
 export * from './layout';
 export * from './planner/item-type-template';
 export * from './planner/planner-templates';

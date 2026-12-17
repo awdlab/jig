@@ -1,4 +1,4 @@
-import { MINUTES_PER_DAY, dayDiff, minuteOfDay, spanDays, spanMinutes } from './temporal';
+import { dayDiff, minuteOfDay, spanDays } from './temporal';
 
 import type { PlannerItemType } from './item-types';
 import type { PlannerCalendar, PlannerItem, PlannerSpan } from './types';
@@ -48,14 +48,15 @@ export interface LaneBar<T extends PlannerItem = PlannerItem> {
 
 /** Whether an entry belongs in the all-day row of the time grid rather than in the grid itself. */
 export function isAllDayEntry(entry: PlannerEntry): boolean {
-  const span = entry.span;
-  if ('point' in span) return false;
-  return span.allDay || spanMinutes(span) >= MINUTES_PER_DAY;
+  return 'allDay' in entry.span && entry.span.allDay;
 }
 
 /** Whether a column accepts an entry: always in the stacked layout, by calendar in the columns layout. */
 function columnAccepts(column: PlannerColumn, entry: PlannerEntry): boolean {
-  return column.calendarId === undefined || column.calendarId === entry.item.calendarId;
+  return (
+    column.calendarId === undefined ||
+    column.calendarId === (entry.calendar?.id ?? entry.item.calendarId)
+  );
 }
 
 /**
@@ -82,6 +83,8 @@ export function layoutTimeGrid<T extends PlannerItem>(
       const span = entry.span;
       let start: number;
       let end: number;
+      let cutBefore = false;
+      let cutAfter = false;
       const point = 'point' in span;
       if ('point' in span) {
         if (!span.point.withTimeZone(timeZone).toPlainDate().equals(column.date)) continue;
@@ -99,6 +102,8 @@ export function layoutTimeGrid<T extends PlannerItem>(
         ) {
           continue;
         }
+        cutBefore = Temporal.PlainDate.compare(column.date, days.start) > 0;
+        cutAfter = Temporal.PlainDate.compare(column.date.add({ days: 1 }), days.end) < 0;
       }
       const clippedStart = Math.max(start, visibleStart);
       const clippedEnd = Math.min(point ? start : end, visibleEnd);
@@ -112,8 +117,8 @@ export function layoutTimeGrid<T extends PlannerItem>(
         width: 1,
         startMinute: start,
         endMinute: end,
-        continuesBefore: !point && start < visibleStart,
-        continuesAfter: !point && end > visibleEnd,
+        continuesBefore: cutBefore || (!point && start < visibleStart),
+        continuesAfter: cutAfter || (!point && end > visibleEnd),
         point,
       });
     }
@@ -150,38 +155,44 @@ function packColumn(segments: TimedBox[], visibleStart: number, minPackMinutes: 
   flush();
 }
 
+/** An item starting this much after an overlapping one nests over it instead of sharing its width. */
+// ponytail: fixed minutes, derive from the title and slot heights if slots get much shorter or taller
+const NEST_MINUTES = 45;
+/** The indent of each nesting level, as a share of a column. */
+const NEST_INDENT = 0.15;
+
 function placeCluster(
   cluster: TimedBox[],
   startOf: (s: TimedBox) => number,
   endOf: (s: TimedBox) => number
 ): void {
-  const columnEnds: number[] = [];
+  const overlaps = (a: TimedBox, b: TimedBox) => startOf(a) < endOf(b) && startOf(b) < endOf(a);
+  const conflicts = (a: TimedBox, b: TimedBox) =>
+    overlaps(a, b) && Math.abs(startOf(a) - startOf(b)) < NEST_MINUTES;
+  const columns: TimedBox[][] = [];
   const columnOf = new Map<TimedBox, number>();
   for (const segment of cluster) {
-    let column = columnEnds.findIndex(end => end <= startOf(segment));
+    let column = columns.findIndex(list => !list.some(other => conflicts(other, segment)));
     if (column === -1) {
-      column = columnEnds.length;
-      columnEnds.push(0);
+      column = columns.length;
+      columns.push([]);
     }
-    columnEnds[column] = endOf(segment);
+    columns[column]?.push(segment);
     columnOf.set(segment, column);
   }
-  const count = columnEnds.length;
+  const count = columns.length;
   for (const segment of cluster) {
     const column = columnOf.get(segment) ?? 0;
+    const list = columns[column] ?? [];
+    const below = list.slice(0, list.indexOf(segment)).filter(other => overlaps(other, segment));
+    const indent = Math.min(3, below.length) * NEST_INDENT;
     let span = 1;
     for (let next = column + 1; next < count; next++) {
-      const blocked = cluster.some(
-        other =>
-          columnOf.get(other) === next &&
-          startOf(other) < endOf(segment) &&
-          startOf(segment) < endOf(other)
-      );
-      if (blocked) break;
+      if (columns[next]?.some(other => overlaps(other, segment))) break;
       span++;
     }
-    segment.left = column / count;
-    segment.width = span / count;
+    segment.left = (column + indent) / count;
+    segment.width = (span - indent) / count;
   }
 }
 

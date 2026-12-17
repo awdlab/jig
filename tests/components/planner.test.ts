@@ -120,10 +120,10 @@ test.describe('views', () => {
   });
 
   test('month', async ({ page }, testInfo) => {
-    const { planner, header } = await load(page, { view: 'month', maxMonthItems: 2 });
+    const { planner, header } = await load(page, { view: 'month', maxMonthItems: 3 });
     await header.expectTitle('December 2026');
     await expect(planner.item('trip')).toHaveCount(1);
-    await expect(planner.item('planning')).toHaveAttribute('data-placement', 'chip');
+    await expect(planner.item('workshop')).toHaveAttribute('data-placement', 'chip');
     await planner.openMore();
     await expect(planner.moreItems.first()).toBeVisible();
     await expectScreenshot(page, testInfo);
@@ -216,14 +216,15 @@ test.describe('header', () => {
 test.describe('editing', () => {
   test('moves an item by dragging', async ({ page }) => {
     const { handle, planner } = await load(page);
+    // Grabbed at its centre (1 h in) and dropped on the 14:00 slot's centre, so it starts at 13:15.
     await planner.dragItem('planning', planner.slot(2, 14 * 60));
     await expectOutput(handle, 'moved', [
       {
         item: 'planning',
         span: {
           allDay: false,
-          start: '2026-12-16T14:00:00+00:00[UTC]',
-          end: '2026-12-16T16:00:00+00:00[UTC]',
+          start: '2026-12-16T13:15:00+00:00[UTC]',
+          end: '2026-12-16T15:15:00+00:00[UTC]',
         },
         calendarId: 'work',
       },
@@ -231,6 +232,24 @@ test.describe('editing', () => {
     // The planner never changes items: the preview lingers, then the item is back in place.
     await expect(planner.ghosts).toHaveCount(0, { timeout: 3000 });
     await expect(planner.item('planning')).toHaveAttribute('data-placement', 'timed');
+  });
+
+  test('previews a move to another calendar in its column', async ({ page }) => {
+    const { handle, planner } = await load(page, { view: 'day', layout: 'columns' });
+    await planner.dragItem('planning', planner.slot(1, 14 * 60));
+    await expectOutput(handle, 'moved', [
+      {
+        item: 'planning',
+        span: {
+          allDay: false,
+          start: '2026-12-15T13:15:00+00:00[UTC]',
+          end: '2026-12-15T15:15:00+00:00[UTC]',
+        },
+        calendarId: 'family',
+      },
+    ]);
+    await expect(planner.getColumnByIndex(1).locator('[data-ghost]')).toHaveCount(1);
+    await expect(planner.getColumnByIndex(0).locator('[data-ghost]')).toHaveCount(0);
   });
 
   test('resizes an item', async ({ page }) => {
@@ -253,6 +272,28 @@ test.describe('editing', () => {
     await planner.selectRange(planner.slot(5, 10 * 60), planner.slot(5, 11 * 60));
     await expectOutput(handle, 'range', [
       { start: '2026-12-19T10:00:00+00:00[UTC]', end: '2026-12-19T11:30:00+00:00[UTC]' },
+    ]);
+  });
+
+  test('selects a timed range across days', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    const from = (await planner.slot(5, 10 * 60).boundingBox())!;
+    const to = (await planner.slot(6, 11 * 60 + 30).boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height * 0.25);
+    await page.mouse.down();
+    await page.mouse.move(to.x + to.width / 2, to.y + to.height * 0.75, { steps: 8 });
+    await expect(planner.selection).toHaveCount(2);
+    await page.mouse.up();
+    await expectOutput(handle, 'range', [
+      { start: '2026-12-19T10:00:00+00:00[UTC]', end: '2026-12-20T12:00:00+00:00[UTC]' },
+    ]);
+  });
+
+  test('selects a timed range backwards across days', async ({ page }) => {
+    const { handle, planner } = await load(page);
+    await planner.selectRange(planner.slot(6, 10 * 60), planner.slot(5, 11 * 60));
+    await expectOutput(handle, 'range', [
+      { start: '2026-12-19T11:15:00+00:00[UTC]', end: '2026-12-20T10:15:00+00:00[UTC]' },
     ]);
   });
 
@@ -313,19 +354,23 @@ test.describe('editing', () => {
     expect((await handle.getOutputLog())['range']).toBeUndefined();
   });
 
-  test('keeps the duration of a multi-day timed item dropped into the grid', async ({ page }) => {
+  test('shows a multi-day timed item in the grid and keeps its duration', async ({ page }) => {
     const items = evalValue(`[{ id: 'conf', type: 'event', calendarId: 'work', title: 'Conference',
       start: Temporal.ZonedDateTime.from('2026-12-15T09:00[UTC]'), end: Temporal.ZonedDateTime.from('2026-12-17T17:00[UTC]') }]`);
     const { handle, planner } = await load(page, { items });
-    // The drop point is the slot's centre, 10:15 on the 15-minute snap.
-    await planner.dragItem('conf', planner.slot(3, 10 * 60));
+    await expect(planner.item('conf')).toHaveCount(3);
+    await expect(planner.item('conf').last()).toHaveAttribute('data-placement', 'timed');
+    await expect(planner.allDayBody.locator('[data-item-id]')).toHaveCount(0);
+    await planner.item('conf').first().focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('Enter');
     await expectOutput(handle, 'moved', [
       {
         item: 'conf',
         span: {
           allDay: false,
-          start: '2026-12-17T10:15:00+00:00[UTC]',
-          end: '2026-12-19T18:15:00+00:00[UTC]',
+          start: '2026-12-16T09:00:00+00:00[UTC]',
+          end: '2026-12-18T17:00:00+00:00[UTC]',
         },
         calendarId: 'work',
       },

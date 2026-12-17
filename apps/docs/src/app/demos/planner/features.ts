@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import {
   JigPlanner,
   JigPlannerHeader,
+  applyPlannerEdit,
   providePlanner,
   withReadonlyCalendars,
   withWorkingHours,
@@ -26,13 +27,16 @@ import { sampleCalendars, sampleItems } from './sample-data';
       class="min-h-0 flex-1"
       view="day"
       layout="columns"
-      [items]="items"
+      [items]="items()"
       [calendars]="calendars"
+      (itemMoved)="items.set(apply(items(), $event))"
+      (itemResized)="items.set(apply(items(), $event))"
     />
   `,
   host: { class: 'flex h-[560px] w-full flex-col gap-2' },
 })
 export class Demo_Planner_Features {
   protected readonly calendars = sampleCalendars;
-  protected readonly items = sampleItems();
+  protected readonly items = signal(sampleItems());
+  protected readonly apply = applyPlannerEdit;
 }

@@ -22,7 +22,7 @@ The session ran unattended, so no questions were asked. Each entry is a decision
 
 11. **Keyboard edits are previewed until Enter.** **Decided: confirm.** Shift+Arrow and Shift+Alt+Arrow move a preview and announce it; Enter emits one `itemMoved`/`itemResized`, while Escape, a pointer press or focus leaving the planner drops it.
 12. **Tasks toggle with Control+Enter** (or Meta+Enter). The checkbox itself is pointer-only and `aria-hidden`, so each item stays one tab stop; item types declare such shortcuts with `keyActions`. **Decided: fine for now.**
-13. **Timed items of 24 hours or more go in the all-day row,** like Google Calendar. Multi-day timed items show as bars in the month view.
+13. **Multi-day timed items stay in the time grid,** split at each midnight. **Decided: not in the all-day row.** They still show as bars in the month view.
 14. **The drag ghost overlays lane 0** in the all-day row and month weeks, instead of re-laying out the other bars while dragging.
 15. **Month drill-down from the keyboard is Alt+Enter.** Enter on a month day emits `slotClicked` (for creating), Alt+Enter opens the day view. The day numbers are pointer shortcuts hidden from screen readers.
 16. **ARIA:** slots, month cells and all-day cells are `role="button"` with a roving tabindex, not a full ARIA grid. Only the year view uses `role="grid"`. axe's `target-size` rule is excluded in the a11y tests: 15-minute slots are smaller than 24 px by design.

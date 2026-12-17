@@ -1,57 +1,22 @@
 import { Component, computed, signal } from '@angular/core';
 import { JigInputField } from '@awdlab/jig/input-field';
-import {
-  expandRecurrence,
-  JigRecurrenceInput,
-  type RecurrenceRule,
-} from '@awdlab/jig/recurrence-input';
+import { JigRecurrenceInput, type RecurrenceRule } from '@awdlab/jig/recurrence-input';
 import {
   JigPlanner,
   JigPlannerHeader,
   type PlannerEvent,
-  type PlannerFeature,
-  type PlannerItem,
+  withRecurrence,
 } from '@awdlab/jig-planner';
 
 import { sampleCalendars } from './sample-data';
 
-/** An event that repeats by a rule; the feature below turns it into plain events. */
+/** An event that repeats by a rule. */
 interface SeriesEvent extends PlannerEvent {
   rule?: RecurrenceRule;
 }
 
 /** Expands every event with a `rule` into one event per occurrence in the visible range. */
-const recurrence: PlannerFeature = {
-  id: 'recurrence',
-  transformItems: (items, { start, end, timeZone }) =>
-    items.flatMap((item: PlannerItem): PlannerItem[] => {
-      const rule = (item as SeriesEvent).rule;
-      if (!rule) return [item];
-      const event = item as SeriesEvent;
-      if (!('timeZoneId' in rule.start)) {
-        return expandRecurrence(rule, { from: start, to: end }, 500).map(date => ({
-          ...event,
-          id: `${event.id}@${date.toString()}`,
-          rule: undefined,
-          start: date,
-          end: undefined,
-        }));
-      }
-      const first = event.start as Temporal.ZonedDateTime;
-      const length = event.end ? first.until(event.end as Temporal.ZonedDateTime) : undefined;
-      const range = { from: start.toZonedDateTime(timeZone), to: end.toZonedDateTime(timeZone) };
-      return expandRecurrence(rule, range, 500).map(date => {
-        const occurrence = date as Temporal.ZonedDateTime;
-        return {
-          ...event,
-          id: `${event.id}@${occurrence.toString()}`,
-          rule: undefined,
-          start: occurrence,
-          end: length ? occurrence.add(length) : undefined,
-        };
-      });
-    }),
-};
+const recurrence = withRecurrence({ ruleOf: item => (item as SeriesEvent).rule });
 
 @Component({
   imports: [JigPlanner, JigPlannerHeader, JigRecurrenceInput, JigInputField],

@@ -30,9 +30,9 @@ const box = (boxes: ReturnType<typeof grid>, id: string) =>
     .map(b => ({ column: b.column, left: b.left, width: b.width }));
 
 describe('isAllDayEntry', () => {
-  it('treats all-day spans and timed spans of a day or more as all-day', () => {
+  it('treats only date spans as all-day', () => {
     expect(isAllDayEntry(entry('a', d('2026-12-15')))).toBe(true);
-    expect(isAllDayEntry(entry('b', z('2026-12-15T08:00'), z('2026-12-16T08:00')))).toBe(true);
+    expect(isAllDayEntry(entry('b', z('2026-12-15T08:00'), z('2026-12-16T08:00')))).toBe(false);
     expect(isAllDayEntry(entry('c', z('2026-12-15T08:00'), z('2026-12-15T09:00')))).toBe(false);
     expect(isAllDayEntry(entry('d', z('2026-12-15T08:00')))).toBe(false);
   });
@@ -47,18 +47,27 @@ describe('layoutTimeGrid', () => {
   it('packs overlapping items side by side', () => {
     const boxes = grid([
       entry('a', z('2026-12-15T09:00'), z('2026-12-15T11:00')),
-      entry('b', z('2026-12-15T10:00'), z('2026-12-15T12:00')),
+      entry('b', z('2026-12-15T09:30'), z('2026-12-15T12:00')),
     ]);
     expect(box(boxes, 'a')).toEqual([{ column: 1, left: 0, width: 0.5 }]);
     expect(box(boxes, 'b')).toEqual([{ column: 1, left: 0.5, width: 0.5 }]);
   });
 
+  it('nests an item that starts well after an overlapping one over it', () => {
+    const boxes = grid([
+      entry('long', z('2026-12-15T13:00'), z('2026-12-15T23:00')),
+      entry('late', z('2026-12-15T19:00'), z('2026-12-15T21:00')),
+    ]);
+    expect(box(boxes, 'long')).toEqual([{ column: 1, left: 0, width: 1 }]);
+    expect(box(boxes, 'late')).toEqual([{ column: 1, left: 0.15, width: 0.85 }]);
+  });
+
   it('widens an item into free sub-columns to its right', () => {
     const boxes = grid([
       entry('long', z('2026-12-15T09:00'), z('2026-12-15T12:00')),
-      entry('early', z('2026-12-15T09:00'), z('2026-12-15T10:00')),
-      entry('late', z('2026-12-15T10:30'), z('2026-12-15T11:00')),
-      entry('third', z('2026-12-15T09:30'), z('2026-12-15T10:30')),
+      entry('early', z('2026-12-15T09:00'), z('2026-12-15T09:20')),
+      entry('late', z('2026-12-15T09:30'), z('2026-12-15T11:00')),
+      entry('third', z('2026-12-15T09:10'), z('2026-12-15T09:30')),
     ]);
     expect(box(boxes, 'long')[0]?.width).toBeCloseTo(1 / 3);
     expect(box(boxes, 'late')[0]).toEqual({ column: 1, left: 1 / 3, width: 2 / 3 });
@@ -77,6 +86,17 @@ describe('layoutTimeGrid', () => {
     expect(boxes.map(b => [b.column, b.startMinute, b.endMinute])).toEqual([
       [1, 1320, 1440],
       [2, 0, 120],
+    ]);
+  });
+
+  it('splits a multi-day timed item into day segments that flag the cuts', () => {
+    const boxes = grid([entry('long', z('2026-12-15T13:00'), z('2026-12-17T16:00'))]);
+    expect(
+      boxes.map(b => [b.column, b.startMinute, b.endMinute, b.continuesBefore, b.continuesAfter])
+    ).toEqual([
+      [1, 780, 1440, false, true],
+      [2, 0, 1440, true, true],
+      [3, 0, 960, true, false],
     ]);
   });
 
@@ -120,6 +140,15 @@ describe('layoutTimeGrid', () => {
     );
     expect(box(boxes, 'w')).toEqual([{ column: 0, left: 0, width: 1 }]);
     expect(box(boxes, 'h')).toEqual([{ column: 1, left: 0, width: 1 }]);
+  });
+
+  it('routes a drag preview to the calendar it moves to', () => {
+    const columns: PlannerColumn[] = [
+      { date: d('2026-12-15'), calendarId: 'work' },
+      { date: d('2026-12-15'), calendarId: 'home' },
+    ];
+    const moved = { ...entry('w', z('2026-12-15T09:00'), z('2026-12-15T10:00')), calendar: home };
+    expect(box(grid([moved], columns), 'w')).toEqual([{ column: 1, left: 0, width: 1 }]);
   });
 });
 

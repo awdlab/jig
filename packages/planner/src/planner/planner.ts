@@ -320,7 +320,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
    * @default 30
    */
   public readonly agendaDays = input(30, { transform: numberAttribute });
-  /** The most item rows per month week before a "+N more" button; unset fits as many as the row height allows. */
+  /** The most rows per month week, the "+N more" row included; unset fits as many as the row height allows. */
   public readonly maxMonthItems = input<number | undefined>(undefined);
   /** Features for this planner only, applied after the ones from `providePlanner`. */
   public readonly features = input<readonly PlannerFeature[]>([]);
@@ -994,7 +994,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   protected readonly ghostTimed = computed(() => {
     const ghost = this._ghost();
     if (!ghost || !this.isTimeView() || isAllDayEntry(ghost.entry)) return [];
-    const columns = this.ghostColumns(ghost.entry);
+    const columns = this.columns();
     return layoutTimeGrid(
       [ghost.entry],
       columns,
@@ -1014,7 +1014,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const tz = this.appliedTimeZone();
     if (this.isTimeView()) {
       if (!isAllDayEntry(ghost.entry)) return [];
-      return layoutLanes([ghost.entry], this.ghostColumns(ghost.entry), tz).map(bar => ({
+      return layoutLanes([ghost.entry], this.columns(), tz).map(bar => ({
         ...this.itemView(bar.entry, 'all-day', bar.continuesBefore, bar.continuesAfter, null),
         key: `ghost|${bar.start}`,
         week: -1,
@@ -1028,7 +1028,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       return layoutLanes([ghost.entry], columns, tz).map(bar => ({
         ...this.itemView(
           bar.entry,
-          isAllDayEntry(ghost.entry) ? 'all-day' : 'chip',
+          isAllDayEntry(ghost.entry) || bar.end - bar.start > 1 ? 'all-day' : 'chip',
           bar.continuesBefore,
           bar.continuesAfter,
           null
@@ -1058,25 +1058,18 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const label = formatSpanTime(span, this.appliedLocale(), tz);
     if ('point' in span) return null;
     if (!span.allDay) {
-      const column = drag?.origin.area === 'time' ? drag.origin.column : (keyboard?.column ?? 0);
-      const from = minuteOfDay(
-        span.start,
-        this.columns()[column]?.date ?? span.start.toPlainDate(),
-        tz
-      );
-      const to = minuteOfDay(
-        span.end,
-        this.columns()[column]?.date ?? span.start.toPlainDate(),
-        tz
-      );
-      return {
-        area: 'time' as const,
-        column,
-        top: ((from - this.visibleStart()) / this.visibleMinutes()) * 100,
-        height: ((to - from) / this.visibleMinutes()) * 100,
-        label,
-        invalid,
-      };
+      const segments = this.columns().flatMap((column, index) => {
+        if (column.calendarId !== undefined && column.calendarId !== edit.calendarId) return [];
+        const from = Math.max(this.visibleStart(), minuteOfDay(span.start, column.date, tz));
+        const to = Math.min(this.visibleEnd(), minuteOfDay(span.end, column.date, tz));
+        if (to <= from) return [];
+        return {
+          column: index,
+          top: ((from - this.visibleStart()) / this.visibleMinutes()) * 100,
+          height: ((to - from) / this.visibleMinutes()) * 100,
+        };
+      });
+      return { area: 'time' as const, segments, label, invalid };
     }
     return {
       area: 'days' as const,
@@ -1138,11 +1131,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     });
     // A new items list means the app has answered the pending edit, whether it applied it or not.
     effect(() => {
-      const items = this.items();
+      this.items();
       untracked(() => {
         this.clearPending();
         const editing = this._keyboardEdit();
-        if (editing && !items.some(item => item.id === editing.entry.item.id)) {
+        if (editing && !this.entries().some(entry => entry.item.id === editing.entry.item.id)) {
           this._keyboardEdit.set(null);
         }
       });
@@ -1204,17 +1197,6 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   private calendarFor(id: string): PlannerCalendar | undefined {
     return this._calendarMap().get(id);
-  }
-
-  /** The columns a ghost may render in: in the columns layout only its calendar's. */
-  private ghostColumns(entry: PlannerEntry<T>): PlannerColumn[] {
-    return this.columns().map(column =>
-      column.calendarId === undefined ||
-      column.calendarId === entry.item.calendarId ||
-      column.calendarId === entry.calendar?.id
-        ? column
-        : { ...column, calendarId: `\u0000${column.calendarId}` }
-    );
   }
 
   // ---- Agenda view ----------------------------------------------------------------------------
@@ -1689,17 +1671,23 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const origin = drag.origin;
     if (drag.mode === 'create') {
       if (origin.area === 'time') {
-        const date = this.dateOf(origin);
-        if (!date) return null;
-        const current = hit.area === 'time' ? hit.minute : origin.minute;
-        const lo = Math.floor(Math.min(origin.minute, current) / snap) * snap;
-        const hi = Math.max(lo + snap, Math.ceil(Math.max(origin.minute, current) / snap) * snap);
+        const target = hit.area === 'time' ? hit : origin;
+        const fromDate = this.dateOf(origin);
+        const toDate = this.dateOf(target);
+        if (!fromDate || !toDate) return null;
+        const p = { date: fromDate, minute: origin.minute };
+        const q = { date: toDate, minute: target.minute };
+        const order = Temporal.PlainDate.compare(p.date, q.date) || Math.sign(p.minute - q.minute);
+        const [a, b] = order <= 0 ? [p, q] : [q, p];
+        const lo = Math.floor(a.minute / snap) * snap;
+        const ceil = Math.ceil(b.minute / snap) * snap;
+        const hi = a.date.equals(b.date) ? Math.max(lo + snap, ceil) : ceil;
         return {
           action: 'create',
           span: {
             allDay: false,
-            start: wallClock(date, lo, tz),
-            end: wallClock(date, Math.min(hi, MINUTES_PER_DAY), tz),
+            start: wallClock(a.date, lo, tz),
+            end: wallClock(b.date, Math.min(hi, MINUTES_PER_DAY), tz),
           },
           calendarId: this.calendarOf(origin),
         };

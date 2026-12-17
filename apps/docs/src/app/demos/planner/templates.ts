@@ -1,14 +1,21 @@
 import { Component } from '@angular/core';
+import { JigTemplate } from '@awdlab/jig/api/ng';
 import { JigPlanner, JigPlannerItemType } from '@awdlab/jig-planner';
 
 import { sampleCalendars, sampleItems } from './sample-data';
 
 @Component({
-  imports: [JigPlanner, JigPlannerItemType],
+  imports: [JigPlanner, JigPlannerItemType, JigTemplate],
   selector: 'jig-demo-planner-templates',
   template: `
-    <jig-planner class="h-full" [items]="items" [calendars]="calendars">
-      <ng-template #dayHeader let-day let-today="today" let-weekday="weekday">
+    <jig-planner #planner class="h-full" [items]="items" [calendars]="calendars">
+      <ng-template
+        #dayHeader
+        let-day
+        let-today="today"
+        let-weekday="weekday"
+        [jigTemplate]="planner.templateTypes.dayHeader"
+      >
         <div class="flex flex-col items-center py-1" [class.font-bold]="today">
           <span class="text-xs uppercase opacity-70">{{ weekday }}</span>
           <span class="text-lg">{{ day.day }}</span>

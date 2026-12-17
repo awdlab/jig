@@ -7,6 +7,7 @@ import {
   TemplateRef,
   viewChildren,
 } from '@angular/core';
+import { templateTypesFn } from '@awdlab/jig/api/ng';
 import { JigBase } from '@awdlab/jig/base';
 
 import { JigPlannerDecoration, JigPlannerItemType } from './item-type-template';
@@ -31,14 +32,17 @@ export interface PlannerDayHeaderContext {
 
 @Directive()
 export abstract class PlannerTemplates<T extends PlannerItem> extends JigBase<'planner'> {
-  private readonly _userDayHeader = contentChild<TemplateRef<PlannerDayHeaderContext>>('dayHeader');
+  private readonly _userDayHeaderTemplate =
+    contentChild<TemplateRef<typeof this.templateTypes.dayHeader>>('dayHeader');
   /**
    * A custom day header for the day and week views.
    * Can also be set with an `<ng-template #dayHeader let-day let-today="today">` child.
    */
-  public readonly templateDayHeader = input<TemplateRef<PlannerDayHeaderContext> | null>(null);
+  public readonly templateDayHeader = input<TemplateRef<
+    typeof this.templateTypes.dayHeader
+  > | null>(null);
   protected readonly dayHeaderTemplate = computed(
-    () => this._userDayHeader() ?? this.templateDayHeader()
+    () => this._userDayHeaderTemplate() ?? this.templateDayHeader()
   );
 
   private readonly _userItemTemplates = contentChildren(JigPlannerItemType, { descendants: true });
@@ -74,6 +78,16 @@ export abstract class PlannerTemplates<T extends PlannerItem> extends JigBase<'p
     return (kind: string): TemplateRef<PlannerDecorationContext> | null =>
       findLast(templates, t => t.kind() === kind)?.template ?? null;
   });
+
+  /**
+   * Types for the planner templates.
+   */
+  public readonly templateTypes = templateTypesFn<{
+    /**
+     * Type of the template variable for the day header template.
+     */
+    dayHeader: PlannerDayHeaderContext;
+  }>();
 }
 
 function findLast<T>(list: readonly T[], predicate: (value: T) => boolean): T | undefined {
