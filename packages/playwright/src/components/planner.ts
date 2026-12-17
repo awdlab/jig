@@ -3,7 +3,7 @@ import { JigPopoverHarness } from './popover.js';
 import { JigSelectButtonHarness } from './select-button.js';
 import { JigHarness } from '../harness.js';
 
-// Selectors are spelled out so this package needs no dependency on @awdlab/jig/themes/planner.
+// Selectors are spelled out so this package needs no dependency on the planner theme template.
 const plannerClass = (name: string) => `.jig-planner-${name}`;
 const headerClass = (name: string) => `.jig-planner-header-${name}`;
 // Items listed in the "+N more" popover are copies of month items, so they are left out.

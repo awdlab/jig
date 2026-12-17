@@ -6,7 +6,7 @@ import { JigPt, provideSelf, JigBase } from '@awdlab/jig/base';
 import { JigButton } from '@awdlab/jig/button';
 import { JigIcon } from '@awdlab/jig/icon';
 import { JigSelectButton } from '@awdlab/jig/select-button';
-import { plannerHeaderControlTemplate } from '@awdlab/jig-themes/planner/templates/planner-header';
+import { plannerHeaderControlTemplate } from '@awdlab/jig-themes/templates/planner-header';
 
 import type { JigPlanner } from '../planner/planner';
 import type { PlannerRangeContext, PlannerView } from '../types';

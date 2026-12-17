@@ -19,6 +19,13 @@ export type Theme<
     colors?: COLORS;
     defaults?: ThemeDefaults;
   };
+  /**
+   * The theme with more parts, such as `novaPlanner` from `@awdlab/jig/themes/nova/planner`.
+   * A part replaces the theme's part of the same scope.
+   *
+   * @example provideJigControls({ theme: { preset: nova.with(novaPlanner, novaEditor) } })
+   */
+  with(...parts: readonly (ThemePart | readonly ThemePart[])[]): Theme<ThemePart[], KINDS, COLORS>;
 };
 
 // TODO: Check that all dependencies are available in the parts
@@ -39,5 +46,22 @@ export function createTheme<
       colors: metadata?.colors,
       defaults: metadata?.defaults,
     },
+    with: withParts,
   };
+}
+
+function withParts<
+  KINDS extends Record<string, readonly string[]>,
+  COLORS extends readonly string[],
+>(
+  this: Theme<ThemePart[], KINDS, COLORS>,
+  ...added: readonly (ThemePart | readonly ThemePart[])[]
+): Theme<ThemePart[], KINDS, COLORS> {
+  const extra = added.flat();
+  const scopes = new Set(extra.map(part => part.scope));
+  return createTheme(
+    this.name,
+    [...this.parts.filter(part => !scopes.has(part.scope)), ...extra],
+    this.meta
+  );
 }

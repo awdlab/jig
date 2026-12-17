@@ -1,22 +1,22 @@
 The editor is styled by jig's theme system, like every jig control. Its styles
-live in `@awdlab/jig/themes/editor`, with editor parts
-for the Nova, Shade and Material themes.
+live next to each built-in theme's other parts, in
+`@awdlab/jig/themes/nova/editor`, `.../shade/editor` and `.../material/editor`.
 
 ### Adding the editor to a theme
 
-`withEditor(theme)` returns the theme with the editor parts added. It recognises
-the built-in themes by name; for your own theme, pass the parts to add:
+`theme.with(...)` returns the theme with the editor parts added; a part replaces the
+theme's part of the same scope. Each built-in theme ships its list; add your own parts after it to change the
+look:
 
 ```ts
-import { withEditor, editorNovaParts } from '@awdlab/jig/themes/editor';
+import { novaEditor } from '@awdlab/jig/themes/nova/editor';
 
-provideJigControls({ theme: { preset: withEditor(nova) } });
-provideJigControls({ theme: { preset: withEditor(myTheme, editorNovaParts) } });
+provideJigControls({ theme: { preset: nova.with(novaEditor) } });
+provideJigControls({ theme: { preset: nova.with(novaEditor, myEditorStyles) } });
 ```
 
-Parts with the same scope as an existing part replace it, so you can also pass
-parts of your own built with `createThemePart` and the editor template from
-`@awdlab/jig/themes/editor/templates`.
+Build your own parts with `createThemePart` and the editor template from
+`@awdlab/jig/themes/templates/editor`.
 
 ### What is themed
 

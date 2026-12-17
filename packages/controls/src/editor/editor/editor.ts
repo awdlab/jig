@@ -18,14 +18,13 @@ import { JigToolbar } from '@awdlab/jig/toolbar';
 import { JigTooltip } from '@awdlab/jig/tooltip';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
 import { I18n } from '@awdlab/jig/i18n';
-import { editorControlTemplate } from '@awdlab/jig-themes/editor/templates/editor';
+import { editorControlTemplate } from '@awdlab/jig-themes/templates/editor';
 
 import { EditorTemplates } from './editor-templates';
 import { DEFAULT_EDITOR_TOOLS, EDITOR_TOOLS } from '../tools';
 
 import type { EditorTool } from '../tools';
 import type { EditorFooterContext } from './editor-templates';
-import type {} from '@awdlab/jig-themes/editor/templates';
 import type { Editor } from '@tiptap/core';
 
 /**

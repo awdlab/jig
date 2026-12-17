@@ -12,11 +12,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { JigBase, JigPt, provideSelf } from '@awdlab/jig/base';
-import { CHART_SERIES_COUNT, chartControlTemplate } from '@awdlab/jig-themes/chart/templates/chart';
+import { CHART_SERIES_COUNT, chartControlTemplate } from '@awdlab/jig-themes/templates/chart';
 
 import { colorString, readChartTokens, type ChartTokens } from '../theme';
 
-import type {} from '@awdlab/jig-themes/chart/templates';
 import type { Chart, ChartData, ChartOptions, ChartType } from 'chart.js';
 
 /** A data point the user clicked. */

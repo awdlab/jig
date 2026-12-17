@@ -13,19 +13,25 @@ import {
 import { notifyDirectionChanged, Platform, ThemeService } from '@awdlab/jig/api/ng';
 import { JigColorPicker } from '@awdlab/jig/color-picker';
 import { JigSelectButton } from '@awdlab/jig/select-button';
-import { withChart } from '@awdlab/jig/themes/chart';
-import { withEditor } from '@awdlab/jig/themes/editor';
-import { withPlanner } from '@awdlab/jig/themes/planner';
 import { createTheme, createThemePart } from '@awdlab/jig/themes/api';
 import { nova } from '@awdlab/jig/themes/nova';
+import { novaChart } from '@awdlab/jig/themes/nova/chart';
+import { novaEditor } from '@awdlab/jig/themes/nova/editor';
+import { novaPlanner } from '@awdlab/jig/themes/nova/planner';
 import {
   colorsTemplate as novaColorsTemplate,
   coral,
   novaColorValues,
 } from '@awdlab/jig/themes/nova/base';
 import { createShadeColorPart, shade } from '@awdlab/jig/themes/shade';
+import { shadeChart } from '@awdlab/jig/themes/shade/chart';
+import { shadeEditor } from '@awdlab/jig/themes/shade/editor';
+import { shadePlanner } from '@awdlab/jig/themes/shade/planner';
 import { zinc } from '@awdlab/jig/themes/shade/base';
 import { material } from '@awdlab/jig/themes/material';
+import { materialChart } from '@awdlab/jig/themes/material/chart';
+import { materialEditor } from '@awdlab/jig/themes/material/editor';
+import { materialPlanner } from '@awdlab/jig/themes/material/planner';
 import {
   colorsTemplate as materialColorsTemplate,
   material as materialColorPart,
@@ -165,15 +171,19 @@ function buildShadeBaseTheme(hex: string | null): Theme {
 
 // The docs also render the planner, the editor and the chart, so every theme carries their parts.
 function buildNovaTheme(hex: string | null, surfaceHex: string | null): Theme {
-  return withChart(withEditor(withPlanner(buildNovaBaseTheme(hex, surfaceHex))));
+  return buildNovaBaseTheme(hex, surfaceHex).with(novaPlanner, novaEditor, novaChart);
 }
 
 function buildMaterialTheme(hex: string | null, surfaceHex: string | null): Theme {
-  return withChart(withEditor(withPlanner(buildMaterialBaseTheme(hex, surfaceHex))));
+  return buildMaterialBaseTheme(hex, surfaceHex).with(
+    materialPlanner,
+    materialEditor,
+    materialChart
+  );
 }
 
 function buildShadeTheme(hex: string | null): Theme {
-  return withChart(withEditor(withPlanner(buildShadeBaseTheme(hex))));
+  return buildShadeBaseTheme(hex).with(shadePlanner, shadeEditor, shadeChart);
 }
 
 /** Nova is the default when nothing valid is stored. */

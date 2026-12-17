@@ -8,8 +8,8 @@ Each one is its own subpath of `@awdlab/jig`, so apps only pay for the ones they
 |               | Regular controls             | Complex controls                                          |
 | ------------- | ---------------------------- | --------------------------------------------------------- |
 | Import        | `@awdlab/jig/<control>`      | `@awdlab/jig/planner`, `@awdlab/jig/editor` ...           |
-| Themes        | Part of `@awdlab/jig/themes` | Their own subpath, e.g. `@awdlab/jig/themes/planner`      |
-| Theme setup   | Included in every theme      | Add it with `withPlanner(theme)`, `withEditor(theme)` ... |
+| Themes        | Part of `@awdlab/jig/themes` | Next to the theme, e.g. `@awdlab/jig/themes/nova/planner` |
+| Theme setup   | Included in every theme      | Add it with `nova.with(novaPlanner, novaEditor)` ...      |
 | Dependencies  | Angular and jig only         | Some need a peer dependency such as Tiptap or Chart.js    |
 | Documentation | One page with tabs           | A section with an overview, several pages and guides      |
 
@@ -27,7 +27,7 @@ control's `instance`.
 ### Adding one to your app
 
 1. Install the control's peer dependencies, if it has any.
-2. Wrap your theme: `provideJigControls({ theme: { preset: withChart(nova) } })`.
+2. Add its styles to your theme: `provideJigControls({ theme: { preset: nova.with(novaChart) } })`.
 3. Import the control and use it like any other jig control.
 
 Each section below starts with its own overview or installation notes.

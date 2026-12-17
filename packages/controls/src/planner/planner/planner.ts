@@ -26,7 +26,7 @@ import { JigPopover } from '@awdlab/jig/popover';
 import {
   PLANNER_PALETTE_COLORS,
   plannerControlTemplate,
-} from '@awdlab/jig-themes/planner/templates/planner';
+} from '@awdlab/jig-themes/templates/planner';
 
 import { JigPlannerData } from './data-attributes';
 import { JigPlannerItemType } from './item-type-template';

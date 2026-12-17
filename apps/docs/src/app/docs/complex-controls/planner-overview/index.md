@@ -12,7 +12,7 @@ feature decides what happens next.
 ### Installation
 
 The planner ships with `@awdlab/jig` as `@awdlab/jig/planner`; its styles come from
-`@awdlab/jig/themes/planner`.
+`@awdlab/jig/themes/<theme>/planner`.
 
 All dates are [Temporal](https://tc39.es/proposal-temporal/docs/) values:
 `Temporal.PlainDate` for all-day items and `Temporal.ZonedDateTime` for timed
@@ -33,16 +33,17 @@ Angular's `polyfills` option in `angular.json` only reaches the browser bundle.
 
 ### Setup
 
-Add the planner parts to your jig theme with `withPlanner`. It works with the
-built-in Nova, Shade and Material themes:
+The planner styles are not part of a theme's main import, so apps without a planner
+don't load them. Add them to your theme with `with`; each built-in theme has its
+own list, `novaPlanner`, `shadePlanner` or `materialPlanner`:
 
 ```ts
 import { provideJigControls } from '@awdlab/jig/api/ng';
-import { withPlanner } from '@awdlab/jig/themes/planner';
 import { nova } from '@awdlab/jig/themes/nova';
+import { novaPlanner } from '@awdlab/jig/themes/nova/planner';
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideJigControls({ theme: { preset: withPlanner(nova) } })],
+  providers: [provideJigControls({ theme: { preset: nova.with(novaPlanner) } })],
 };
 ```
 

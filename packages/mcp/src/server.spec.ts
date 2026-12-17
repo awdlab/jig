@@ -185,11 +185,11 @@ describe('planner', () => {
     );
   });
 
-  it('scaffolds a planner theme part from the planner theme subpath', async () => {
+  it('scaffolds a planner theme part from the core templates', async () => {
     const text = callText(
       await client.callTool({ name: 'scaffold_theme_part', arguments: { name: 'planner' } })
     );
-    expect(text).toContain("from '@awdlab/jig/themes/planner/templates/planner'");
+    expect(text).toContain("from '@awdlab/jig/themes/templates/planner'");
   });
 });
 
@@ -208,12 +208,12 @@ describe('editor and chart', () => {
     );
   });
 
-  it('scaffolds their theme parts from their theme subpaths', async () => {
+  it('scaffolds their theme parts from the core templates', async () => {
     for (const name of ['editor', 'chart']) {
       const text = callText(
         await client.callTool({ name: 'scaffold_theme_part', arguments: { name } })
       );
-      expect(text).toContain(`from '@awdlab/jig/themes/${name}/templates/${name}'`);
+      expect(text).toContain(`from '@awdlab/jig/themes/templates/${name}'`);
     }
   });
 });

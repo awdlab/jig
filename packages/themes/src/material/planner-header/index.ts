@@ -1,0 +1,21 @@
+import { createThemePart, css } from '@awdlab/jig-themes/api';
+import { fontTemplate, sizesTemplate } from '@awdlab/jig-themes/material/base';
+import { plannerHeaderStyles as base } from '@awdlab/jig-themes/base/planner-header';
+import { plannerHeaderControlTemplate } from '@awdlab/jig-themes/templates/planner-header';
+
+export const plannerHeaderStyles = createThemePart({
+  controlTemplate: plannerHeaderControlTemplate,
+  base,
+  dependencies: [sizesTemplate, fontTemplate],
+  root: {
+    css: ({ v, c }) => css`
+      ${c('root')} {
+        padding: ${v('size.padding.md')} 0;
+      }
+      ${c('title')} {
+        font-size: ${v('font.size.lg')};
+        font-weight: ${v('font.weight.semibold')};
+      }
+    `,
+  },
+});

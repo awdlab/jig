@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideJigControls } from '@awdlab/jig/api/ng';
 import { nova } from '@awdlab/jig-themes/nova';
-import { withPlanner } from '@awdlab/jig-themes/planner';
+import { novaPlanner } from '@awdlab/jig-themes/nova/planner';
 import { describe, expect, it, vi } from 'vitest';
 
 import { JigPlanner } from './planner';
@@ -18,7 +18,7 @@ describe('JigPlanner i18n', () => {
     TestBed.configureTestingModule({
       providers: [
         provideJigControls({
-          theme: { preset: withPlanner(nova) },
+          theme: { preset: nova.with(novaPlanner) },
           language: 'de',
           disableAnimations: true,
         }),

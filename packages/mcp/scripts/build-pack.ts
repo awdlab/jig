@@ -45,8 +45,6 @@ const PACKAGES = ['planner', 'editor', 'chart'].map(name => ({
   module: `jig-${name}/`,
   importPath: `@awdlab/jig/${name}`,
   src: join(REPO_ROOT, `packages/controls/src/${name}`),
-  templates: join(REPO_ROOT, `packages/themes/src/${name}/templates`),
-  templatesEntry: `@awdlab/jig/themes/${name}/templates`,
 }));
 /** Classes whose usage is documented on a guide rather than their own page. */
 const USAGE_PAGES: Record<string, string> = {
@@ -324,10 +322,7 @@ function identToScope(ident: string): string {
  */
 function buildThemeParts(): ThemePart[] {
   const parts: ThemePart[] = [];
-  const sources = [
-    { dir: THEME_TEMPLATES, entry: '@awdlab/jig/themes/templates' },
-    ...PACKAGES.map(p => ({ dir: p.templates, entry: p.templatesEntry })),
-  ];
+  const sources = [{ dir: THEME_TEMPLATES, entry: '@awdlab/jig/themes/templates' }];
   for (const source of sources) {
     for (const entry of readdirSync(source.dir, { withFileTypes: true })) {
       if (!entry.isDirectory()) continue;

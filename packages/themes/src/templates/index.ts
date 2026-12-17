@@ -15,6 +15,7 @@ export interface ThemeTemplate {
   button: Awaited<typeof import('./button/index.js')>['buttonControlTemplate'];
   buttonGroup: Awaited<typeof import('./button-group/index.js')>['buttonGroupControlTemplate'];
   calendar: Awaited<typeof import('./calendar/index.js')>['calendarControlTemplate'];
+  chart: Awaited<typeof import('./chart/index.js')>['chartControlTemplate'];
   checkbox: Awaited<typeof import('./checkbox/index.js')>['checkboxControlTemplate'];
   chip: Awaited<typeof import('./chip/index.js')>['chipControlTemplate'];
   colorPicker: Awaited<typeof import('./color-picker/index.js')>['colorPickerControlTemplate'];
@@ -28,6 +29,7 @@ export interface ThemeTemplate {
     typeof import('./filter-builder/index.js')
   >['filterBuilderControlTemplate'];
   editInplace: Awaited<typeof import('./edit-inplace/index.js')>['editInplaceControlTemplate'];
+  editor: Awaited<typeof import('./editor/index.js')>['editorControlTemplate'];
   global: Awaited<typeof import('./global/index.js')>['globalControlTemplate'];
   hint: Awaited<typeof import('./hint/index.js')>['hintControlTemplate'];
   icon: Awaited<typeof import('./icon/index.js')>['iconControlTemplate'];
@@ -45,6 +47,10 @@ export interface ThemeTemplate {
   otp: Awaited<typeof import('./otp/index.js')>['otpControlTemplate'];
   paginator: Awaited<typeof import('./paginator/index.js')>['paginatorControlTemplate'];
   popover: Awaited<typeof import('./popover/index.js')>['popoverControlTemplate'];
+  planner: Awaited<typeof import('./planner/index.js')>['plannerControlTemplate'];
+  plannerHeader: Awaited<
+    typeof import('./planner-header/index.js')
+  >['plannerHeaderControlTemplate'];
   progress: Awaited<typeof import('./progress/index.js')>['progressControlTemplate'];
   recurrenceInput: Awaited<
     typeof import('./recurrence-input/index.js')

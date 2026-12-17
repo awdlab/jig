@@ -5,14 +5,15 @@ mode is toggled or the theme's colour is changed.
 
 ### Adding the chart to a theme
 
-`withChart(theme)` returns the theme with the chart parts added. It recognises
-the built-in themes by name; for your own theme, pass the parts to add:
+`theme.with(...)` returns the theme with the chart parts added; a part replaces the
+theme's part of the same scope. Each built-in theme ships its list; add your own parts after it to change the
+look:
 
 ```ts
-import { withChart, chartNovaParts } from '@awdlab/jig/themes/chart';
+import { novaChart } from '@awdlab/jig/themes/nova/chart';
 
-provideJigControls({ theme: { preset: withChart(nova) } });
-provideJigControls({ theme: { preset: withChart(myTheme, chartNovaParts) } });
+provideJigControls({ theme: { preset: nova.with(novaChart) } });
+provideJigControls({ theme: { preset: nova.with(novaChart, myChartStyles) } });
 ```
 
 ### Custom properties

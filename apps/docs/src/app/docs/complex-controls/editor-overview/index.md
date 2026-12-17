@@ -8,7 +8,7 @@ validation, `readonly` and `disabled` all work as usual.
 ### Installation
 
 The editor ships with `@awdlab/jig` as `@awdlab/jig/editor`; its styles come from
-`@awdlab/jig/themes/editor`. Tiptap and the Tabler icons are optional peer dependencies,
+`@awdlab/jig/themes/<theme>/editor`. Tiptap and the Tabler icons are optional peer dependencies,
 so you choose their versions and apps without an editor never install them.
 
 ```bash
@@ -20,21 +20,22 @@ uses none of Tiptap's paid Pro extensions or cloud services.
 
 ### Setup
 
-Add the editor parts to your jig theme with `withEditor`. It works with the
-built-in Nova, Shade and Material themes:
+The editor styles are not part of a theme's main import, so apps without a editor
+don't load them. Add them to your theme with `with`; each built-in theme has its
+own list, `novaEditor`, `shadeEditor` or `materialEditor`:
 
 ```ts
 import { provideJigControls } from '@awdlab/jig/api/ng';
-import { withEditor } from '@awdlab/jig/themes/editor';
 import { nova } from '@awdlab/jig/themes/nova';
+import { novaEditor } from '@awdlab/jig/themes/nova/editor';
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideJigControls({ theme: { preset: withEditor(nova) } })],
+  providers: [provideJigControls({ theme: { preset: nova.with(novaEditor) } })],
 };
 ```
 
-When you use several complex controls, nest the helpers:
-`withChart(withEditor(withPlanner(nova)))`.
+When you use several complex controls, add them in one call:
+`nova.with(novaPlanner, novaEditor, novaChart)`.
 
 ### Usage
 
