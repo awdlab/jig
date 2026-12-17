@@ -47,6 +47,7 @@ export const plannerControlTemplate = createControlTemplate({
     'month-head',
     'month-weekday',
     'month-week',
+    'month-week-number',
     'month-day',
     'month-day-number',
     'month-more',

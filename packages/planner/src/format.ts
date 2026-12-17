@@ -1,6 +1,6 @@
 import { isPlainDate } from './temporal';
 
-import type { PlannerSpan, PlannerView } from './types';
+import type { PlannerSpan, PlannerTimeFormat, PlannerView } from './types';
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -26,43 +26,58 @@ export function formatDate(
   );
 }
 
-/** Formats the wall-clock time of an instant in `timeZone`, e.g. `9:30 AM` or `09:30`. */
+/**
+ * Formats the wall-clock time of an instant in `timeZone`, e.g. `9:30 AM` or `09:30`. `time` overrides the hour style
+ * (`{ hour: '2-digit' }` for `09:30` in a locale that writes `9:30`, `{ hourCycle: 'h23' }` for a 24-hour clock).
+ */
 export function formatTime(
   instant: Temporal.ZonedDateTime,
   locale: string,
-  timeZone: string
+  timeZone: string,
+  time: PlannerTimeFormat = {}
 ): string {
-  return formatter(locale, { hour: 'numeric', minute: '2-digit', timeZone }).format(
+  return formatter(locale, { hour: 'numeric', minute: '2-digit', ...time, timeZone }).format(
     instant.epochMilliseconds
   );
 }
 
-/** An hour label for the time gutter, e.g. `9 AM` or `09:00`. */
-export function formatHour(hour: number, locale: string): string {
-  const hour12 = formatter(locale, { hour: 'numeric' }).resolvedOptions().hour12;
+/** An hour label for the time gutter, e.g. `9 AM` or `09:00`; `time` as for {@link formatTime}. */
+export function formatHour(hour: number, locale: string, time: PlannerTimeFormat = {}): string {
+  const hour12 = formatter(locale, { hour: 'numeric', ...time }).resolvedOptions().hour12;
   return formatter(locale, {
     hour: 'numeric',
     minute: hour12 ? undefined : '2-digit',
+    ...time,
     timeZone: 'UTC',
   }).format(Date.UTC(2000, 0, 1, hour));
 }
 
 /** The time part of a span, such as `9:00 – 10:30`; empty for all-day spans. */
-export function formatSpanTime(span: PlannerSpan, locale: string, timeZone: string): string {
+export function formatSpanTime(
+  span: PlannerSpan,
+  locale: string,
+  timeZone: string,
+  time: PlannerTimeFormat = {}
+): string {
   if ('point' in span) {
-    return formatTime(span.point, locale, timeZone);
+    return formatTime(span.point, locale, timeZone, time);
   }
   if (span.allDay) {
     return '';
   }
-  return `${formatTime(span.start, locale, timeZone)} – ${formatTime(span.end, locale, timeZone)}`;
+  return `${formatTime(span.start, locale, timeZone, time)} – ${formatTime(span.end, locale, timeZone, time)}`;
 }
 
 /** The full span for announcements and accessible names, with dates. */
-export function formatSpan(span: PlannerSpan, locale: string, timeZone: string): string {
+export function formatSpan(
+  span: PlannerSpan,
+  locale: string,
+  timeZone: string,
+  time: PlannerTimeFormat = {}
+): string {
   const day: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' };
   if ('point' in span) {
-    return `${formatter(locale, { ...day, timeZone }).format(span.point.epochMilliseconds)}, ${formatTime(span.point, locale, timeZone)}`;
+    return `${formatter(locale, { ...day, timeZone }).format(span.point.epochMilliseconds)}, ${formatTime(span.point, locale, timeZone, time)}`;
   }
   if (span.allDay) {
     const last = span.end.subtract({ days: 1 });
@@ -74,10 +89,10 @@ export function formatSpan(span: PlannerSpan, locale: string, timeZone: string):
   const end = span.end.withTimeZone(timeZone);
   const startDay = formatter(locale, { ...day, timeZone }).format(span.start.epochMilliseconds);
   if (start.toPlainDate().equals(end.toPlainDate())) {
-    return `${startDay}, ${formatTime(span.start, locale, timeZone)} – ${formatTime(span.end, locale, timeZone)}`;
+    return `${startDay}, ${formatTime(span.start, locale, timeZone, time)} – ${formatTime(span.end, locale, timeZone, time)}`;
   }
   const endDay = formatter(locale, { ...day, timeZone }).format(span.end.epochMilliseconds);
-  return `${startDay}, ${formatTime(span.start, locale, timeZone)} – ${endDay}, ${formatTime(span.end, locale, timeZone)}`;
+  return `${startDay}, ${formatTime(span.start, locale, timeZone, time)} – ${endDay}, ${formatTime(span.end, locale, timeZone, time)}`;
 }
 
 /** The days a span covers, without times: `Monday, December 14` or a range of days. */

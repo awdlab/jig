@@ -37,7 +37,13 @@
     }
   </button>
 </div>
-<h2 [ptInt]="this" [ptClass]="'title'" aria-live="polite">{{ planner().title() }}</h2>
+<h2 [ptInt]="this" [ptClass]="'title'" aria-live="polite">
+  @if (titleTemplate(); as template) {
+    <ng-container *ngTemplateOutlet="template; context: titleContext()" />
+  } @else {
+    {{ planner().title() }}
+  }
+</h2>
 @if (viewOptions().length > 1) {
   <div [ptInt]="this" [ptClass]="'views'">
     <jig-select-button

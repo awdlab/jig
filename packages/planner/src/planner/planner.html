@@ -10,6 +10,7 @@
       role="group"
       [attr.aria-label]="regionLabel()"
       [style.--_planner-columns]="monthWeekdays().length"
+      [attr.data-week-numbers]="weekNumbers() ? '' : null"
     >
       <div [class]="theme.class('month-head')" aria-hidden="true">
         @for (weekday of monthWeekdays(); track weekday.key) {
@@ -22,6 +23,12 @@
           [attr.data-month-week]="week.index"
           [style.--_planner-lanes]="week.lanes || 1"
         >
+          @if (weekNumbers()) {
+            <span [class]="theme.class('month-week-number')"
+              ><span [ptInt]="this" [ptClass]="'sr-only'">{{ week.weekNumberLabel }}</span
+              ><span aria-hidden="true">{{ week.weekNumber }}</span></span
+            >
+          }
           @for (day of week.days; track day.key) {
             <div
               [class]="theme.class('month-day')"

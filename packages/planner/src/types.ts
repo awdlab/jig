@@ -9,6 +9,12 @@ export type PlannerView = 'day' | 'week' | 'month' | 'year' | 'agenda';
 /** How the day and week views arrange calendars: all in one column, or one sub-column each. */
 export type PlannerLayout = 'stacked' | 'columns';
 
+/**
+ * How times are written (the gutter's hours and every item's times), on top of the locale's own style: `{ hour: '2-digit' }`
+ * pads the hour (`09:00`), `hourCycle` / `hour12` pick a 12- or 24-hour clock. Unset keeps the locale's default.
+ */
+export type PlannerTimeFormat = Pick<Intl.DateTimeFormatOptions, 'hour' | 'hourCycle' | 'hour12'>;
+
 /** A calendar items belong to, such as "Work" or one family member. */
 export interface PlannerCalendar {
   id: string;
@@ -94,6 +100,17 @@ export interface PlannerSlotEvent {
   end: PlannerTime;
   /** The calendar column, in the `columns` layout. */
   calendarId?: string;
+}
+
+/**
+ * Something dragged in from outside the planner (with `externalDrop`) and dropped on a slot or day. The planner only says
+ * where: read what was dragged from `dataTransfer` and create or move the item yourself.
+ */
+export interface PlannerExternalDropEvent extends PlannerSlotEvent {
+  /** What the drag carries, as set by its `dragstart` (e.g. `dataTransfer.setData('text/plain', id)`). */
+  dataTransfer: DataTransfer;
+  /** The drop event itself. */
+  nativeEvent: DragEvent;
 }
 
 /** A user activating an item. */

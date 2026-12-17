@@ -84,10 +84,12 @@ import type {
   PlannerItemMovedEvent,
   PlannerItemResizedEvent,
   PlannerLayout,
+  PlannerTimeFormat,
   PlannerPlacement,
   PlannerRangeContext,
   PlannerRangeSpan,
   PlannerSlotEvent,
+  PlannerExternalDropEvent,
   PlannerSpan,
   PlannerTask,
   PlannerView,
@@ -195,6 +197,9 @@ interface MonthDayView {
 interface MonthWeekView<T extends PlannerItem> {
   key: string;
   index: number;
+  /** The ISO week of the row's Monday, and its accessible name. */
+  weekNumber: number;
+  weekNumberLabel: string;
   days: MonthDayView[];
   bars: BarItemView<T>[];
   lanes: number;
@@ -245,6 +250,8 @@ const EDGE_SCROLL_SPEED = 14;
     '[attr.data-readonly]': 'readonly() ? "" : null',
     '(pointerdown)': 'onPointerDown($event)',
     '(focusout)': 'onFocusOut($event)',
+    '(dragover)': 'onExternalDragOver($event)',
+    '(drop)': 'onExternalDrop($event)',
   },
 })
 export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemplates<T> {
@@ -263,6 +270,12 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   public readonly timeZone = input<string | undefined>(undefined);
   /** The locale of dates and times; defaults to the active jig language. */
   public readonly locale = input<string | undefined>(undefined);
+  /**
+   * How times are written, on top of the locale's style: `{ hour: '2-digit' }` for `09:00` where the locale writes `9:00`,
+   * `{ hourCycle: 'h23' }` for a 24-hour clock. Applies to the gutter's hours and to every item's times.
+   * @default {} (the locale's own style)
+   */
+  public readonly timeFormat = input<PlannerTimeFormat>({});
   /**
    * The first day of the week in the week, month and year views.
    * @default monday
@@ -306,6 +319,12 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
    */
   public readonly readonly = input(false, { transform: booleanAttribute });
   /**
+   * Accepts HTML drag and drop from outside the planner (a task list, a file): a drop on a slot or day emits
+   * `externalDropped` with the slot and the drag's `dataTransfer`. Off by default; ignored while `readonly`.
+   * @default false
+   */
+  public readonly externalDrop = input(false, { transform: booleanAttribute });
+  /**
    * Whether clicking a day header, month day or year day switches to the day view of that day.
    * @default true
    */
@@ -322,6 +341,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   public readonly agendaDays = input(30, { transform: numberAttribute });
   /** The most rows per month week, the "+N more" row included; unset fits as many as the row height allows. */
   public readonly maxMonthItems = input<number | undefined>(undefined);
+  /**
+   * Shows the ISO week number at the start of each row of the month view (the week of the row's Monday). Off by default.
+   * @default false
+   */
+  public readonly weekNumbers = input(false, { transform: booleanAttribute });
   /** Features for this planner only, applied after the ones from `providePlanner`. */
   public readonly features = input<readonly PlannerFeature[]>([]);
   /** Item types for this planner only; they replace provided types of the same name. */
@@ -338,6 +362,8 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   public readonly slotClicked = output<PlannerSlotEvent>();
   /** Emits when the user drags across slots or days, usually to create an item. */
   public readonly rangeSelected = output<PlannerSlotEvent>();
+  /** Emits when something dragged in from outside is dropped on a slot or day (`externalDrop`). */
+  public readonly externalDropped = output<PlannerExternalDropEvent>();
   /** Emits when the user clicks or presses Enter on an item. */
   public readonly itemClicked = output<PlannerItemEvent<T>>();
   /** Emits the proposed new place of a dragged item; apply it to `items` to keep it. */
@@ -530,7 +556,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       labels.push({
         key: hour,
         top: ((hour * 60 - start) / range) * 100,
-        label: formatHour(hour, locale),
+        label: formatHour(hour, locale, this.timeFormat()),
       });
     }
     return labels;
@@ -666,9 +692,12 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       );
       const columns = dates.map(date => ({ date }));
       const layout = limitLanes(layoutLanes(entries, columns, tz), columns.length, limit);
+      const weekNumber = weekStart.add({ days: (8 - weekStart.dayOfWeek) % 7 }).weekOfYear ?? 0;
       weeks.push({
         key: weekStart.toString(),
         index,
+        weekNumber,
+        weekNumberLabel: interpolate(this.strings().weekNumber, { week: String(weekNumber) }),
         days: dates.map((date, column) => ({
           key: date.toString(),
           date,
@@ -1055,7 +1084,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     if (!edit) return null;
     const span = edit.span;
     const invalid = this._drag()?.started ? this._dragEdit() === null : false;
-    const label = formatSpanTime(span, this.appliedLocale(), tz);
+    const label = formatSpanTime(span, this.appliedLocale(), tz, this.timeFormat());
     if ('point' in span) return null;
     if (!span.allDay) {
       const segments = this.columns().flatMap((column, index) => {
@@ -1241,14 +1270,14 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   private agendaTime(span: PlannerSpan, date: Temporal.PlainDate): string {
     const tz = this.appliedTimeZone();
     const locale = this.appliedLocale();
-    if ('point' in span) return formatTime(span.point, locale, tz);
+    if ('point' in span) return formatTime(span.point, locale, tz, this.timeFormat());
     if (span.allDay) return this.strings().allDay;
     const days = spanDays(span, tz);
     const first = days.start.equals(date);
     const last = days.end.subtract({ days: 1 }).equals(date);
-    if (first && last) return formatSpanTime(span, locale, tz);
-    if (first) return `${formatTime(span.start, locale, tz)} –`;
-    if (last) return `– ${formatTime(span.end, locale, tz)}`;
+    if (first && last) return formatSpanTime(span, locale, tz, this.timeFormat());
+    if (first) return `${formatTime(span.start, locale, tz, this.timeFormat())} –`;
+    if (last) return `– ${formatTime(span.end, locale, tz, this.timeFormat())}`;
     return this.strings().allDay;
   }
 
@@ -1274,13 +1303,13 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const strings = this.strings();
     const definition = entry.definition;
     const item = entry.item;
-    const timeLabel = formatSpanTime(entry.span, locale, tz);
+    const timeLabel = formatSpanTime(entry.span, locale, tz, this.timeFormat());
     const startLabel =
       'point' in entry.span
         ? timeLabel
         : entry.span.allDay
           ? ''
-          : formatTime(entry.span.start, locale, tz);
+          : formatTime(entry.span.start, locale, tz, this.timeFormat());
     const color = this.colorOf(entry.calendar);
     const title = item.title || strings.untitled;
     const labelContext = { calendar: entry.calendar, timeLabel, placement };
@@ -1384,6 +1413,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const slot = this._slotMinutes();
     const strings = this.strings();
     const calendars = this._calendarMap();
+    const time = this.timeFormat(); // read here, so a new format renews the cache
     const cache = new Map<string, string>();
     return (column: number, minute: number): string => {
       const key = `${column}|${minute}`;
@@ -1398,7 +1428,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
         };
         const calendar = target.calendarId ? calendars.get(target.calendarId)?.name : undefined;
         label = interpolate(strings.newItem, {
-          range: [formatSpan(span, locale, tz), calendar].filter(Boolean).join(', '),
+          range: [formatSpan(span, locale, tz, time), calendar].filter(Boolean).join(', '),
         });
         cache.set(key, label);
       }
@@ -1620,6 +1650,42 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       this._scrollFrame = requestAnimationFrame(step);
     };
     this._scrollFrame = requestAnimationFrame(step);
+  }
+
+  // ---- Drops from outside (`externalDrop`) -------------------------------------------------------
+
+  /** The slot a drag from outside is over: a timed slot of one slot's length, or a whole day. */
+  private externalSlot(event: DragEvent): PlannerSlotEvent | null {
+    if (!this.externalDrop() || this.readonly()) return null;
+    const hit = this.hitAt(event.clientX, event.clientY);
+    const date = hit && this.dateOf(hit);
+    if (!hit || !date) return null;
+    const calendarId = this.calendarOf(hit);
+    if (hit.area === 'time') {
+      const tz = this.appliedTimeZone();
+      const minute = Math.min(
+        Math.floor(hit.minute / this._snapMinutes()) * this._snapMinutes(),
+        MINUTES_PER_DAY - this._snapMinutes()
+      );
+      return {
+        start: wallClock(date, minute, tz),
+        end: wallClock(date, Math.min(minute + this._slotMinutes(), MINUTES_PER_DAY), tz),
+        calendarId,
+      };
+    }
+    return { start: date, end: date.add({ days: 1 }), calendarId };
+  }
+
+  /** Lets a drop happen over a slot or day (the browser refuses drops unless `dragover` is cancelled). */
+  protected onExternalDragOver(event: DragEvent): void {
+    if (this.externalSlot(event)) event.preventDefault();
+  }
+
+  protected onExternalDrop(event: DragEvent): void {
+    const slot = this.externalSlot(event);
+    if (!slot || !event.dataTransfer) return;
+    event.preventDefault();
+    this.externalDropped.emit({ ...slot, dataTransfer: event.dataTransfer, nativeEvent: event });
   }
 
   /** Finds the grid position under a viewport point. */
@@ -2129,7 +2195,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       edit
         ? interpolate(this.strings().preview, {
             title,
-            range: formatSpan(edit.span, this.appliedLocale(), tz),
+            range: formatSpan(edit.span, this.appliedLocale(), tz, this.timeFormat()),
           })
         : interpolate(this.strings().notAllowed, { title })
     );
@@ -2158,7 +2224,12 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     this.announcement.set(
       interpolate(edit.action === 'move' ? this.strings().moved : this.strings().resized, {
         title,
-        range: formatSpan(edit.span, this.appliedLocale(), this.appliedTimeZone()),
+        range: formatSpan(
+          edit.span,
+          this.appliedLocale(),
+          this.appliedTimeZone(),
+          this.timeFormat()
+        ),
       })
     );
     this.focusItem(editing.entry.item.id);

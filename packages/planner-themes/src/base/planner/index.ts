@@ -17,6 +17,7 @@ export const plannerStyles = createThemePart({
         --jig-planner-calendar-column-min: 5.5rem;
         --jig-planner-lane-height: 1.375rem;
         --jig-planner-month-day-header: 1.75rem;
+        --jig-planner-week-number-width: 2rem;
         --jig-planner-point-height: 1.375rem;
         --jig-planner-color: currentColor;
         display: flex;
@@ -265,6 +266,22 @@ export const plannerStyles = createThemePart({
           minmax(var(--jig-planner-lane-height), 1fr);
         position: relative;
         overflow: hidden;
+      }
+      /* week numbers (opt-in): a gutter before the first day of each row and of the weekday header */
+      ${c('month')}[data-week-numbers] ${c('month-head')},
+      ${c('month')}[data-week-numbers] ${c('month-week')} {
+        padding-inline-start: var(--jig-planner-week-number-width);
+      }
+      ${c('month-week-number')} {
+        position: absolute;
+        inset-inline-start: 0;
+        top: 0;
+        width: var(--jig-planner-week-number-width);
+        height: var(--jig-planner-month-day-header);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-variant-numeric: tabular-nums;
       }
       ${c('month-day')} {
         grid-row: 1 / -1;

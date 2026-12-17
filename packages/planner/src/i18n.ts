@@ -39,6 +39,8 @@ export interface PlannerTranslations {
   done: string;
   /** The number of items on a day in the year view, by plural category; `{{ count }}` is replaced. */
   itemCount: { one: string; other: string };
+  /** The accessible name of a week number in the month view (`weekNumbers`); `{{ week }}` is replaced. */
+  weekNumber: string;
 }
 
 export const plannerEn: PlannerTranslations = {
@@ -60,6 +62,7 @@ export const plannerEn: PlannerTranslations = {
   region: 'Planner, {{ range }}',
   done: 'done',
   itemCount: { one: '{{ count }} item', other: '{{ count }} items' },
+  weekNumber: 'Week {{ week }}',
 };
 
 export const plannerDe: PlannerTranslations = {
@@ -81,6 +84,7 @@ export const plannerDe: PlannerTranslations = {
   region: 'Planer, {{ range }}',
   done: 'erledigt',
   itemCount: { one: '{{ count }} Eintrag', other: '{{ count }} Einträge' },
+  weekNumber: 'Kalenderwoche {{ week }}',
 };
 
 const PLANNER_LANGUAGES = {
