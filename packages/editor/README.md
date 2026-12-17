@@ -19,12 +19,12 @@ loads on first use, so apps without an editor don't ship it.
 ## Install
 
 ```bash
-pnpm add @awdlab/jig @awdlab/jig-themes @awdlab/jig-editor @awdlab/jig-editor-themes
+pnpm add @awdlab/jig @awdlab/jig-themes @awdlab/jig-editor @awdlab/jig-themes/editor
 pnpm add @tiptap/core @tiptap/pm @tiptap/starter-kit @tiptap/extensions
 ```
 
 ```ts
-import { withEditor } from '@awdlab/jig-editor-themes';
+import { withEditor } from '@awdlab/jig-themes/editor';
 import { nova } from '@awdlab/jig-themes/nova';
 
 provideJigControls({ theme: { preset: withEditor(nova) } });

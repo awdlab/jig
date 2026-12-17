@@ -16,3 +16,9 @@ for (const theme of ['nova', 'shade', 'material']) {
     );
   }
 }
+for (const control of ['planner', 'editor', 'chart']) {
+  fs.copyFileSync(
+    path.join(projectRoot, `src/${control}/typed.d.ts`),
+    path.join(distDir, `${control}/typed.d.ts`)
+  );
+}

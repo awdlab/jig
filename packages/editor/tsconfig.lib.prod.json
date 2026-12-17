@@ -6,8 +6,6 @@
       "@awdlab/jig-custom-types": ["../custom-types/dist/index"],
       "@awdlab/jig-themes": ["../themes/dist/index"],
       "@awdlab/jig-themes/*": ["../themes/dist/*/index"],
-      "@awdlab/jig-editor-themes": ["../editor-themes/dist/index"],
-      "@awdlab/jig-editor-themes/*": ["../editor-themes/dist/*/index"],
       "@awdlab/jig/api/ng": ["../controls/dist/types/awdlab-jig-api-ng.d.ts"],
       "@awdlab/jig/*": ["../controls/dist/types/awdlab-jig-*.d.ts"]
     }

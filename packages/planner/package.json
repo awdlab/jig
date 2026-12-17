@@ -37,7 +37,6 @@
     "@angular/common": "catalog:",
     "@angular/core": "catalog:",
     "@awdlab/jig": "workspace:*",
-    "@awdlab/jig-planner-themes": "workspace:*",
     "@awdlab/jig-themes": "workspace:*",
     "temporal-polyfill": "*"
   },
@@ -53,7 +52,6 @@
     "@angular/cli": "catalog:",
     "@angular/compiler-cli": "catalog:",
     "@awdlab/jig": "workspace:*",
-    "@awdlab/jig-planner-themes": "workspace:*",
     "@awdlab/jig-themes": "workspace:*",
     "ng-packagr": "^22.2.4",
     "temporal-polyfill": "^1.0.9",

@@ -20,11 +20,11 @@ first use, so apps without a chart don't ship it.
 ## Install
 
 ```bash
-pnpm add @awdlab/jig @awdlab/jig-themes @awdlab/jig-chart @awdlab/jig-chart-themes chart.js
+pnpm add @awdlab/jig @awdlab/jig-themes @awdlab/jig-chart @awdlab/jig-themes/chart chart.js
 ```
 
 ```ts
-import { withChart } from '@awdlab/jig-chart-themes';
+import { withChart } from '@awdlab/jig-themes/chart';
 import { nova } from '@awdlab/jig-themes/nova';
 
 provideJigControls({ theme: { preset: withChart(nova) } });

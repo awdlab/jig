@@ -13,9 +13,9 @@ import {
 import { notifyDirectionChanged, Platform, ThemeService } from '@awdlab/jig/api/ng';
 import { JigColorPicker } from '@awdlab/jig/color-picker';
 import { JigSelectButton } from '@awdlab/jig/select-button';
-import { withChart } from '@awdlab/jig-chart-themes';
-import { withEditor } from '@awdlab/jig-editor-themes';
-import { withPlanner } from '@awdlab/jig-planner-themes';
+import { withChart } from '@awdlab/jig-themes/chart';
+import { withEditor } from '@awdlab/jig-themes/editor';
+import { withPlanner } from '@awdlab/jig-themes/planner';
 import { createTheme, createThemePart } from '@awdlab/jig-themes/api';
 import { nova } from '@awdlab/jig-themes/nova';
 import {

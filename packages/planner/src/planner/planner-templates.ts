@@ -18,7 +18,7 @@ import type {
   PlannerItemContext,
   PlannerPlacement,
 } from '../types';
-import type {} from '@awdlab/jig-planner-themes/templates';
+import type {} from '@awdlab/jig-themes/planner/templates';
 
 /** The context of a day header template. */
 export interface PlannerDayHeaderContext {

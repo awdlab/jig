@@ -24,7 +24,7 @@ items, `ZonedDateTime` for timed ones.
 ## Install
 
 ```bash
-pnpm add @awdlab/jig @awdlab/jig-themes @awdlab/jig-planner @awdlab/jig-planner-themes
+pnpm add @awdlab/jig @awdlab/jig-themes @awdlab/jig-planner @awdlab/jig-themes/planner
 # Only for browsers without native Temporal:
 pnpm add temporal-polyfill
 ```
@@ -33,7 +33,7 @@ Load the polyfill with `import 'temporal-polyfill/global';` at the top of `main.
 `server.ts` when you use server-side rendering.
 
 ```ts
-import { withPlanner } from '@awdlab/jig-planner-themes';
+import { withPlanner } from '@awdlab/jig-themes/planner';
 import { nova } from '@awdlab/jig-themes/nova';
 
 provideJigControls({ theme: { preset: withPlanner(nova) } });

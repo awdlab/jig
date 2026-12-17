@@ -65,6 +65,18 @@
       "types": "./dist/material/index.d.ts",
       "import": "./dist/material/index.js"
     },
+    "./planner": {
+      "types": "./dist/planner/typed.d.ts",
+      "import": "./dist/planner/index.js"
+    },
+    "./editor": {
+      "types": "./dist/editor/typed.d.ts",
+      "import": "./dist/editor/index.js"
+    },
+    "./chart": {
+      "types": "./dist/chart/typed.d.ts",
+      "import": "./dist/chart/index.js"
+    },
     "./package.json": "./package.json",
     "./*": {
       "types": "./dist/*/index.d.ts",

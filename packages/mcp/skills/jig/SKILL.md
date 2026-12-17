@@ -34,7 +34,7 @@ use its tools as the source of truth.
   Bind values two-way with the signal model, e.g. `[(value)]="mySignal"`.
 - **Planner is its own package** — the calendar planner (`jig-planner`,
   `jig-planner-header`) comes from `@awdlab/jig-planner`, its styles from
-  `@awdlab/jig-planner-themes`: compose the theme with `withPlanner(nova)`. It
+  `@awdlab/jig-themes/planner`: compose the theme with `withPlanner(nova)`. It
   never changes your items; apply the `itemMoved` / `itemResized` /
   `rangeSelected` events yourself. Look it up with `get_control` (`planner`) and
   the `planner-*` concepts.

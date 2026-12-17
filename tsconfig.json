@@ -24,14 +24,8 @@
       "@awdlab/jig-themes/*": ["./packages/themes/src/*/index"],
       "@awdlab/jig-playwright": ["./packages/playwright/src/index"],
       "@awdlab/jig-planner": ["./packages/planner/src/index"],
-      "@awdlab/jig-planner-themes": ["./packages/planner-themes/src/index"],
-      "@awdlab/jig-planner-themes/*": ["./packages/planner-themes/src/*/index"],
       "@awdlab/jig-editor": ["./packages/editor/src/index"],
-      "@awdlab/jig-editor-themes": ["./packages/editor-themes/src/index"],
-      "@awdlab/jig-editor-themes/*": ["./packages/editor-themes/src/*/index"],
-      "@awdlab/jig-chart": ["./packages/chart/src/index"],
-      "@awdlab/jig-chart-themes": ["./packages/chart-themes/src/index"],
-      "@awdlab/jig-chart-themes/*": ["./packages/chart-themes/src/*/index"]
+      "@awdlab/jig-chart": ["./packages/chart/src/index"]
     }
   },
   "angularCompilerOptions": {

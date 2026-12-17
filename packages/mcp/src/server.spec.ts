@@ -190,7 +190,7 @@ describe('planner', () => {
     const text = callText(
       await client.callTool({ name: 'scaffold_theme_part', arguments: { name: 'planner' } })
     );
-    expect(text).toContain("from '@awdlab/jig-planner-themes/templates/planner'");
+    expect(text).toContain("from '@awdlab/jig-themes/planner/templates/planner'");
   });
 });
 

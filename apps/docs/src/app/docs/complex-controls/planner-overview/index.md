@@ -12,10 +12,10 @@ feature decides what happens next.
 ### Installation
 
 The planner is its own package, next to `@awdlab/jig`. Its styles come in a
-separate, framework-free package, `@awdlab/jig-planner-themes`.
+separate, framework-free package, `@awdlab/jig-themes/planner`.
 
 ```bash
-pnpm add @awdlab/jig-planner @awdlab/jig-planner-themes
+pnpm add @awdlab/jig-planner @awdlab/jig-themes/planner
 ```
 
 All dates are [Temporal](https://tc39.es/proposal-temporal/docs/) values:
@@ -42,7 +42,7 @@ built-in Nova, Shade and Material themes:
 
 ```ts
 import { provideJigControls } from '@awdlab/jig/api/ng';
-import { withPlanner } from '@awdlab/jig-planner-themes';
+import { withPlanner } from '@awdlab/jig-themes/planner';
 import { nova } from '@awdlab/jig-themes/nova';
 
 export const appConfig: ApplicationConfig = {

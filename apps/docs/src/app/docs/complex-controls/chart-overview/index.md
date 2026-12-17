@@ -8,11 +8,11 @@ screen readers the same data as a table.
 ### Installation
 
 The chart is its own package, next to `@awdlab/jig`. Its styles come in a
-separate, framework-free package, `@awdlab/jig-chart-themes`. Chart.js is a peer
+separate, framework-free package, `@awdlab/jig-themes/chart`. Chart.js is a peer
 dependency, so you choose its version and apps without a chart never bundle it.
 
 ```bash
-pnpm add @awdlab/jig-chart @awdlab/jig-chart-themes chart.js
+pnpm add @awdlab/jig-chart @awdlab/jig-themes/chart chart.js
 ```
 
 Chart.js is MIT licensed.
@@ -24,7 +24,7 @@ built-in Nova, Shade and Material themes:
 
 ```ts
 import { provideJigControls } from '@awdlab/jig/api/ng';
-import { withChart } from '@awdlab/jig-chart-themes';
+import { withChart } from '@awdlab/jig-themes/chart';
 import { nova } from '@awdlab/jig-themes/nova';
 
 export const appConfig: ApplicationConfig = {

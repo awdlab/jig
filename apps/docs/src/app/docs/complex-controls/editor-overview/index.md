@@ -8,11 +8,11 @@ validation, `readonly` and `disabled` all work as usual.
 ### Installation
 
 The editor is its own package, next to `@awdlab/jig`. Its styles come in a
-separate, framework-free package, `@awdlab/jig-editor-themes`. Tiptap is a peer
+separate, framework-free package, `@awdlab/jig-themes/editor`. Tiptap is a peer
 dependency, so you choose its version and apps without an editor never bundle it.
 
 ```bash
-pnpm add @awdlab/jig-editor @awdlab/jig-editor-themes
+pnpm add @awdlab/jig-editor @awdlab/jig-themes/editor
 pnpm add @tiptap/core @tiptap/pm @tiptap/starter-kit @tiptap/extensions
 ```
 
@@ -26,7 +26,7 @@ built-in Nova, Shade and Material themes:
 
 ```ts
 import { provideJigControls } from '@awdlab/jig/api/ng';
-import { withEditor } from '@awdlab/jig-editor-themes';
+import { withEditor } from '@awdlab/jig-themes/editor';
 import { nova } from '@awdlab/jig-themes/nova';
 
 export const appConfig: ApplicationConfig = {
