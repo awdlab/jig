@@ -47,11 +47,11 @@ export const plannerStyles = createThemePart({
 
       /* Time grid: one scroll container, sticky head and gutter. */
       ${c('time-grid')} {
-        --_cols: var(--jig-planner-columns, 7);
+        --_cols: var(--_planner-columns, 7);
         --_template: var(--jig-planner-gutter)
           repeat(
             var(--_cols),
-            minmax(var(--jig-planner-col-min, var(--jig-planner-column-min)), 1fr)
+            minmax(var(--_planner-column-min, var(--jig-planner-column-min)), 1fr)
           );
         flex: 1 1 auto;
         min-height: 0;
@@ -142,10 +142,7 @@ export const plannerStyles = createThemePart({
         grid-row: 2;
         display: grid;
         grid-template-columns: repeat(var(--_cols), minmax(0, 1fr));
-        grid-template-rows: repeat(
-            var(--jig-planner-lanes, 1),
-            var(--jig-planner-lane-height)
-          ) 0.5rem;
+        grid-template-rows: repeat(var(--_planner-lanes, 1), var(--jig-planner-lane-height)) 0.5rem;
         position: relative;
         min-height: calc(var(--jig-planner-lane-height) + 0.5rem);
       }
@@ -193,7 +190,7 @@ export const plannerStyles = createThemePart({
       }
       ${c('slot')} {
         flex: 1 0
-          calc(var(--jig-planner-slot-height) * max(1, var(--jig-planner-slot-minutes, 30) / 30));
+          calc(var(--jig-planner-slot-height) * max(1, var(--_planner-slot-minutes, 30) / 30));
         outline-offset: -2px;
       }
       ${c('now-line')} {
@@ -247,7 +244,7 @@ export const plannerStyles = createThemePart({
       }
       ${c('month-head')} {
         display: grid;
-        grid-template-columns: repeat(var(--jig-planner-columns, 7), minmax(0, 1fr));
+        grid-template-columns: repeat(var(--_planner-columns, 7), minmax(0, 1fr));
         flex: none;
       }
       ${c('month-weekday')} {
@@ -261,10 +258,10 @@ export const plannerStyles = createThemePart({
         flex: 1 1 0;
         min-height: 6rem;
         display: grid;
-        grid-template-columns: repeat(var(--jig-planner-columns, 7), minmax(0, 1fr));
+        grid-template-columns: repeat(var(--_planner-columns, 7), minmax(0, 1fr));
         grid-template-rows:
           var(--jig-planner-month-day-header)
-          repeat(var(--jig-planner-lanes, 0), var(--jig-planner-lane-height))
+          repeat(var(--_planner-lanes, 0), var(--jig-planner-lane-height))
           minmax(var(--jig-planner-lane-height), 1fr);
         position: relative;
         overflow: hidden;

@@ -31,13 +31,15 @@ it is, through the `--jig-planner-color` custom property on each item.
 The base part exposes the planner's dimensions as custom properties you can set
 on `jig-planner` or any ancestor:
 
-| Property                            | Default    | Meaning                                        |
-| ----------------------------------- | ---------- | ---------------------------------------------- |
-| `--jig-planner-gutter`              | `4rem`     | Width of the time labels.                      |
-| `--jig-planner-slot-height`         | `1.5rem`   | Height of one `slotDuration` row.              |
-| `--jig-planner-column-min`          | `7rem`     | Narrowest day column before scrolling.         |
-| `--jig-planner-calendar-column-min` | `5.5rem`   | Narrowest calendar column in `columns` layout. |
-| `--jig-planner-lane-height`         | `1.375rem` | Height of an all-day or month bar.             |
+| Property                            | Default    | Meaning                                                            |
+| ----------------------------------- | ---------- | ------------------------------------------------------------------ |
+| `--jig-planner-gutter`              | `4rem`     | Width of the time labels.                                          |
+| `--jig-planner-slot-height`         | `1.5rem`   | Height of one `slotDuration` row.                                  |
+| `--jig-planner-column-min`          | `7rem`     | Narrowest day column before scrolling.                             |
+| `--jig-planner-calendar-column-min` | `5.5rem`   | Narrowest calendar column in `columns` layout.                     |
+| `--jig-planner-lane-height`         | `1.375rem` | Height of an all-day or month bar.                                 |
+| `--jig-planner-month-day-header`    | `1.75rem`  | Height of the day number in a month cell.                          |
+| `--jig-planner-point-height`        | `1.375rem` | Height of a point item (an event without an end) in the time grid. |
 
 ### Styling items
 

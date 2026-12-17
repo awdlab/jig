@@ -9,7 +9,7 @@
       [class]="theme.class('month')"
       role="group"
       [attr.aria-label]="regionLabel()"
-      [style.--jig-planner-columns]="monthWeekdays().length"
+      [style.--_planner-columns]="monthWeekdays().length"
     >
       <div [class]="theme.class('month-head')" aria-hidden="true">
         @for (weekday of monthWeekdays(); track weekday.key) {
@@ -20,7 +20,7 @@
         <div
           [class]="theme.class('month-week')"
           [attr.data-month-week]="week.index"
-          [style.--jig-planner-lanes]="week.lanes || 1"
+          [style.--_planner-lanes]="week.lanes || 1"
         >
           @for (day of week.days; track day.key) {
             <div
@@ -265,7 +265,7 @@
         <div
           [class]="theme.class('all-day-body')"
           data-all-day-body
-          [style.--jig-planner-lanes]="allDayLayout().lanes || 1"
+          [style.--_planner-lanes]="allDayLayout().lanes || 1"
         >
           @for (column of columns(); track $index) {
             <div

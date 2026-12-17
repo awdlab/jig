@@ -497,9 +497,9 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   protected readonly columnTemplate = computed(() => {
     const calendars = this._columnCalendars().length;
     return {
-      '--jig-planner-columns': String(this.columns().length),
-      '--jig-planner-col-min': calendars ? 'var(--jig-planner-calendar-column-min)' : null,
-      '--jig-planner-slot-minutes': String(this._slotMinutes()),
+      '--_planner-columns': String(this.columns().length),
+      '--_planner-column-min': calendars ? 'var(--jig-planner-calendar-column-min)' : null,
+      '--_planner-slot-minutes': String(this._slotMinutes()),
     };
   });
 
