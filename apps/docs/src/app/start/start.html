@@ -3,8 +3,8 @@
 <main>
   <jig-docs-hero-section />
   @for (s of featureSections; track s.id) {
-    <!-- id doubles as the in-page anchor target for the hero's headline links. -->
-    <div [id]="s.id" class="scroll-mt-24"><ng-container *ngComponentOutlet="s.component" /></div>
+  <!-- id doubles as the in-page anchor target for the hero's headline links. -->
+  <div [id]="s.id" class="scroll-mt-24"><ng-container *ngComponentOutlet="s.component" /></div>
   }
 </main>
 <jig-docs-site-footer />

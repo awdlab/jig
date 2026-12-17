@@ -8,8 +8,16 @@
     <div class="flex min-w-0 flex-1 flex-col">
       <div class="flex shrink-0 items-center gap-2 py-6">
         <h2 class="m-0 text-3xl">{{ page.title }}</h2>
+        @if (beta) {
+          <jig-tag color="warning">Beta</jig-tag>
+        }
         <jig-docs-source-link />
       </div>
+      @if (beta) {
+        <jig-message class="mb-4" color="warning">
+          Beta: this control may still change drastically before it is released as stable.
+        </jig-message>
+      }
       <jig-docs-section class="w-full" [section]="page" (headings)="headings.set($event)" />
     </div>
 

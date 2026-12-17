@@ -2,6 +2,7 @@ import { AccordionPage } from './accordion/page';
 import { AutofocusPage } from './autofocus/page';
 import { AvatarPage } from './avatar/page';
 import { BadgePage } from './badge/page';
+import { BoardPage } from './board/page';
 import { BreadcrumbPage } from './breadcrumb/page';
 import { ButtonPage } from './button/page';
 import { ButtonGroupPage } from './button-group/page';
@@ -110,6 +111,7 @@ export const COMPONENT_GROUPS: JigDocsGroup[] = [
     pages: [
       AvatarPage,
       BadgePage,
+      BoardPage,
       ChipPage,
       IconPage,
       InplacePage,

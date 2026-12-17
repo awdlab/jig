@@ -9,47 +9,44 @@
   </header>
 
   @if (failed()) {
-    <jig-hint kind="error">
-      The release list could not be loaded. See
-      <a class="cl-link" href="https://github.com/awdlab/jig/releases">the releases on GitHub</a>.
-    </jig-hint>
+  <jig-hint kind="error">
+    The release list could not be loaded. See
+    <a class="cl-link" href="https://github.com/awdlab/jig/releases">the releases on GitHub</a>.
+  </jig-hint>
   } @else if (releases() === null) {
-    <p class="cl-loading"><jig-spinner /> Loading releases…</p>
+  <p class="cl-loading"><jig-spinner /> Loading releases…</p>
   } @else if (packages().length === 0) {
-    <jig-hint kind="info">
-      No releases published yet. Follow
-      <a class="cl-link" href="https://github.com/awdlab/jig/releases">the repository</a>
-      to be notified of the first one.
-    </jig-hint>
-  } @else {
-    @for (group of packages(); track group.name) {
-      <section class="cl-package">
-        <h2 class="cl-package-name">{{ group.name }}</h2>
+  <jig-hint kind="info">
+    No releases published yet. Follow
+    <a class="cl-link" href="https://github.com/awdlab/jig/releases">the repository</a>
+    to be notified of the first one.
+  </jig-hint>
+  } @else { @for (group of packages(); track group.name) {
+  <section class="cl-package">
+    <h2 class="cl-package-name">{{ group.name }}</h2>
 
-        @for (release of group.releases; track release.tag) {
-          <article class="cl-release">
-            <div class="cl-release-head">
-              <h3 class="cl-version">
-                <a class="cl-link" [href]="release.url">{{ title(release) }}</a>
-              </h3>
-              @if (release.prerelease) {
-                <jig-tag color="warning">pre-release</jig-tag>
-              }
-              @if (release.publishedAt) {
-                <time class="cl-date" [attr.datetime]="release.publishedAt">
-                  {{ formatDate(release.publishedAt) }}
-                </time>
-              }
-            </div>
-
-            @if (release.html) {
-              <div class="cl-notes md" [innerHTML]="release.html"></div>
-            } @else {
-              <p class="cl-notes cl-notes-empty">No notes for this release.</p>
-            }
-          </article>
+    @for (release of group.releases; track release.tag) {
+    <article class="cl-release">
+      <div class="cl-release-head">
+        <h3 class="cl-version">
+          <a class="cl-link" [href]="release.url">{{ title(release) }}</a>
+        </h3>
+        @if (release.prerelease) {
+        <jig-tag color="warning">pre-release</jig-tag>
+        } @if (release.publishedAt) {
+        <time class="cl-date" [attr.datetime]="release.publishedAt">
+          {{ formatDate(release.publishedAt) }}
+        </time>
         }
-      </section>
+      </div>
+
+      @if (release.html) {
+      <div class="cl-notes md" [innerHTML]="release.html"></div>
+      } @else {
+      <p class="cl-notes cl-notes-empty">No notes for this release.</p>
+      }
+    </article>
     }
-  }
+  </section>
+  } }
 </div>

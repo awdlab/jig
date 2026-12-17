@@ -3,13 +3,12 @@
     <p class="nf-path" aria-label="Requested address">
       <span class="nf-path-host">jig.awdlab.dev</span>
       @for (segment of segments(); track $index; let last = $last) {
-        <span class="nf-path-sep">/</span>
-        @if (last) {
-          <span class="nf-path-miss">{{ segment }}</span>
-        } @else {
-          <span>{{ segment }}</span>
-        }
-      }
+      <span class="nf-path-sep">/</span>
+      @if (last) {
+      <span class="nf-path-miss">{{ segment }}</span>
+      } @else {
+      <span>{{ segment }}</span>
+      } }
     </p>
 
     <h1 class="nf-title">There is no page here.</h1>

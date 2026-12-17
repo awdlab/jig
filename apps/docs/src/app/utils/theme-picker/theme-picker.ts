@@ -13,6 +13,8 @@ import {
 import { notifyDirectionChanged, Platform, ThemeService } from '@awdlab/jig/api/ng';
 import { JigColorPicker } from '@awdlab/jig/color-picker';
 import { JigSelectButton } from '@awdlab/jig/select-button';
+import { withChart } from '@awdlab/jig-chart-themes';
+import { withEditor } from '@awdlab/jig-editor-themes';
 import { withPlanner } from '@awdlab/jig-planner-themes';
 import { createTheme, createThemePart } from '@awdlab/jig-themes/api';
 import { nova } from '@awdlab/jig-themes/nova';
@@ -161,17 +163,17 @@ function buildShadeBaseTheme(hex: string | null): Theme {
   );
 }
 
-// The docs also render the planner, so every theme carries the planner parts.
+// The docs also render the planner, the editor and the chart, so every theme carries their parts.
 function buildNovaTheme(hex: string | null, surfaceHex: string | null): Theme {
-  return withPlanner(buildNovaBaseTheme(hex, surfaceHex));
+  return withChart(withEditor(withPlanner(buildNovaBaseTheme(hex, surfaceHex))));
 }
 
 function buildMaterialTheme(hex: string | null, surfaceHex: string | null): Theme {
-  return withPlanner(buildMaterialBaseTheme(hex, surfaceHex));
+  return withChart(withEditor(withPlanner(buildMaterialBaseTheme(hex, surfaceHex))));
 }
 
 function buildShadeTheme(hex: string | null): Theme {
-  return withPlanner(buildShadeBaseTheme(hex));
+  return withChart(withEditor(withPlanner(buildShadeBaseTheme(hex))));
 }
 
 /** Nova is the default when nothing valid is stored. */

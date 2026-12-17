@@ -33,29 +33,29 @@
     class="mb-(--jig-size-padding-xl) grid grid-cols-1 gap-(--jig-size-padding-lg) sm:grid-cols-2 lg:grid-cols-4"
   >
     @for (kpi of kpis; track kpi.label) {
-      <div class="card p-(--jig-size-padding-xl)" [jigTooltip]="kpi.tooltip">
-        <div class="mb-(--jig-size-padding-md) flex items-center justify-between">
-          <span
-            class="text-(length:--jig-font-size-xs) font-(--jig-font-weight-semibold) tracking-wide text-(--jig-color-surface-600) uppercase"
-          >
-            {{ kpi.label }}
-          </span>
-          <span [style.color]="colorVar(kpi.iconColor)">
-            <jig-icon [icon]="kpi.icon" />
-          </span>
-        </div>
-        <div
-          class="mb-(--jig-size-padding-sm) text-(length:--jig-font-size-2xl) font-(--jig-font-weight-bold) text-(--jig-color-text)"
+    <div class="card p-(--jig-size-padding-xl)" [jigTooltip]="kpi.tooltip">
+      <div class="mb-(--jig-size-padding-md) flex items-center justify-between">
+        <span
+          class="text-(length:--jig-font-size-xs) font-(--jig-font-weight-semibold) tracking-wide text-(--jig-color-surface-600) uppercase"
         >
-          {{ kpi.value }}
-        </div>
-        <div
-          class="text-(length:--jig-font-size-xs) font-(--jig-font-weight-medium)"
-          [style.color]="colorVar(kpi.trendColor, 700)"
-        >
-          {{ kpi.trend }}
-        </div>
+          {{ kpi.label }}
+        </span>
+        <span [style.color]="colorVar(kpi.iconColor)">
+          <jig-icon [icon]="kpi.icon" />
+        </span>
       </div>
+      <div
+        class="mb-(--jig-size-padding-sm) text-(length:--jig-font-size-2xl) font-(--jig-font-weight-bold) text-(--jig-color-text)"
+      >
+        {{ kpi.value }}
+      </div>
+      <div
+        class="text-(length:--jig-font-size-xs) font-(--jig-font-weight-medium)"
+        [style.color]="colorVar(kpi.trendColor, 700)"
+      >
+        {{ kpi.trend }}
+      </div>
+    </div>
     }
   </div>
 
@@ -148,14 +148,14 @@
       >
         <div class="flex flex-wrap gap-(--jig-size-padding-md)">
           @for (chip of filterChips; track chip.value) {
-            <jig-chip
-              [actionable]="true"
-              [color]="activeFilter() === chip.value ? 'primary' : 'surface'"
-              [class]="activeFilter() === chip.value ? 'ring-2 ring-(--jig-color-primary-500)' : ''"
-              (clicked)="setFilter(chip.value)"
-            >
-              {{ chip.label }}
-            </jig-chip>
+          <jig-chip
+            [actionable]="true"
+            [color]="activeFilter() === chip.value ? 'primary' : 'surface'"
+            [class]="activeFilter() === chip.value ? 'ring-2 ring-(--jig-color-primary-500)' : ''"
+            (clicked)="setFilter(chip.value)"
+          >
+            {{ chip.label }}
+          </jig-chip>
           }
         </div>
         <div class="flex items-center gap-(--jig-size-padding-lg)">

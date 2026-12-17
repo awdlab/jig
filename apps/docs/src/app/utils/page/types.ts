@@ -36,6 +36,8 @@ export type JigDocsPage = {
    * header. Defaults to the route slug; set it only when the two differ.
    */
   source?: string;
+  /** Marks the control as beta: its API may still change drastically before it is stable. */
+  beta?: boolean;
 } & (SinglePage | Tabs | ComponentPage);
 
 /**
@@ -45,6 +47,8 @@ export type JigDocsPage = {
  */
 export type JigDocsGroup = {
   title: string;
+  /** Marks every page of the group as beta (see {@link JigDocsPage.beta}). */
+  beta?: boolean;
   pages: JigDocsPage[];
 };
 

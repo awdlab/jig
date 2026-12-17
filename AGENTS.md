@@ -86,11 +86,13 @@ Directive docs pages (autofocus, defer, drag, errors, label, movable, resizable,
 
 Demos are named `jig-demo-{folder}-{file}` / `Demo_{Folder}_{File}` (the docs derive the source path from the class name); helper components are `Demo_{Folder}_{File}_{Part}`. Demos not tied to one control live in `demos/_shared/{folder}/`.
 
+Controls whose API may still change drastically are marked beta with `beta: true` on their docs page (`JigDocsPage`) or sidebar group (`JigDocsGroup`); the docs then show a Beta tag and notice.
+
 New controls must be registered in `packages/themes/src/templates/index.ts` (`ThemeTemplate`), each theme's `index.ts`, and `apps/docs/src/app/docs/components/index.ts` (`COMPONENT_GROUPS`).
 
 `number-input` reuses `inputControlTemplate` (`ThemeTemplate.numberInput`), so it has no theme part of its own; `spin-buttons` is its sub-part and is documented on the number-input page (Spin Buttons API tab), not on its own docs page.
 
-The planner lives in its own packages: `packages/planner` (`@awdlab/jig-planner`, Angular) and `packages/planner-themes` (`@awdlab/jig-planner-themes`, framework-free). Its scopes are added to `ThemeTemplate` by module augmentation, themes compose with `withPlanner(theme)`, and its docs live in the Planner tab (`apps/docs/src/app/docs/planner/`).
+The planner lives in its own packages: `packages/planner` (`@awdlab/jig-planner`, Angular) and `packages/planner-themes` (`@awdlab/jig-planner-themes`, framework-free). Its scopes are added to `ThemeTemplate` by module augmentation, themes compose with `withPlanner(theme)`, and its docs live in the Complex Controls tab (`apps/docs/src/app/docs/complex-controls/`).
 
 Always check **all** parts when making changes to a control — a rename or new input affects templates, themes, tests, docs, and demos.
 

@@ -6,83 +6,68 @@
   [class.block]="!isSwitch()"
   [jigFor]="controlId"
 >
-  {{ input().name }}
-  @if (input().flags.isOptional === false) {
-    <span class="text-(--jig-color-danger-500)">*</span>
+  {{ input().name }} @if (input().flags.isOptional === false) {
+  <span class="text-(--jig-color-danger-500)">*</span>
   }
 </label>
 
-@switch (dataType.kind) {
-  @case ('primitive') {
-    @switch (dataType.type) {
-      @case ('string') {
-        <jig-input-field>
-          <input
-            type="text"
-            jigInput
-            [id]="controlId"
-            [value]="value()"
-            (valueChange)="value.set($event)"
-          />
-        </jig-input-field>
-      }
-      @case ('number') {
-        <jig-input-field>
-          <input
-            type="number"
-            jigNumberInput
-            [inputId]="controlId"
-            [value]="value()"
-            (valueChange)="value.set($event)"
-          />
-          <jig-spin-buttons [kind]="'stacked'" />
-        </jig-input-field>
-      }
-      @case ('boolean') {
-        <jig-switch [inputId]="controlId" [value]="value()" (valueChange)="value.set($event)" />
-      }
-      @case ('date') {
-        <jig-input-field>
-          <jig-calendar [inputId]="controlId" [value]="value()" (valueChange)="value.set($event)" />
-        </jig-input-field>
-      }
-    }
-  }
-  @case ('literalUnion') {
-    <jig-input-field>
-      <jig-select
-        [inputId]="controlId"
-        [value]="value()"
-        (valueChange)="value.set($event)"
-        [options]="dataType.values"
-        [editable]="dataType.allowCustomValue"
-      />
-    </jig-input-field>
-  }
-  @case ('array') {
-    @if (dataType.elementType.kind === 'literalUnion') {
-      <jig-input-field>
-        <jig-select
-          [inputId]="controlId"
-          [multiple]="true"
-          [value]="value()"
-          (valueChange)="value.set($event)"
-          [options]="dataType.elementType.values"
-        />
-      </jig-input-field>
-    } @else {
-      <jig-docs-playground-json-input
-        [type]="dataType"
-        [value]="value()"
-        (valueChange)="value.set($event)"
-      />
-    }
-  }
-  @default {
-    <jig-docs-playground-json-input
-      [type]="dataType"
-      [value]="value()"
-      (valueChange)="value.set($event)"
-    />
-  }
-}
+@switch (dataType.kind) { @case ('primitive') { @switch (dataType.type) { @case ('string') {
+<jig-input-field>
+  <input
+    type="text"
+    jigInput
+    [id]="controlId"
+    [value]="value()"
+    (valueChange)="value.set($event)"
+  />
+</jig-input-field>
+} @case ('number') {
+<jig-input-field>
+  <input
+    type="number"
+    jigNumberInput
+    [inputId]="controlId"
+    [value]="value()"
+    (valueChange)="value.set($event)"
+  />
+  <jig-spin-buttons [kind]="'stacked'" />
+</jig-input-field>
+} @case ('boolean') {
+<jig-switch [inputId]="controlId" [value]="value()" (valueChange)="value.set($event)" />
+} @case ('date') {
+<jig-input-field>
+  <jig-calendar [inputId]="controlId" [value]="value()" (valueChange)="value.set($event)" />
+</jig-input-field>
+} } } @case ('literalUnion') {
+<jig-input-field>
+  <jig-select
+    [inputId]="controlId"
+    [value]="value()"
+    (valueChange)="value.set($event)"
+    [options]="dataType.values"
+    [editable]="dataType.allowCustomValue"
+  />
+</jig-input-field>
+} @case ('array') { @if (dataType.elementType.kind === 'literalUnion') {
+<jig-input-field>
+  <jig-select
+    [inputId]="controlId"
+    [multiple]="true"
+    [value]="value()"
+    (valueChange)="value.set($event)"
+    [options]="dataType.elementType.values"
+  />
+</jig-input-field>
+} @else {
+<jig-docs-playground-json-input
+  [type]="dataType"
+  [value]="value()"
+  (valueChange)="value.set($event)"
+/>
+} } @default {
+<jig-docs-playground-json-input
+  [type]="dataType"
+  [value]="value()"
+  (valueChange)="value.set($event)"
+/>
+} }

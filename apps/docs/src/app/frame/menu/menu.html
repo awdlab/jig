@@ -47,6 +47,9 @@
     class="px-4 pt-4 pb-2 text-(length:--jig-font-size-xs) font-(--jig-font-weight-bold) tracking-wide text-(--jig-color-surface-600) uppercase"
   >
     {{ group.title }}
+    @if (group.beta) {
+      <jig-tag class="ms-1 align-middle normal-case" color="warning">Beta</jig-tag>
+    }
   </span>
   <div class="flex flex-col">
     @for (item of group.items; track item.link) {
@@ -58,6 +61,9 @@
       >
         <span class="text-wrapper">
           {{ item.title }}
+          @if (item.beta) {
+            <jig-tag class="ms-1 align-middle" color="warning">Beta</jig-tag>
+          }
         </span>
       </a>
     }
