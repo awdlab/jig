@@ -92,7 +92,7 @@ New controls must be registered in `packages/themes/src/templates/index.ts` (`Th
 
 `number-input` reuses `inputControlTemplate` (`ThemeTemplate.numberInput`), so it has no theme part of its own; `spin-buttons` is its sub-part and is documented on the number-input page (Spin Buttons API tab), not on its own docs page.
 
-The planner lives in its own packages: `packages/planner` (`@awdlab/jig-planner`, Angular) and `packages/planner-themes` (`@awdlab/jig-planner-themes`, framework-free). Its scopes are added to `ThemeTemplate` by module augmentation, themes compose with `withPlanner(theme)`, and its docs live in the Complex Controls tab (`apps/docs/src/app/docs/complex-controls/`).
+The complex controls (planner, editor, chart) each live in their own pair of packages: `packages/{name}` (`@awdlab/jig-{name}`, Angular) and `packages/{name}-themes` (`@awdlab/jig-{name}-themes`, framework-free). Their scopes are added to `ThemeTemplate` by module augmentation, themes compose with `withPlanner(theme)` / `withEditor(theme)` / `withChart(theme)`, and their docs live in the Complex Controls tab (`apps/docs/src/app/docs/complex-controls/`) in `{name}-*` folders. A new one also needs a `{name}:build` script, an entry in the root `awesome-publish.config.ts` `buildCommand`, `PACKAGES` in `packages/mcp/scripts/build-pack.ts` and `tools/api-docs-gen.ts`, and its `package.json` files in the `Dockerfile`.
 
 Always check **all** parts when making changes to a control — a rename or new input affects templates, themes, tests, docs, and demos.
 

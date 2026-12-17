@@ -12,7 +12,7 @@ export default defineConfig({
   // Fallback only — every package overrides this.
   publishFiles: ['dist'],
   stripScripts: true,
-  // Build the 7 publishable packages (in dependency order) — not the docs app,
+  // Build the publishable packages (in dependency order) — not the docs app,
   // test-wrapper or isolated. Runs at the repo root before packing.
   buildCommand:
     'pnpm --filter @awdlab/jig --filter @awdlab/jig-themes --filter @awdlab/jig-custom-types --filter @awdlab/jig-playwright --filter @awdlab/jig-mcp --filter @awdlab/jig-planner-themes --filter @awdlab/jig-planner --filter @awdlab/jig-editor-themes --filter @awdlab/jig-editor --filter @awdlab/jig-chart-themes --filter @awdlab/jig-chart build',
