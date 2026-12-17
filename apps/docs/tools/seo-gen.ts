@@ -160,7 +160,7 @@ function renderLlmsTxt(pages: Page[]): string {
 > all styling comes from a swappable theme that the engine injects at runtime.
 
 Angular 22+, zoneless, standalone, no NgModules, no ControlValueAccessor.
-Packages: \`@awdlab/jig\` (controls), \`@awdlab/jig/themes\` (theming),
+Packages: \`@awdlab/jig\` (controls, themes under \`@awdlab/jig/themes/*\`),
 \`@awdlab/jig-playwright\` (test harnesses), \`@awdlab/jig-mcp\` (MCP server).
 
 Every page below is also available as raw markdown by prefixing the path with
