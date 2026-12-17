@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { JigChart } from '@awdlab/jig-chart';
+import { JigChart } from '@awdlab/jig/chart';
 import { JigSelect } from '@awdlab/jig/select';
 
 import { revenue } from './data';

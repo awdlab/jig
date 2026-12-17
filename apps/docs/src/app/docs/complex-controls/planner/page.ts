@@ -8,7 +8,7 @@ import { Demo_Planner_Tasks } from '../../../demos/planner/tasks';
 import { Demo_Planner_Templates } from '../../../demos/planner/templates';
 import { Demo_Planner_Views } from '../../../demos/planner/views';
 
-import { plannerEn } from '@awdlab/jig-planner';
+import { plannerEn } from '@awdlab/jig/planner';
 
 import { i18nNamespaceKeys } from '../../../utils/i18n-doc/i18n-doc-config';
 

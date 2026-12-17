@@ -7,7 +7,7 @@ Each one ships as its own package, so apps only pay for the ones they use.
 
 |               | Regular controls             | Complex controls                                          |
 | ------------- | ---------------------------- | --------------------------------------------------------- |
-| Package       | `@awdlab/jig`                | One package per control, e.g. `@awdlab/jig-planner`       |
+| Package       | `@awdlab/jig`                | One package per control, e.g. `@awdlab/jig/planner`       |
 | Themes        | Part of `@awdlab/jig-themes` | A separate, framework-free `-themes` package              |
 | Theme setup   | Included in every theme      | Add it with `withPlanner(theme)`, `withEditor(theme)` ... |
 | Dependencies  | Angular and jig only         | Some need a peer dependency such as Tiptap or Chart.js    |

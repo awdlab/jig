@@ -6,7 +6,7 @@ import { Demo_Editor_Forms } from '../../../demos/editor/forms';
 import { Demo_Editor_States } from '../../../demos/editor/states';
 import { Demo_Editor_Tools } from '../../../demos/editor/tools';
 
-import { editorEn } from '@awdlab/jig-editor';
+import { editorEn } from '@awdlab/jig/editor';
 
 import { i18nNamespaceKeys } from '../../../utils/i18n-doc/i18n-doc-config';
 

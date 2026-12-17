@@ -6,7 +6,7 @@ import {
   JigPlannerHeader,
   type PlannerEvent,
   withRecurrence,
-} from '@awdlab/jig-planner';
+} from '@awdlab/jig/planner';
 
 import { sampleCalendars } from './sample-data';
 

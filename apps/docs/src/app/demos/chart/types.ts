@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { JigChart } from '@awdlab/jig-chart';
+import { JigChart } from '@awdlab/jig/chart';
 
 import { revenue, scatter, skills, traffic } from './data';
 

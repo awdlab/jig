@@ -1,4 +1,4 @@
-import type { PlannerCalendar, PlannerEvent, PlannerTask } from '@awdlab/jig-planner';
+import type { PlannerCalendar, PlannerEvent, PlannerTask } from '@awdlab/jig/planner';
 
 /** The calendars of a small household that also plans work, shared by the planner demos. */
 export const sampleCalendars: PlannerCalendar[] = [

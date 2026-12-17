@@ -1,6 +1,0 @@
-/dist
-/.angular/cache
-/coverage
-
-# Copied package json
-/src/package.json

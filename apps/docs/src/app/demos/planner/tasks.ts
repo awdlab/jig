@@ -6,7 +6,7 @@ import {
   type PlannerItemActionEvent,
   type PlannerItemMovedEvent,
   type PlannerTask,
-} from '@awdlab/jig-planner';
+} from '@awdlab/jig/planner';
 
 import { sampleCalendars } from './sample-data';
 

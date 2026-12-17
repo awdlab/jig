@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { JigEditor, type EditorTool } from '@awdlab/jig-editor';
+import { JigEditor, type EditorTool } from '@awdlab/jig/editor';
 
 @Component({
   imports: [JigEditor],

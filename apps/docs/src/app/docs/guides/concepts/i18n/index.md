@@ -106,7 +106,7 @@ resolve to the shipped translations.
 
 ### Strings from other packages
 
-Packages built on jig, such as `@awdlab/jig-planner`, keep their strings in the
+Packages built on jig, such as `@awdlab/jig/planner`, keep their strings in the
 same `I18n` service under their own base key, so they switch language with
 everything else. A package registers its strings once, with English as the
 fallback for every key, and adds the key to `JigTranslationNamespaces`:

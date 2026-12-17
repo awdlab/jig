@@ -1,7 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { JigCheckbox } from '@awdlab/jig/checkbox';
 import { JigFor } from '@awdlab/jig/directives';
-import { JigPlanner, JigPlannerHeader, type PlannerLayout } from '@awdlab/jig-planner';
+import { JigPlanner, JigPlannerHeader, type PlannerLayout } from '@awdlab/jig/planner';
 import { JigSelectButton } from '@awdlab/jig/select-button';
 
 import { sampleCalendars, sampleItems } from './sample-data';

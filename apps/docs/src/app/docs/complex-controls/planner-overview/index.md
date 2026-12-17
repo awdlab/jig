@@ -1,4 +1,4 @@
-`@awdlab/jig-planner` is a day, week, month, year and agenda planner for Angular, built on
+`@awdlab/jig/planner` is a day, week, month, year and agenda planner for Angular, built on
 jig. It shows events and tasks from one or more calendars, and lets people drag,
 resize and create items with the mouse, touch or the keyboard.
 
@@ -15,7 +15,7 @@ The planner is its own package, next to `@awdlab/jig`. Its styles come in a
 separate, framework-free package, `@awdlab/jig-themes/planner`.
 
 ```bash
-pnpm add @awdlab/jig-planner @awdlab/jig-themes/planner
+pnpm add @awdlab/jig/planner @awdlab/jig-themes/planner
 ```
 
 All dates are [Temporal](https://tc39.es/proposal-temporal/docs/) values:
@@ -56,7 +56,7 @@ Import `JigPlanner`, and `JigPlannerHeader` if you want the built-in navigation.
 The planner fills its host, so give the host a height.
 
 ```ts
-import { JigPlanner, JigPlannerHeader, type PlannerItem } from '@awdlab/jig-planner';
+import { JigPlanner, JigPlannerHeader, type PlannerItem } from '@awdlab/jig/planner';
 
 @Component({
   imports: [JigPlanner, JigPlannerHeader],

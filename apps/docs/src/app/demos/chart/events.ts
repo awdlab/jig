@@ -1,5 +1,5 @@
 import { Component, signal } from '@angular/core';
-import { JigChart, type ChartElementEvent } from '@awdlab/jig-chart';
+import { JigChart, type ChartElementEvent } from '@awdlab/jig/chart';
 
 import { traffic } from './data';
 

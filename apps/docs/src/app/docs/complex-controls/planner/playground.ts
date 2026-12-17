@@ -1,5 +1,5 @@
 import { Component, viewChild } from '@angular/core';
-import { JigPlanner } from '@awdlab/jig-planner';
+import { JigPlanner } from '@awdlab/jig/planner';
 
 import { JigDocsPlayground } from '../../../utils/playground/playground';
 import { sampleCalendars, sampleItems } from '../../../demos/planner/sample-data';

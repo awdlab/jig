@@ -22,10 +22,7 @@
       "@awdlab/jig-custom-types": ["./packages/custom-types/src/index"],
       "@awdlab/jig-themes": ["./packages/themes/src/index"],
       "@awdlab/jig-themes/*": ["./packages/themes/src/*/index"],
-      "@awdlab/jig-playwright": ["./packages/playwright/src/index"],
-      "@awdlab/jig-planner": ["./packages/planner/src/index"],
-      "@awdlab/jig-editor": ["./packages/editor/src/index"],
-      "@awdlab/jig-chart": ["./packages/chart/src/index"]
+      "@awdlab/jig-playwright": ["./packages/playwright/src/index"]
     }
   },
   "angularCompilerOptions": {

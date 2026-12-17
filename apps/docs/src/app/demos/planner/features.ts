@@ -6,7 +6,7 @@ import {
   providePlanner,
   withReadonlyCalendars,
   withWorkingHours,
-} from '@awdlab/jig-planner';
+} from '@awdlab/jig/planner';
 
 import { sampleCalendars, sampleItems } from './sample-data';
 

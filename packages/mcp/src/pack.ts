@@ -34,7 +34,7 @@ export interface PackControl {
   className: string;
   /** `control` or `directive`. */
   kind: 'control' | 'directive';
-  /** Entry point that exports the class, e.g. `@awdlab/jig/select` or `@awdlab/jig-planner`. */
+  /** Entry point that exports the class, e.g. `@awdlab/jig/select` or `@awdlab/jig/planner`. */
   importPath: string;
   /** Best-effort selector, e.g. `jig-select` or `[jigTooltip]`. */
   selector: string;

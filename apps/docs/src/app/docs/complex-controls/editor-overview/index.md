@@ -1,4 +1,4 @@
-`@awdlab/jig-editor` is a rich text editor for Angular, built on
+`@awdlab/jig/editor` is a rich text editor for Angular, built on
 [Tiptap](https://tiptap.dev) and styled by jig. It has a toolbar, keeps its value
 as an HTML string and behaves like any other jig control: labels, forms,
 validation, `readonly` and `disabled` all work as usual.
@@ -12,7 +12,7 @@ separate, framework-free package, `@awdlab/jig-themes/editor`. Tiptap is a peer
 dependency, so you choose its version and apps without an editor never bundle it.
 
 ```bash
-pnpm add @awdlab/jig-editor @awdlab/jig-themes/editor
+pnpm add @awdlab/jig/editor @awdlab/jig-themes/editor
 pnpm add @tiptap/core @tiptap/pm @tiptap/starter-kit @tiptap/extensions
 ```
 
@@ -40,7 +40,7 @@ When you use several complex controls, nest the helpers:
 ### Usage
 
 ```ts
-import { JigEditor } from '@awdlab/jig-editor';
+import { JigEditor } from '@awdlab/jig/editor';
 
 @Component({
   imports: [JigEditor],

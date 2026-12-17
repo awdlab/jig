@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { JigEditor } from '@awdlab/jig-editor';
+import { JigEditor } from '@awdlab/jig/editor';
 
 @Component({
   imports: [JigEditor],

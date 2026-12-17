@@ -1,6 +1,6 @@
 import { Component, viewChild } from '@angular/core';
 import { JigButton } from '@awdlab/jig/button';
-import { JigEditor } from '@awdlab/jig-editor';
+import { JigEditor } from '@awdlab/jig/editor';
 
 @Component({
   imports: [JigEditor, JigButton],

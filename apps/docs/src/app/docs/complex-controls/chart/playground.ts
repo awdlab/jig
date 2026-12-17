@@ -1,5 +1,5 @@
 import { Component, viewChild } from '@angular/core';
-import { JigChart } from '@awdlab/jig-chart';
+import { JigChart } from '@awdlab/jig/chart';
 
 import { revenue } from '../../../demos/chart/data';
 import { JigDocsPlayground } from '../../../utils/playground/playground';

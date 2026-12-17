@@ -9,7 +9,7 @@ import {
   type PlannerItemMovedEvent,
   type PlannerItemResizedEvent,
   type PlannerItemType,
-} from '@awdlab/jig-planner';
+} from '@awdlab/jig/planner';
 
 /** A room booking: a custom item type with its own fields. */
 interface Booking extends PlannerItem {

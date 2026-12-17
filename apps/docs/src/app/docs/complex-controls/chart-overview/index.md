@@ -1,4 +1,4 @@
-`@awdlab/jig-chart` is a chart control for Angular, built on
+`@awdlab/jig/chart` is a chart control for Angular, built on
 [Chart.js](https://www.chartjs.org) and styled by jig. It draws any Chart.js
 chart type in the colours and fonts of your theme, follows dark mode, and gives
 screen readers the same data as a table.
@@ -12,7 +12,7 @@ separate, framework-free package, `@awdlab/jig-themes/chart`. Chart.js is a peer
 dependency, so you choose its version and apps without a chart never bundle it.
 
 ```bash
-pnpm add @awdlab/jig-chart @awdlab/jig-themes/chart chart.js
+pnpm add @awdlab/jig/chart @awdlab/jig-themes/chart chart.js
 ```
 
 Chart.js is MIT licensed.
@@ -35,7 +35,7 @@ export const appConfig: ApplicationConfig = {
 ### Usage
 
 ```ts
-import { JigChart } from '@awdlab/jig-chart';
+import { JigChart } from '@awdlab/jig/chart';
 
 @Component({
   imports: [JigChart],

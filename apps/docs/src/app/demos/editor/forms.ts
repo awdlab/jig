@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { JigEditor } from '@awdlab/jig-editor';
+import { JigEditor } from '@awdlab/jig/editor';
 
 @Component({
   imports: [JigEditor, ReactiveFormsModule],

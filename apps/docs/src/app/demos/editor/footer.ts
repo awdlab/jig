@@ -1,7 +1,7 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { JigTemplate } from '@awdlab/jig/api/ng';
 import { JigKbd } from '@awdlab/jig/kbd';
-import { JigEditor } from '@awdlab/jig-editor';
+import { JigEditor } from '@awdlab/jig/editor';
 
 import type { Editor } from '@tiptap/core';
 

@@ -8,7 +8,7 @@ import {
   type PlannerItemResizedEvent,
   type PlannerSlotEvent,
   type PlannerTask,
-} from '@awdlab/jig-planner';
+} from '@awdlab/jig/planner';
 
 import { sampleCalendars, sampleItems } from './sample-data';
 

@@ -170,14 +170,14 @@ describe('planner', () => {
       await client.callTool({ name: 'get_control', arguments: { name: 'planner' } })
     );
     expect(text).toContain('jig-planner');
-    expect(text).toContain('@awdlab/jig-planner');
+    expect(text).toContain('@awdlab/jig/planner');
     expect(text).toContain('itemMoved');
   });
 
   it('lists the planner components with their package', async () => {
     const text = callText(await client.callTool({ name: 'list_controls', arguments: {} }));
     expect(text).toContain('JigPlannerHeader');
-    expect(text).toContain('from `@awdlab/jig-planner`');
+    expect(text).toContain('from `@awdlab/jig/planner`');
   });
 
   it('serves the planner guides as concepts', () => {

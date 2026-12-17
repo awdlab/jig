@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { JigPlanner, JigPlannerHeader } from '@awdlab/jig-planner';
+import { JigPlanner, JigPlannerHeader } from '@awdlab/jig/planner';
 
 import { sampleCalendars, sampleItems } from './sample-data';
 
