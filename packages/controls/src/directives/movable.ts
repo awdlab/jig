@@ -136,11 +136,12 @@ export class JigMovable extends JigBase<'movable'> {
         const newTop = pointerMove.clientY - this._startY;
 
         if (this.limitToViewport()) {
-          const documentRect = this._document.documentElement.getBoundingClientRect();
+          // The root's client box is the viewport, whatever the height of the page content.
+          const viewport = this._document.documentElement;
           const elRect = this._el.nativeElement.getBoundingClientRect();
 
-          const clampedLeft = clamp(newLeft, 0, documentRect.width - elRect.width);
-          const clampedTop = clamp(newTop, 0, documentRect.height - elRect.height);
+          const clampedLeft = clamp(newLeft, 0, viewport.clientWidth - elRect.width);
+          const clampedTop = clamp(newTop, 0, viewport.clientHeight - elRect.height);
 
           this._el.nativeElement.style.left = `${clampedLeft}px`;
           this._el.nativeElement.style.top = `${clampedTop}px`;

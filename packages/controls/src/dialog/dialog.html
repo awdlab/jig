@@ -11,6 +11,7 @@
   (cancel)="onCancel()"
   (toggle)="onCancel($event)"
   (keydown)="onCancel($event)"
+  (pointerdown)="onBackdropPress($event)"
   (click)="onBackdropPointer($event)"
   (touchend)="onBackdropPointer($event)"
   [style.minWidth]="appliedSize().minWidth"

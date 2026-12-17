@@ -315,7 +315,6 @@ const FULLSCREEN_TEMPLATE = `
     [resizable]="true"
     [size]="{ width: '400px', maxWidth: '90vw' }"
     [footerButtons]="[{ label: 'Understood', kind: 'primary', value: 'ok' }]"
-    [closeBy]="inputs().closeBy ?? 'any'"
   >
     Content
   </jig-dialog>
@@ -401,12 +400,7 @@ test.describe('fullscreen', () => {
   });
 
   test('cannot be dragged, and leaving it drops an earlier move', async ({ page }) => {
-    // A drag's mouseup can land as a backdrop click, so light dismiss is off here.
-    const handle = await loadComponent(
-      page,
-      { template: FULLSCREEN_TEMPLATE, imports: ['dialog'] },
-      { inputs: { open: true, fullscreen: false, modal: true, closeBy: 'none' } }
-    );
+    const handle = await loadFullscreen(page, false);
     const dialog = new JigDialogHarness(page.locator('jig-dialog'));
     await dialog.expectOpened();
     const centered = (await dialog.wrapper.boundingBox())!;
@@ -418,7 +412,7 @@ test.describe('fullscreen', () => {
     await page.mouse.up();
     expect((await dialog.wrapper.boundingBox())!.x).not.toBe(centered.x);
 
-    await handle.setInputs({ open: true, fullscreen: true, modal: true, closeBy: 'none' });
+    await handle.setInputs({ open: true, fullscreen: true, modal: true });
     await dialog.expectFullscreen();
     await page.mouse.move(header.x + 20, header.y + 10);
     await page.mouse.down();
@@ -426,9 +420,72 @@ test.describe('fullscreen', () => {
     await page.mouse.up();
     await expectFillsViewport(dialog);
 
-    await handle.setInputs({ open: true, fullscreen: false, modal: true, closeBy: 'none' });
+    await handle.setInputs({ open: true, fullscreen: false, modal: true });
     await dialog.expectFullscreen(false);
     await expect.poll(async () => (await dialog.wrapper.boundingBox())!.x).toBe(centered.x);
     await expect(dialog.wrapper).not.toHaveAttribute('style', /left/);
   });
 });
+
+test('a dragged modal dialog follows the pointer and stays open', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-dialog
+          title="Movable"
+          [open]="inputs().open"
+          [modal]="true"
+          [movable]="true"
+          (openChange)="output('open', $event)"
+        >
+          Content
+        </jig-dialog>
+      `,
+      imports: ['dialog'],
+    },
+    { inputs: { open: true } }
+  );
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  await dialog.expectOpened();
+  const before = (await dialog.wrapper.boundingBox())!;
+
+  const header = (await dialog.header.boundingBox())!;
+  await page.mouse.move(header.x + 20, header.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(header.x + 120, header.y + 110, { steps: 5 });
+  await page.mouse.up();
+  await nextFrames(page);
+
+  const after = (await dialog.wrapper.boundingBox())!;
+  // offsetLeft/offsetTop round the centered box's fractional position.
+  expect(Math.abs(after.x - before.x - 100)).toBeLessThanOrEqual(1);
+  expect(Math.abs(after.y - before.y - 100)).toBeLessThanOrEqual(1);
+  await dialog.expectOpened();
+  expect((await handle.getOutputLog())['open']).toBeUndefined();
+});
+
+test('a press that starts inside and ends on the backdrop does not close', async ({ page }) => {
+  const handle = await loadModal(page, 'any', true);
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  await dialog.expectOpened();
+
+  const content = (await dialog.wrapper.boundingBox())!;
+  await page.mouse.move(content.x + content.width / 2, content.y + content.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(3, 3, { steps: 5 });
+  await page.mouse.up();
+  await nextFrames(page);
+
+  await dialog.expectOpened();
+  expect((await handle.getOutputLog())['open']).toBeUndefined();
+});
+
+function nextFrames(page: import('@playwright/test').Page) {
+  return page.evaluate(
+    () =>
+      new Promise<void>(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
+  );
+}

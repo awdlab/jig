@@ -227,6 +227,7 @@ export class JigDialog<
     this.isFullscreen() ? {} : this.size()
   );
   private readonly _openedModal = signal(false);
+  private _pressedOnBackdrop = false;
   /** Whether the dialog is modal — latched at open, so a viewport change cannot switch modes mid-way. */
   protected readonly effectiveModal: Signal<boolean> = computed(() =>
     this._lifecycle.isFullyClosed() ? this.modal() || this.isFullscreen() : this._openedModal()
@@ -290,25 +291,35 @@ export class JigDialog<
    * synthesized click after the dialog has already left the top layer.
    */
   protected onBackdropPointer(event: MouseEvent | TouchEvent): void {
-    const element = this._dialogElement().nativeElement;
-    if (!this.effectiveModal() || event.target !== element) {
-      return;
-    }
-    const point = 'changedTouches' in event ? event.changedTouches[0] : event;
-    const rect = element.getBoundingClientRect();
-    if (
-      !point ||
-      (point.clientX >= rect.left &&
-        point.clientX <= rect.right &&
-        point.clientY >= rect.top &&
-        point.clientY <= rect.bottom)
-    ) {
+    if (!this.effectiveModal() || !this.isOnBackdrop(event)) {
       return;
     }
     event.preventDefault();
-    if (this.closeBy() === 'any') {
+    // A press that started inside (a drag, a text selection) is not a backdrop tap.
+    if (this._pressedOnBackdrop && this.closeBy() === 'any') {
       this.onCancel();
     }
+  }
+
+  protected onBackdropPress(event: PointerEvent): void {
+    this._pressedOnBackdrop = this.isOnBackdrop(event);
+  }
+
+  /** Whether the event hit the backdrop: the `<dialog>` itself, outside its box. */
+  private isOnBackdrop(event: MouseEvent | TouchEvent): boolean {
+    const element = this._dialogElement().nativeElement;
+    if (event.target !== element) {
+      return false;
+    }
+    const point = 'changedTouches' in event ? event.changedTouches[0] : event;
+    const rect = element.getBoundingClientRect();
+    return (
+      !!point &&
+      (point.clientX < rect.left ||
+        point.clientX > rect.right ||
+        point.clientY < rect.top ||
+        point.clientY > rect.bottom)
+    );
   }
 
   /**
