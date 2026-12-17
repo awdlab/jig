@@ -2,7 +2,8 @@
 <dialog
   #dialog
   [ptInt]="this"
-  [ptClass]="{ wrapper: true, modal: modal() }"
+  [ptClass]="{ wrapper: true, modal: effectiveModal() }"
+  [attr.data-fullscreen]="isFullscreen() ? '' : null"
   [attr.closedby]="modalClosedBy()"
   [autofocus]="autofocus()"
   [attr.aria-labelledby]="labelledBy()"
@@ -12,18 +13,18 @@
   (keydown)="onCancel($event)"
   (click)="onBackdropPointer($event)"
   (touchend)="onBackdropPointer($event)"
-  [style.minWidth]="size().minWidth"
-  [style.maxWidth]="size().maxWidth"
-  [style.width]="size().width"
-  [style.minHeight]="size().minHeight"
-  [style.maxHeight]="size().maxHeight"
-  [jigMovable]="movable()"
-  [jigResizable]="resizable()"
+  [style.minWidth]="appliedSize().minWidth"
+  [style.maxWidth]="appliedSize().maxWidth"
+  [style.width]="appliedSize().width"
+  [style.minHeight]="appliedSize().minHeight"
+  [style.maxHeight]="appliedSize().maxHeight"
+  [jigMovable]="movable() && !isFullscreen()"
+  [jigResizable]="resizable() && !isFullscreen()"
   [jigResizableSizeLimits]="{
-    minWidth: size().minWidth,
-    minHeight: size().minHeight,
-    maxWidth: size().maxWidth,
-    maxHeight: size().maxHeight,
+    minWidth: appliedSize().minWidth,
+    minHeight: appliedSize().minHeight,
+    maxWidth: appliedSize().maxWidth,
+    maxHeight: appliedSize().maxHeight,
   }"
   [jigMovableDragHandle]="headerElement()?.nativeElement ?? null"
   [jigKeyboardShortcut]="[]"

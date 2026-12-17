@@ -3,14 +3,17 @@ import {
   booleanAttribute,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   input,
   model,
   output,
+  type Signal,
   signal,
   TemplateRef,
   Type,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -19,6 +22,7 @@ import {
   toPopoverCloseBy,
   JigTemplate,
   type Openable,
+  Platform,
 } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
 import { JigActionButton, JigButton } from '@awdlab/jig/button';
@@ -35,6 +39,11 @@ import { PromptDialogBase } from './prompt-dialog-base';
 
 import type { DialogSize } from './types';
 import type { JigActionButtonConfig } from '@awdlab/jig/api';
+
+/** Maps `''`/`'true'` to `true` and `'false'` to `false`, keeping `'auto'`. */
+function fullscreenAttribute(value: unknown): boolean | 'auto' {
+  return value === 'auto' ? 'auto' : booleanAttribute(value);
+}
 
 type TypedContent = {
   template?: TemplateRef<unknown>;
@@ -76,6 +85,9 @@ export class JigDialog<
   protected readonly headerId = generateElementId();
 
   private readonly _dialogElement = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly _movable = viewChild('dialog', { read: JigMovable });
+  private readonly _resizable = viewChild('dialog', { read: JigResizable });
+  private readonly _platform = inject(Platform);
   protected readonly headerElement = viewChild<ElementRef<HTMLElement>>('header');
   /**
    * Shows or hides the dialog.
@@ -113,6 +125,7 @@ export class JigDialog<
    * Whether the close (X) button is rendered in the header.
    * Set to `false` for chromeless dialogs — with no title and no header template
    * the header is then dropped entirely.
+   * A {@link fullscreen} dialog without it needs its own way to close.
    * @default true
    */
   public readonly closeButton = input(true, { transform: booleanAttribute });
@@ -133,6 +146,14 @@ export class JigDialog<
    * The size of the dialog. You can set any CSS size value (e.g. `300px`, `50%`, `auto`, `min-content`, etc.) for each property.
    */
   public readonly size = input<DialogSize>({});
+  /**
+   * Fills the viewport — `'auto'` only on compact viewports (narrower or shorter than 600px), where it also opens as a modal.
+   * While fullscreen, {@link size}, {@link movable} and {@link resizable} are ignored; with {@link closeButton} `false` you must supply a way to close it, as phones have no Escape key and there is no backdrop to tap.
+   * @default auto
+   */
+  public readonly fullscreen = input<boolean | 'auto', unknown>('auto', {
+    transform: fullscreenAttribute,
+  });
   /**
    * Action buttons to be displayed in the footer of the dialog.
    */
@@ -198,6 +219,19 @@ export class JigDialog<
     };
   });
 
+  protected readonly isFullscreen = computed(() => {
+    const fullscreen = this.fullscreen();
+    return fullscreen === 'auto' ? this._platform.isCompactViewport() : fullscreen;
+  });
+  protected readonly appliedSize = computed<DialogSize>(() =>
+    this.isFullscreen() ? {} : this.size()
+  );
+  private readonly _openedModal = signal(false);
+  /** Whether the dialog is modal — latched at open, so a viewport change cannot switch modes mid-way. */
+  protected readonly effectiveModal: Signal<boolean> = computed(() =>
+    this._lifecycle.isFullyClosed() ? this.modal() || this.isFullscreen() : this._openedModal()
+  );
+
   /**
    * How a modal dialog can be closed by the user.
    */
@@ -207,12 +241,16 @@ export class JigDialog<
    * Open/close state, the native dialog/popover calls and the `popover` attribute — the
    * attribute exists only while open in popover mode, and never in modal mode.
    */
-  private readonly _lifecycle = new OverlayLifecycle(() => this._dialogElement().nativeElement, {
-    mode: () => (this.modal() ? 'modal' : 'popover'),
-    control: this,
-    popoverValue: () => toPopoverCloseBy(this.closeBy()),
-    onClosing: () => this.cancelPrompt(),
-  });
+  private readonly _lifecycle: OverlayLifecycle = new OverlayLifecycle(
+    () => this._dialogElement().nativeElement,
+    {
+      mode: () => (this.effectiveModal() ? 'modal' : 'popover'),
+      control: this,
+      popoverValue: () => toPopoverCloseBy(this.closeBy()),
+      onOpening: () => this._openedModal.set(this.modal() || this.isFullscreen()),
+      onClosing: () => this.cancelPrompt(),
+    }
+  );
   protected readonly showHeader = computed(
     () => this.hasHeaderTemplate() || !!this.title() || this.closeButton()
   );
@@ -253,7 +291,7 @@ export class JigDialog<
    */
   protected onBackdropPointer(event: MouseEvent | TouchEvent): void {
     const element = this._dialogElement().nativeElement;
-    if (!this.modal() || event.target !== element) {
+    if (!this.effectiveModal() || event.target !== element) {
       return;
     }
     const point = 'changedTouches' in event ? event.changedTouches[0] : event;
@@ -279,7 +317,7 @@ export class JigDialog<
   protected onCancel(event?: ToggleEvent | KeyboardEvent): void {
     if (event instanceof KeyboardEvent) {
       // Modal dialogs handle Escape via the native (cancel) event
-      if (this.modal()) {
+      if (this.effectiveModal()) {
         return;
       }
       if (event.key !== 'Escape' || (event.target as HTMLElement).tagName !== 'DIALOG') {
@@ -308,6 +346,18 @@ export class JigDialog<
         return;
       }
       this._lifecycle.hide();
+    });
+  }
+
+  constructor() {
+    super();
+    effect(() => {
+      if (this.isFullscreen()) {
+        untracked(() => {
+          this._movable()?.reset();
+          this._resizable()?.reset();
+        });
+      }
     });
   }
 

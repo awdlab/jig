@@ -50,6 +50,21 @@ add a resize affordance. Both are off by default and can be combined.
 
 {{ demo: Demo_Dialog_Movable }}
 
+### Fullscreen on phones
+
+`fullscreen` defaults to `'auto'`: on a compact viewport (narrower or shorter
+than 600px) the dialog fills the screen, slides up from the bottom, and opens as
+a modal even when `modal` is `false`. Set it to `true` to always go fullscreen,
+or `false` to keep the floating dialog everywhere. While fullscreen, `size`,
+`movable` and `resizable` are ignored.
+
+A fullscreen dialog has no backdrop to tap, and phones have no Escape key. With
+`closeButton` set to `false`, you must give the user a way out yourself — a
+footer button, or a required action before confirming. The dialog does not add
+one for you, so you can force an explicit choice when that is what you want.
+
+{{ demo: Demo_Dialog_Fullscreen }}
+
 ### Lazy Loading
 
 For template content, set `lazy` so the content is only instantiated the first
@@ -64,7 +79,7 @@ instead of recreating it each time.
 `createDialog(injector, config)` spins up a dialog imperatively — handy for
 confirmations and one-off dialogs you don't want to declare in a template. The
 config mirrors the component inputs (`title`, `size`, `modal`, `closeBy`,
-`footerButtons`, `content`, `movable`, `resizable`), and `content` may be a
+`footerButtons`, `content`, `movable`, `resizable`, `fullscreen`), and `content` may be a
 string, a `TemplateRef`, or a component type.
 
 {{ demo: Demo_Dialog_CreateDialog }}

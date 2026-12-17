@@ -102,6 +102,21 @@ export class JigResizable {
     return fromInlineEnd <= GRIP_SIZE && rect.bottom - event.clientY <= GRIP_SIZE;
   }
 
+  /** Drops the user-resized size and its clamping limits, so the host falls back to its stylesheet size. */
+  public reset(): void {
+    for (const property of [
+      'width',
+      'height',
+      'min-width',
+      'min-height',
+      'max-width',
+      'max-height',
+    ]) {
+      this._el.nativeElement.style.removeProperty(property);
+    }
+    this.resized.set(false);
+  }
+
   constructor() {
     // claimed during dispatch, not in an effect: a batched flush would run JigMovable's
     // pointermove handling before the claim and move the element

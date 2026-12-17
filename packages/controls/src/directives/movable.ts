@@ -90,6 +90,7 @@ export class JigMovable extends JigBase<'movable'> {
   private _startX = 0;
   private _startY = 0;
   private _blockedDown: PointerEvent | null = null;
+  private _handledDown: PointerEvent | null = null;
 
   constructor() {
     super();
@@ -108,6 +109,11 @@ export class JigMovable extends JigBase<'movable'> {
         return;
       }
       const pointerDown = this._pointerDownSignal();
+      // Re-enabling re-runs this effect with the last press, which must not start a drag again.
+      if (pointerDown === this._handledDown) {
+        return;
+      }
+      this._handledDown = pointerDown;
       // check if primary button or touch
       if (pointerDown && (pointerDown.button === 0 || pointerDown.pointerType === 'touch')) {
         if (pointerDown === this._blockedDown) {
@@ -194,6 +200,15 @@ export class JigMovable extends JigBase<'movable'> {
       this._el.nativeElement.style.position = 'fixed';
     }
     this.dragged.set(true);
+  }
+
+  /** Drops the dragged position, so the host falls back to its stylesheet placement. */
+  public reset(): void {
+    for (const property of ['left', 'top', 'width', 'height', 'position']) {
+      this._el.nativeElement.style.removeProperty(property);
+    }
+    this._isDragging.set(false);
+    this.dragged.set(false);
   }
 
   private refreshCursor() {

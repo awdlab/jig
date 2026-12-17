@@ -11,6 +11,7 @@ import {
 import { dialogControlTemplate } from '@awdlab/jig-themes/templates/dialog';
 
 const SCALE_AMOUNT = 0.95;
+const SLIDE_AMOUNT = '40px';
 
 export const dialogStyles = createThemePart({
   controlTemplate: dialogControlTemplate,
@@ -45,6 +46,26 @@ export const dialogStyles = createThemePart({
         @starting-style {
           opacity: 0;
           transform: scale(${SCALE_AMOUNT});
+        }
+      }
+      ${c('wrapper')}[data-fullscreen] {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        padding: max(${v('size.padding.lg')}, env(safe-area-inset-top))
+          max(${v('size.padding.lg')}, env(safe-area-inset-right))
+          max(${v('size.padding.lg')}, env(safe-area-inset-bottom))
+          max(${v('size.padding.lg')}, env(safe-area-inset-left));
+        transform: translateY(${SLIDE_AMOUNT});
+        transition-duration:
+          ${v('anim.time.fade')}, ${v('anim.time.fade')}, calc(${v('anim.time.fade')} + 10ms),
+          calc(${v('anim.time.fade')} + 10ms);
+        &[open],
+        &:popover-open {
+          transform: none;
+          @starting-style {
+            transform: translateY(${SLIDE_AMOUNT});
+          }
         }
       }
       ${c('modal')} {

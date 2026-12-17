@@ -58,3 +58,34 @@ describe('Platform.prefersColorScheme', () => {
     expect(platform.prefersColorScheme()).toBe('light');
   });
 });
+
+describe('Platform.isCompactViewport', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('follows the compact-viewport media query', () => {
+    let listener: MqlListener | undefined;
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((q: string) => ({
+        matches: q.includes('width < 600px'),
+        media: q,
+        addEventListener: (_: string, l: MqlListener) => {
+          if (q.includes('width < 600px')) listener = l;
+        },
+        removeEventListener() {},
+      }))
+    );
+    const platform = TestBed.configureTestingModule({ providers: [Platform] }).inject(Platform);
+    expect(platform.isCompactViewport()).toBe(true);
+    listener?.({ matches: false });
+    expect(platform.isCompactViewport()).toBe(false);
+  });
+
+  it('is false when matchMedia is unavailable (SSR)', () => {
+    vi.stubGlobal('matchMedia', undefined);
+    const platform = TestBed.configureTestingModule({ providers: [Platform] }).inject(Platform);
+    expect(platform.isCompactViewport()).toBe(false);
+  });
+});
