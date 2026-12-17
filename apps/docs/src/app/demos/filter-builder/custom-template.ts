@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { JigTemplate } from '@awdlab/jig/api/ng';
 import { JigButton } from '@awdlab/jig/button';
 import {
   JigFilterBuilder,
@@ -36,16 +37,17 @@ const PRESETS: readonly Preset[] = [
 
 @Component({
   selector: 'jig-demo-filter-builder-custom-template',
-  imports: [JigFilterBuilder, JigButton],
+  imports: [JigFilterBuilder, JigButton, JigTemplate],
   template: `
     <div class="flex flex-col gap-2" style="width: 320px; max-width: 100%">
       <jig-filter-builder
+        #builder
         mode="inline"
         [data]="people"
         [properties]="properties"
         (filterResultChange)="filtered.set($event)"
       >
-        <ng-template #filter let-setValue="setValue">
+        <ng-template #filter let-setValue="setValue" [jigTemplate]="builder.templateTypes.filter">
           <div class="flex flex-wrap gap-2" style="padding: 0.5rem">
             @for (preset of presets; track preset.label) {
               <button type="button" jigButton kind="secondary" (click)="setValue(preset.config)">

@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { JigTemplate } from '@awdlab/jig/api/ng';
 import tablerEraser from '@iconify/icons-tabler/eraser.js';
 import tablerHandMove from '@iconify/icons-tabler/hand-move.js';
 import tablerPencil from '@iconify/icons-tabler/pencil.js';
@@ -13,14 +14,14 @@ import { JigTooltip } from '@awdlab/jig/tooltip';
 
 @Component({
   selector: 'jig-demo-toolbar-vertical',
-  imports: [JigButton, JigIcon, JigToolbar, JigToolbarRegion, JigTooltip],
+  imports: [JigButton, JigIcon, JigToolbar, JigToolbarRegion, JigTooltip, JigTemplate],
   // The height is what makes vertical overflow possible: an unbounded column
   // always fits its own content, so nothing would ever collapse.
   template: `<div class="h-56">
     <jig-toolbar orientation="vertical" overflow="popover" class="w-fit">
-      <jig-toolbar-region placement="start">
+      <jig-toolbar-region #region placement="start">
         @for (tool of tools; track tool.label) {
-          <ng-template #item let-ctx>
+          <ng-template #item let-ctx [jigTemplate]="region.templateTypes.item">
             <button
               jigButton
               color="surface"

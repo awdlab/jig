@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { JigTemplate } from '@awdlab/jig/api/ng';
 import tablerBlockquote from '@iconify/icons-tabler/blockquote.js';
 import tablerBold from '@iconify/icons-tabler/bold.js';
 import tablerCode from '@iconify/icons-tabler/code.js';
@@ -15,13 +16,13 @@ import { JigTooltip } from '@awdlab/jig/tooltip';
 
 @Component({
   selector: 'jig-demo-toolbar-overflow-popover',
-  imports: [JigButton, JigIcon, JigToolbar, JigToolbarRegion, JigTooltip],
+  imports: [JigButton, JigIcon, JigToolbar, JigToolbarRegion, JigTooltip, JigTemplate],
   // Icon-only in the bar, icon plus label in the popover — one template, two renderings.
   template: `<div class="max-w-96">
     <jig-toolbar overflow="popover">
-      <jig-toolbar-region placement="start">
+      <jig-toolbar-region #region placement="start">
         @for (action of actions; track action.label) {
-          <ng-template #item let-ctx>
+          <ng-template #item let-ctx [jigTemplate]="region.templateTypes.item">
             <button
               jigButton
               kind="text"

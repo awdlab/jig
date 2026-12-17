@@ -73,6 +73,7 @@
 
       <div class="team-chat-list-area chat-scroll relative grow overflow-y-auto">
         <jig-list-box
+          #conversations
           class="block h-full"
           [items]="conversationItems()"
           [value]="activeId()"
@@ -80,62 +81,65 @@
           [selectable]="true"
           [pt]="listBoxPt"
         >
-          <ng-template #group let-option>
+          <ng-template #group let-option [jigTemplate]="conversations.templateTypes.item">
             <span
               class="text-(length:--jig-font-size-xs) font-(--jig-font-weight-semibold) tracking-wide text-(--jig-color-surface-600) uppercase"
             >
-              {{ option.label }}
+              {{ option?.label }}
             </span>
           </ng-template>
 
-          <ng-template #item let-option>
-            @let c = option.data;
-            <div class="flex w-full items-center gap-(--jig-size-padding-md) py-1">
-              @if (isChannel(c)) {
-                <span
-                  class="flex size-8 shrink-0 items-center justify-center rounded-(--jig-size-rounded-md) bg-(--jig-color-surface-200) text-(length:--jig-font-size-md) font-(--jig-font-weight-bold) text-(--jig-color-surface-600)"
-                >
-                  #
-                </span>
-              } @else {
-                <span
-                  class="inline-flex shrink-0"
-                  jigBadgeDot
-                  jigBadgeCircular
-                  jigBadgePosition="bottom-end"
-                  [jigBadgeColor]="presenceColor[dmPartner(c).presence]"
-                >
-                  <jig-avatar
-                    [initials]="dmPartner(c).initials"
-                    [bgColor]="dmPartner(c).color"
-                    [size]="32"
-                  />
-                </span>
-              }
+          <ng-template #item let-option [jigTemplate]="conversations.templateTypes.item">
+            @if (option?.data; as c) {
+              <div class="flex w-full items-center gap-(--jig-size-padding-md) py-1">
+                @if (isChannel(c)) {
+                  <span
+                    class="flex size-8 shrink-0 items-center justify-center rounded-(--jig-size-rounded-md) bg-(--jig-color-surface-200) text-(length:--jig-font-size-md) font-(--jig-font-weight-bold) text-(--jig-color-surface-600)"
+                  >
+                    #
+                  </span>
+                } @else {
+                  <span
+                    class="inline-flex shrink-0"
+                    jigBadgeDot
+                    jigBadgeCircular
+                    jigBadgePosition="bottom-end"
+                    [jigBadgeColor]="presenceColor[dmPartner(c).presence]"
+                  >
+                    <jig-avatar
+                      [initials]="dmPartner(c).initials"
+                      [bgColor]="dmPartner(c).color"
+                      [size]="32"
+                    />
+                  </span>
+                }
 
-              <div class="min-w-0 grow">
-                <div class="flex items-baseline justify-between gap-(--jig-size-padding-sm)">
-                  <span class="truncate font-(--jig-font-weight-semibold) text-(--jig-color-text)">
-                    {{ isChannel(c) ? c.name : dmPartner(c).name }}
-                  </span>
-                  <span
-                    class="shrink-0 text-(length:--jig-font-size-xs) text-[color-mix(in_oklab,var(--jig-color-text)_50%,transparent)]"
-                  >
-                    {{ c.lastTime }}
-                  </span>
-                </div>
-                <div class="flex items-center justify-between gap-(--jig-size-padding-sm)">
-                  <span
-                    class="truncate text-(length:--jig-font-size-xs) text-[color-mix(in_oklab,var(--jig-color-text)_65%,transparent)]"
-                  >
-                    {{ c.lastMessage }}
-                  </span>
-                  @if (unreadOf(c.id)) {
-                    <jig-tag [color]="'primary'">{{ unreadOf(c.id) }}</jig-tag>
-                  }
+                <div class="min-w-0 grow">
+                  <div class="flex items-baseline justify-between gap-(--jig-size-padding-sm)">
+                    <span
+                      class="truncate font-(--jig-font-weight-semibold) text-(--jig-color-text)"
+                    >
+                      {{ isChannel(c) ? c.name : dmPartner(c).name }}
+                    </span>
+                    <span
+                      class="shrink-0 text-(length:--jig-font-size-xs) text-[color-mix(in_oklab,var(--jig-color-text)_50%,transparent)]"
+                    >
+                      {{ c.lastTime }}
+                    </span>
+                  </div>
+                  <div class="flex items-center justify-between gap-(--jig-size-padding-sm)">
+                    <span
+                      class="truncate text-(length:--jig-font-size-xs) text-[color-mix(in_oklab,var(--jig-color-text)_65%,transparent)]"
+                    >
+                      {{ c.lastMessage }}
+                    </span>
+                    @if (unreadOf(c.id)) {
+                      <jig-tag [color]="'primary'">{{ unreadOf(c.id) }}</jig-tag>
+                    }
+                  </div>
                 </div>
               </div>
-            </div>
+            }
           </ng-template>
         </jig-list-box>
       </div>

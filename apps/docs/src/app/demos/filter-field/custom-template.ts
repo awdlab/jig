@@ -1,4 +1,5 @@
 import { Component, signal } from '@angular/core';
+import { JigTemplate } from '@awdlab/jig/api/ng';
 import { JigFilterField, type JigFilterConfig } from '@awdlab/jig/filter-field';
 import { JigSlider } from '@awdlab/jig/slider';
 
@@ -6,16 +7,17 @@ const AGES = [19, 24, 31, 38, 44, 52, 61];
 
 @Component({
   selector: 'jig-demo-filter-field-custom-template',
-  imports: [JigFilterField, JigSlider],
+  imports: [JigFilterField, JigSlider, JigTemplate],
   template: `
     <div class="flex flex-col gap-2" style="width: 320px; max-width: 100%">
       <jig-filter-field
+        #field
         mode="inline"
         dataType="number"
         [data]="ages"
         (filterResultChange)="filtered.set($event)"
       >
-        <ng-template #filter let-setValue="setValue">
+        <ng-template #filter let-setValue="setValue" [jigTemplate]="field.templateTypes.filter">
           <div class="flex flex-col gap-2" style="padding: 0.5rem">
             <span class="text-sm">Minimum age: {{ min() }}</span>
             <jig-slider
