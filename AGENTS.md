@@ -92,7 +92,7 @@ New controls must be registered in `packages/themes/src/templates/index.ts` (`Th
 
 `number-input` reuses `inputControlTemplate` (`ThemeTemplate.numberInput`), so it has no theme part of its own; `spin-buttons` is its sub-part and is documented on the number-input page (Spin Buttons API tab), not on its own docs page.
 
-The complex controls (planner, editor, chart) each live in their own pair of packages: `packages/{name}` (`@awdlab/jig-{name}`, Angular) and `packages/{name}-themes` (`@awdlab/jig-{name}-themes`, framework-free). Their scopes are added to `ThemeTemplate` by module augmentation, themes compose with `withPlanner(theme)` / `withEditor(theme)` / `withChart(theme)`, and their docs live in the Complex Controls tab (`apps/docs/src/app/docs/complex-controls/`) in `{name}-*` folders. A new one also needs a `{name}:build` script, an entry in the root `awesome-publish.config.ts` `buildCommand`, `PACKAGES` in `packages/mcp/scripts/build-pack.ts` and `tools/api-docs-gen.ts`, and its `package.json` files in the `Dockerfile`.
+The complex controls (planner, editor, chart) are controls in `packages/controls/src/{name}`, shipped as `@awdlab/jig/{name}`; their third-party libraries are optional peers of `@awdlab/jig`. Their theme parts live in `packages/themes/src/{name}` (typed export `@awdlab/jig-themes/{name}`, whose `typed.d.ts` loads the `ThemeTemplate` augmentation), and themes compose with `withPlanner(theme)` / `withEditor(theme)` / `withChart(theme)`. Their docs live in the Complex Controls tab (`apps/docs/src/app/docs/complex-controls/`) in `{name}-*` folders. A new one also needs its typed export in `packages/themes/package.json`, its `typed.d.ts` copy in `packages/themes/tools/post-build.ts`, and its name in `PACKAGES` in `packages/mcp/scripts/build-pack.ts` and `COMPLEX_CONTROLS` in `tools/api-docs-gen.ts`.
 
 Always check **all** parts when making changes to a control — a rename or new input affects templates, themes, tests, docs, and demos.
 
@@ -124,6 +124,8 @@ Always check **all** parts when making changes to a control — a rename or new 
 - Verify a build by its exit code, not by grepping its output: the Angular builder prints `X [ERROR] TS…` with ANSI codes in between, so patterns like `error TS` or `ERROR]` silently match nothing and a failing build reads as clean.
 
 - Every PR needs a changeset, including docs-only ones — the `changeset-check` workflow fails without a `.changeset/*.md` file in the diff. For changes that publish nothing (docs app, tooling, CI), add an **empty** changeset: no package lines between the `---` fences, then the author/email/timestamp comments and a bold one-line summary, ending with "No published package changes."
+
+- A changeset that bumps `@awdlab/jig-themes` or `@awdlab/jig-custom-types` must also bump `@awdlab/jig` (CI checks it with `tools/check-changesets.ts`); consumers only get theme releases through a jig release.
 
 - In a cloud session with limited resources, don't run the tests (unit or e2e) — compiling, builds and screenshots are fine; the user runs the tests on their dev machine.
 
