@@ -25,12 +25,7 @@ const OUT_DIR = '../../apps/docs/src/app/docs/_generated';
 
 const options: TypeDocOptions = {
   tsconfig: './tsconfig.typedoc.json',
-  entryPoints: [
-    './src/**/*.ts',
-    '../planner/src/**/*.ts',
-    '../editor/src/**/*.ts',
-    '../chart/src/**/*.ts',
-  ],
+  entryPoints: ['./src/**/*.ts'],
   exclude: ['**/tests/**', '**/*.spec.ts', '**/*.test.ts', '**/test-setup.ts'],
   searchInComments: true,
   outputs: [
@@ -281,23 +276,13 @@ async function convertProject(project: ProjectReflection) {
   );
 }
 
-/** Module names relative to `packages/`, mapped to the names the docs pages reference. */
-const MODULE_PREFIXES: [from: string, to: string][] = [
-  ['controls/src/', ''],
-  ['controls/src', 'index'],
-  ['planner/src/', 'jig-planner/'],
-  ['planner/src', 'jig-planner'],
-  ['editor/src/', 'jig-editor/'],
-  ['editor/src', 'jig-editor'],
-  ['chart/src/', 'jig-chart/'],
-  ['chart/src', 'jig-chart'],
-];
+/** Complex controls whose modules the docs pages reference as `jig-<name>[/…]`. */
+const COMPLEX_CONTROLS = ['planner', 'editor', 'chart'];
 
-/** Both packages are entry points, so TypeDoc names modules from `packages/`; restore the docs names. */
 function renameModules(project: ProjectReflection) {
   for (const module of project.children ?? []) {
-    const prefix = MODULE_PREFIXES.find(([from]) => module.name.startsWith(from));
-    if (prefix) module.name = prefix[1] + module.name.slice(prefix[0].length);
+    const [first] = module.name.split('/');
+    if (first && COMPLEX_CONTROLS.includes(first)) module.name = `jig-${module.name}`;
   }
 }
 

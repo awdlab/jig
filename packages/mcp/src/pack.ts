@@ -62,7 +62,7 @@ export interface ThemePart {
   name: string;
   /** Theme scope used by `c()`, e.g. `select`. */
   scope: string;
-  /** Entry point that exports the control template, e.g. `@awdlab/jig-themes/templates/select`. */
+  /** Entry point that exports the control template, e.g. `@awdlab/jig/themes/templates/select`. */
   templateImport: string;
   /** Class names targetable via `c('<name>')`. */
   classNames: string[];

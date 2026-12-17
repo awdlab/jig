@@ -40,13 +40,13 @@ const THEME_TEMPLATES = join(REPO_ROOT, 'packages/themes/src/templates');
 const COMPLEX_DOCS = join(DOCS, 'complex-controls');
 /** Complex Controls folders that are served as controls, or not at all, instead of as concepts. */
 const NOT_CONCEPTS = new Set(['introduction', 'planner', 'planner-header', 'editor', 'chart']);
-/** The complex-control packages; TypeDoc names their modules `jig-<name>/<path>` (see tools/api-docs-gen.ts). */
+/** The complex controls; TypeDoc names their modules `jig-<name>/<path>` (see tools/api-docs-gen.ts). */
 const PACKAGES = ['planner', 'editor', 'chart'].map(name => ({
   module: `jig-${name}/`,
-  importPath: `@awdlab/jig-${name}`,
-  src: join(REPO_ROOT, `packages/${name}/src`),
-  templates: join(REPO_ROOT, `packages/${name}-themes/src/templates`),
-  templatesEntry: `@awdlab/jig-${name}-themes/templates`,
+  importPath: `@awdlab/jig/${name}`,
+  src: join(REPO_ROOT, `packages/controls/src/${name}`),
+  templates: join(REPO_ROOT, `packages/themes/src/${name}/templates`),
+  templatesEntry: `@awdlab/jig/themes/${name}/templates`,
 }));
 /** Classes whose usage is documented on a guide rather than their own page. */
 const USAGE_PAGES: Record<string, string> = {
@@ -325,7 +325,7 @@ function identToScope(ident: string): string {
 function buildThemeParts(): ThemePart[] {
   const parts: ThemePart[] = [];
   const sources = [
-    { dir: THEME_TEMPLATES, entry: '@awdlab/jig-themes/templates' },
+    { dir: THEME_TEMPLATES, entry: '@awdlab/jig/themes/templates' },
     ...PACKAGES.map(p => ({ dir: p.templates, entry: p.templatesEntry })),
   ];
   for (const source of sources) {

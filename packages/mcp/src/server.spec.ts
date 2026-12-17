@@ -174,10 +174,9 @@ describe('planner', () => {
     expect(text).toContain('itemMoved');
   });
 
-  it('lists the planner components with their package', async () => {
+  it('lists the planner components', async () => {
     const text = callText(await client.callTool({ name: 'list_controls', arguments: {} }));
     expect(text).toContain('JigPlannerHeader');
-    expect(text).toContain('from `@awdlab/jig/planner`');
   });
 
   it('serves the planner guides as concepts', () => {
@@ -186,20 +185,20 @@ describe('planner', () => {
     );
   });
 
-  it('scaffolds a planner theme part from the planner themes package', async () => {
+  it('scaffolds a planner theme part from the planner theme subpath', async () => {
     const text = callText(
       await client.callTool({ name: 'scaffold_theme_part', arguments: { name: 'planner' } })
     );
-    expect(text).toContain("from '@awdlab/jig-themes/planner/templates/planner'");
+    expect(text).toContain("from '@awdlab/jig/themes/planner/templates/planner'");
   });
 });
 
 describe('editor and chart', () => {
-  it('get_control serves each from its own package', async () => {
+  it('get_control serves each from its own subpath', async () => {
     for (const name of ['editor', 'chart']) {
       const text = callText(await client.callTool({ name: 'get_control', arguments: { name } }));
       expect(text).toContain(`jig-${name}`);
-      expect(text).toContain(`@awdlab/jig-${name}`);
+      expect(text).toContain(`@awdlab/jig/${name}`);
     }
   });
 
@@ -209,12 +208,12 @@ describe('editor and chart', () => {
     );
   });
 
-  it('scaffolds their theme parts from their themes packages', async () => {
+  it('scaffolds their theme parts from their theme subpaths', async () => {
     for (const name of ['editor', 'chart']) {
       const text = callText(
         await client.callTool({ name: 'scaffold_theme_part', arguments: { name } })
       );
-      expect(text).toContain(`from '@awdlab/jig-${name}-themes/templates/${name}'`);
+      expect(text).toContain(`from '@awdlab/jig/themes/${name}/templates/${name}'`);
     }
   });
 });
