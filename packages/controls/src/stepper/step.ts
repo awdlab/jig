@@ -1,12 +1,7 @@
-import {
-  booleanAttribute,
-  Component,
-  contentChild,
-  input,
-  model,
-  TemplateRef,
-} from '@angular/core';
-import { JigBase, provideSelf } from '@awdlab/jig/base';
+import { booleanAttribute, Component, input, model } from '@angular/core';
+import { provideSelf } from '@awdlab/jig/base';
+
+import { StepTemplates } from './step-templates';
 
 import type { IconType } from '@awdlab/jig-custom-types';
 
@@ -20,7 +15,7 @@ import type { IconType } from '@awdlab/jig-custom-types';
   templateUrl: './step.html',
   providers: [provideSelf(JigStep)],
 })
-export class JigStep extends JigBase<'stepper'> {
+export class JigStep extends StepTemplates {
   protected readonly theme = null;
 
   /** The step's header label. */
@@ -38,6 +33,4 @@ export class JigStep extends JigBase<'stepper'> {
    * forward navigation past this step. @default false
    */
   public readonly completed = model(false);
-
-  public readonly content = contentChild<TemplateRef<unknown>>('content');
 }

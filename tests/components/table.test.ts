@@ -1625,21 +1625,6 @@ test('a column filter can be replaced by a custom template', async ({ page }) =>
     page,
     {
       template: `
-        <ng-template #deptFilter let-setValue="setValue">
-          <button
-            type="button"
-            data-testid="design-only"
-            (click)="
-              setValue({
-                dataType: 'string',
-                matchMode: 'all',
-                conditions: [{ operator: 'isEqual', rawValue: 'Design' }]
-              })
-            "
-          >
-            Design only
-          </button>
-        </ng-template>
         <jig-table
           #table
           style="height: 400px"
@@ -1647,9 +1632,29 @@ test('a column filter can be replaced by a custom template', async ({ page }) =>
           [fieldId]="'id'"
         >
           <ng-template #header>
+            <ng-template
+              #deptFilter
+              let-setValue="setValue"
+              [jigTemplate]="deptColumn.templateTypes.filter"
+            >
+              <button
+                type="button"
+                data-testid="design-only"
+                (click)="
+                  setValue({
+                    dataType: 'string',
+                    matchMode: 'all',
+                    conditions: [{ operator: 'isEqual', rawValue: 'Design' }]
+                  })
+                "
+              >
+                Design only
+              </button>
+            </ng-template>
             <tr jigTableHeadTr>
               <th [jigTableTh]="table.column('id')">ID</th>
               <th
+                #deptColumn="jigTableFilterableColumn"
                 [jigTableTh]="table.column('dept')"
                 [jigTableFilterableColumn]
                 [jigTableFilterableColumnType]="'string'"
