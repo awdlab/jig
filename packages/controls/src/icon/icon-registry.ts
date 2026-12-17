@@ -11,6 +11,7 @@ export const JIG_ICON_KEYS = [
   'accordion-expand',
   'breadcrumb-separator',
   'breadcrumb-overflow',
+  'board-column-move',
   'calendar-trigger',
   'calendar-previous-month',
   'calendar-next-month',

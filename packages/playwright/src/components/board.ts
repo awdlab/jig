@@ -131,12 +131,28 @@ export class JigBoardHarness extends JigHarness {
     }
     await card.press('Enter');
   }
+
+  /** Picks the column up with Space on its move handle, applies each key, then drops it with Enter. Needs `columnsMovable`. */
+  public async keyboardMoveColumn(
+    fromIndex: number,
+    moves: readonly ('ArrowLeft' | 'ArrowRight' | 'Home' | 'End')[]
+  ) {
+    const handle = this.getColumnByIndex(fromIndex).handle;
+    await handle.focus();
+    await handle.press('Space');
+    for (const move of moves) {
+      await handle.press(move);
+    }
+    await handle.press('Enter');
+  }
 }
 
 export class JigBoardColumnHarness extends JigHarness {
   public readonly classes = themeClasses(boardControlTemplate);
 
   public readonly header: Locator;
+  /** The keyboard and pointer move handle, shown while `columnsMovable` is set. */
+  public readonly handle: Locator;
   public readonly title: Locator;
   public readonly count: Locator;
   public readonly body: Locator;
@@ -149,6 +165,7 @@ export class JigBoardColumnHarness extends JigHarness {
   ) {
     super(board.columns.nth(index));
     this.header = this.locator.locator(this.classes['column-header']);
+    this.handle = this.locator.locator('[data-column-handle]');
     this.title = this.locator.locator(this.classes['column-title']);
     this.count = this.locator.locator(this.classes['column-count']);
     this.body = this.locator.locator(this.classes['column-body']);

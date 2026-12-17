@@ -5,6 +5,11 @@
   <span [ptInt]="this" [ptClass]="'sr-only'" [id]="instructionsId">
     {{ i18n['board_instructions']() }}
   </span>
+  @if (columnsMovable()) {
+    <span [ptInt]="this" [ptClass]="'sr-only'" [id]="columnInstructionsId">
+      {{ i18n['board_columnInstructions']() }}
+    </span>
+  }
 }
 @for (column of columns(); track column.id) {
   @if (columnIndicator()?.beforeId === column.id) {
@@ -24,7 +29,8 @@
     [attr.data-column-id]="column.id"
     [attr.data-over-limit]="overLimit(column) ? '' : null"
     [attr.data-drop-target]="cardIndicator()?.columnId === column.id ? '' : null"
-    [attr.data-dragging]="movingColumn()?.id === column.id ? '' : null"
+    [attr.data-dragging]="!columnGrabbed() && movingColumn()?.id === column.id ? '' : null"
+    [attr.data-grabbed]="columnGrabbed() && movingColumn()?.id === column.id ? '' : null"
   >
     <div
       [ptInt]="this"
@@ -32,6 +38,26 @@
       [attr.data-movable]="columnsMovable() && !readonly() ? '' : null"
       (pointerdown)="onColumnPointerDown($event, column)"
     >
+      @if (columnsMovable() && !readonly()) {
+        <button
+          [ptInt]="this"
+          [ptClass]="'column-handle'"
+          type="button"
+          [attr.data-column-handle]="column.id"
+          [attr.aria-label]="i18n['board_columnMove']({ title: column.title })"
+          [attr.aria-describedby]="columnInstructionsId"
+          [attr.aria-pressed]="columnGrabbed() && movingColumn()?.id === column.id"
+          (keydown)="onColumnHandleKeydown($event, column)"
+          (focusout)="onColumnHandleFocusOut(column)"
+        >
+          <jig-icon
+            [ptInt]="this"
+            [ptClass]="'column-handle-icon'"
+            [icon]="iconColumnMove()"
+            [defaultIcon]="'board-column-move'"
+          />
+        </button>
+      }
       <ng-container
         *ngTemplateOutlet="
           columnHeaderTemplate();

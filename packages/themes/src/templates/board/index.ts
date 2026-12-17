@@ -3,8 +3,10 @@ import { createControlTemplate } from '@awdlab/jig-themes/api';
 /**
  * Theme template of `jig-board`. Class names and where they land:
  * - `board` — the host; it is the horizontal scroller and auto-scrolls while dragging, so give it `overflow-x: auto`. Data attributes: `data-dragging="card|column"` during a pointer drag, `data-readonly`.
- * - `column` — one column section. Data attributes: `data-column-id`, `data-over-limit` (more cards than `limit`), `data-drop-target` (receives the dragged or grabbed card), `data-dragging` (column being dragged).
+ * - `column` — one column section. Data attributes: `data-column-id`, `data-over-limit` (more cards than `limit`), `data-drop-target` (receives the dragged or grabbed card), `data-dragging` (column being dragged), `data-grabbed` (picked up by keyboard).
  * - `column-header` — the column header; draggable when `columnsMovable` is set, then it carries `data-movable`.
+ * - `column-handle` — the move handle (a button) at the start of each header while `columnsMovable` is set: the pointer drag handle and the keyboard way to reorder columns. Carries `data-column-handle` (the column id) and `aria-pressed` while picked up.
+ * - `column-handle-icon` — its icon (`board-column-move` by default).
  * - `column-title`, `column-count` — title and `count` or `count / limit` of the default header template.
  * - `column-body` — the card list of a column (`data-column-body`); it is the vertical scroller and auto-scrolls while dragging, so give it `overflow-y: auto`.
  * - `column-footer` — wraps the optional footer template.
@@ -20,6 +22,8 @@ export const boardControlTemplate = createControlTemplate({
     'board',
     'column',
     'column-header',
+    'column-handle',
+    'column-handle-icon',
     'column-title',
     'column-count',
     'column-body',

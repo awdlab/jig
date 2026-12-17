@@ -74,6 +74,26 @@ export const boardStyles = createThemePart({
           padding: ${v('size.padding.sm')} ${v('size.padding.md')};
         }
       }
+      ${c('column-handle')} {
+        margin-inline-start: calc(${v('size.padding.sm')} * -1);
+        border-radius: ${v('size.rounded.md')};
+        color: ${v('color.surface.600')};
+        transition: background ${v('anim.time.snappyFade')} ease;
+        &:hover {
+          background: ${v('color.surface.200')};
+          color: ${v('color.text')};
+        }
+        &:focus-visible {
+          outline: 3px solid ${controlRing(v)};
+          outline-offset: 0;
+        }
+      }
+      ${c('column')}[data-grabbed] {
+        border-color: ${v('color.primary.500')};
+        box-shadow:
+          0 0 0 3px ${controlRing(v)},
+          ${v('shadow.lg')};
+      }
       ${c('column-title')} {
         flex: 1 1 auto;
         min-width: 0;
@@ -198,7 +218,7 @@ export const boardStyles = createThemePart({
         border-radius: ${v('size.rounded.lg')};
       }
       @media (prefers-reduced-motion: reduce) {
-        ${c('column')}, ${c('card')}, ${c('add-card')}, ${c('add-column')} {
+        ${c('column')}, ${c('card')}, ${c('add-card')}, ${c('add-column')}, ${c('column-handle')} {
           transition: none;
         }
         ${c('ghost')} {

@@ -36,6 +36,22 @@ export const boardStyles = createThemePart({
       ${c('column-header')}[data-movable] {
         cursor: grab;
       }
+      /* The move handle: a plain button, the pointer drag handle and the keyboard way to reorder columns. */
+      ${c('column-handle')} {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.5rem;
+        min-height: 1.5rem;
+        padding: 0;
+        margin: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        cursor: grab;
+      }
       ${c('column-body')} {
         flex: 1 1 auto;
         min-height: 3rem;

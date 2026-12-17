@@ -218,6 +218,28 @@ test('columnsMovable: dragging a header emits columnMoved', async ({ page }) => 
   ]);
 });
 
+test('columnsMovable: the move handle reorders columns by keyboard', async ({ page }) => {
+  const { handle, board } = await prepareTest(page, { columnsMovable: true });
+
+  await expect(board.getColumnByIndex(0).handle).toHaveAccessibleName('Move column To do');
+  await board.keyboardMoveColumn(0, ['ArrowRight']);
+  await expectOutput(handle, 'columnMoved', [{ columnId: 'todo', index: 1 }]);
+
+  const last = board.getColumnByIndex(2).handle;
+  await last.focus();
+  await last.press('Space');
+  await expect(board.columns.nth(2)).toHaveAttribute('data-grabbed', '');
+  await last.press('Home');
+  await last.press('Escape');
+  await expect(board.columns.nth(2)).not.toHaveAttribute('data-grabbed');
+  await expectOutput(handle, 'columnMoved', [{ columnId: 'todo', index: 1 }]);
+});
+
+test('accessibility (axe) with movable columns', async ({ page }) => {
+  await prepareTest(page, { columnsMovable: true });
+  await expectNoA11yViolations(page);
+});
+
 test('without columnsMovable a header drag emits nothing', async ({ page }) => {
   const { handle, board } = await prepareTest(page);
   const from = await board.getColumnByIndex(0).header.boundingBox();

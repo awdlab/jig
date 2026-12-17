@@ -6,7 +6,7 @@ import { nova } from '@awdlab/jig-themes/nova';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { JigBoard } from './board';
-import { applyBoardMove } from './move';
+import { applyBoardColumnMove, applyBoardMove } from './move';
 
 import type { BoardCard, BoardCardMove, BoardColumn, BoardColumnMove } from './types';
 
@@ -371,5 +371,105 @@ describe('jig-board', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     expect(document.activeElement).toBe(card('c'));
+  });
+
+  describe('keyboard column move', () => {
+    function movable() {
+      const ctx = setup();
+      ctx.host.columnsMovable.set(true);
+      ctx.fixture.detectChanges();
+      const handle = (id: string) =>
+        ctx.root.querySelector<HTMLElement>(`[data-column-handle="${id}"]`)!;
+      const live = () => ctx.root.querySelector('[aria-live]')!.textContent!.trim();
+      return { ...ctx, handle, live };
+    }
+
+    it('shows a labelled handle only while columnsMovable and not readonly', () => {
+      const ctx = setup();
+      expect(ctx.root.querySelector('[data-column-handle]')).toBeNull();
+      ctx.host.columnsMovable.set(true);
+      ctx.fixture.detectChanges();
+      const handle = ctx.root.querySelector<HTMLElement>('[data-column-handle="doing"]')!;
+      expect(handle.tagName).toBe('BUTTON');
+      expect(handle.getAttribute('aria-label')).toBe('Move column Doing');
+      expect(handle.getAttribute('aria-describedby')).toBeTruthy();
+      ctx.host.readonly.set(true);
+      ctx.fixture.detectChanges();
+      expect(ctx.root.querySelector('[data-column-handle]')).toBeNull();
+    });
+
+    it('Space grabs, ArrowLeft previews, Enter emits once and announces each step', () => {
+      const { host, handle, column, press, live } = movable();
+      handle('doing').focus();
+      press(handle('doing'), ' ');
+      expect(column('doing').hasAttribute('data-grabbed')).toBe(true);
+      expect(handle('doing').getAttribute('aria-pressed')).toBe('true');
+      expect(live()).toContain('position 2 of 3');
+      press(handle('doing'), 'ArrowLeft');
+      expect(live()).toContain('position 1 of 3');
+      press(handle('doing'), 'ArrowLeft');
+      expect(live()).toContain('position 1 of 3');
+      press(handle('doing'), 'Enter');
+      expect(host.columnMoves).toEqual([{ column: COLUMNS[1], index: 0 }]);
+      expect(column('doing').hasAttribute('data-grabbed')).toBe(false);
+    });
+
+    it('End moves to the last place and Home to the first', () => {
+      const { host, handle, press } = movable();
+      handle('todo').focus();
+      press(handle('todo'), ' ');
+      press(handle('todo'), 'End');
+      press(handle('todo'), ' ');
+      expect(host.columnMoves).toEqual([{ column: COLUMNS[0], index: 2 }]);
+    });
+
+    it('a drop at the same place, Escape and focus loss emit nothing', () => {
+      const { host, handle, column, press, live } = movable();
+      handle('doing').focus();
+      press(handle('doing'), ' ');
+      press(handle('doing'), 'Enter');
+      press(handle('doing'), ' ');
+      press(handle('doing'), 'ArrowRight');
+      press(handle('doing'), 'Escape');
+      expect(live()).toBe('Move of column Doing cancelled.');
+      press(handle('doing'), ' ');
+      press(handle('doing'), 'ArrowRight');
+      handle('doing').dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      expect(host.columnMoves).toEqual([]);
+      expect(column('doing').hasAttribute('data-grabbed')).toBe(false);
+    });
+
+    it('cards ignore keys while a column is picked up', () => {
+      const { host, handle, card, press } = movable();
+      handle('todo').focus();
+      press(handle('todo'), ' ');
+      press(card('a'), ' ');
+      expect(card('a').hasAttribute('data-grabbed')).toBe(false);
+      expect(host.moves).toEqual([]);
+    });
+
+    it('refocuses the handle after the move is applied', async () => {
+      const { host, handle, press, fixture } = movable();
+      handle('done').focus();
+      press(handle('done'), ' ');
+      press(handle('done'), 'Home');
+      press(handle('done'), 'Enter');
+      host.columns.set(applyBoardColumnMove(host.columns(), host.columnMoves[0]!));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(document.activeElement).toBe(handle('done'));
+    });
+
+    it('a pointer drag may start on the handle', () => {
+      const ctx = movable();
+      rect(ctx.column('todo'), 0, 100, 0);
+      rect(ctx.column('done'), 0, 100, 200);
+      pointer(ctx.handle('doing'), 'pointerdown', 150, 5);
+      pointer(document, 'pointermove', 20, 5);
+      ctx.fixture.detectChanges();
+      pointer(document, 'pointerup', 20, 5);
+      ctx.fixture.detectChanges();
+      expect(ctx.host.columnMoves).toEqual([{ column: COLUMNS[1], index: 0 }]);
+    });
   });
 });

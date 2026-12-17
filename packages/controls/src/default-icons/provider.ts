@@ -11,6 +11,7 @@ import tablerCircleCheck from '@iconify/icons-tabler/circle-check.js';
 import tablerDots from '@iconify/icons-tabler/dots.js';
 import tablerFilter from '@iconify/icons-tabler/filter.js';
 import tablerFilterFilled from '@iconify/icons-tabler/filter-filled.js';
+import tablerGripVertical from '@iconify/icons-tabler/grip-vertical.js';
 import tablerInfoCircle from '@iconify/icons-tabler/info-circle.js';
 import tablerMinus from '@iconify/icons-tabler/minus.js';
 import tablerRefresh from '@iconify/icons-tabler/refresh.js';
@@ -32,6 +33,7 @@ const JIG_DEFAULT_ICON_REGISTRY: JigIconRegistry = {
   'accordion-expand': { icon: tablerChevronDown, scale: 1.71 },
   'breadcrumb-separator': { icon: tablerChevronRight, scale: 1.71 },
   'breadcrumb-overflow': { icon: tablerDots, scale: 1.33 },
+  'board-column-move': { icon: tablerGripVertical, scale: 1.33 },
   'calendar-trigger': { icon: tablerCalendar, scale: 1.14 },
   'calendar-previous-month': { icon: tablerChevronLeft, scale: 1.71 },
   'calendar-next-month': { icon: tablerChevronRight, scale: 1.71 },

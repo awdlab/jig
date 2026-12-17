@@ -58,6 +58,19 @@ export const boardStyles = createThemePart({
           border-radius: ${v('size.rounded.lg')} ${v('size.rounded.lg')} 0 0;
         }
       }
+      ${c('column-handle')} {
+        margin-inline-start: calc(${v('size.padding.sm')} * -1);
+        border-radius: ${v('size.rounded.md')};
+        color: ${v('color.muted.foreground')};
+        &:hover {
+          background: color-mix(in srgb, ${v('color.foreground')} 8%, transparent);
+          color: ${v('color.foreground')};
+        }
+        ${focusRing(v)}
+      }
+      ${c('column')}[data-grabbed] {
+        ${focusRingStyles(v)}
+      }
       ${c('column-title')} {
         flex: 1 1 auto;
         min-width: 0;

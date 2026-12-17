@@ -16,10 +16,13 @@ import {
 } from '@angular/core';
 import { JigTemplate } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
+import { JigIcon } from '@awdlab/jig/icon';
 import { I18n } from '@awdlab/jig/i18n';
 import { boardControlTemplate } from '@awdlab/jig-themes/templates/board';
 
 import { BoardTemplates } from './board-templates';
+
+import type { IconType } from '@awdlab/jig-custom-types';
 
 import type { BoardCard, BoardCardMove, BoardColumn, BoardColumnMove } from './types';
 
@@ -76,15 +79,18 @@ const edgeStep = (pos: number, start: number, end: number): number => {
  * Keyboard: Enter on a focused card emits `cardClicked`, Space picks it up, arrow keys move a
  * preview (Up/Down within the column, Left/Right across columns), Enter or Space drops it and
  * Escape, Tab or any focus loss cancels; every step is announced in a live region.
+ * With `columnsMovable`, each column header gets a move handle: drag it (or the header), or
+ * focus it and use Space, Left/Right, Enter or Space and Escape the same way.
  * @category control
  */
 @Component({
   selector: 'jig-board',
   templateUrl: './board.html',
-  imports: [NgTemplateOutlet, JigTemplate, JigPt],
+  imports: [NgTemplateOutlet, JigTemplate, JigPt, JigIcon],
   providers: [provideSelf(JigBoard)],
   host: {
-    '[attr.data-dragging]': 'movingColumn() ? "column" : dragging() ? "card" : null',
+    '[attr.data-dragging]':
+      'movingColumn() && !columnGrabbed() ? "column" : dragging() ? "card" : null',
     '[attr.data-readonly]': 'readonly() ? "" : null',
     '(click)': 'swallowClick($event)',
     '(dragstart)': 'session ? $event.preventDefault() : null',
@@ -115,10 +121,15 @@ export class JigBoard extends BoardTemplates {
    */
   public readonly addColumnEnabled = input(false, { transform: booleanAttribute });
   /**
-   * Lets column headers be dragged to reorder columns, which emits {@link columnMoved}. Ignored while {@link readonly}.
+   * Lets columns be reordered, which emits {@link columnMoved}: by dragging the header, or with the
+   * keyboard on the move handle each header then shows. Ignored while {@link readonly}.
    * @default false
    */
   public readonly columnsMovable = input(false, { transform: booleanAttribute });
+  /**
+   * Set a custom icon for the column move handle.
+   */
+  public readonly iconColumnMove = input<IconType>();
 
   /**
    * A card was dropped at a new position; drops at the original position emit nothing.
@@ -145,6 +156,7 @@ export class JigBoard extends BoardTemplates {
   protected readonly theme = this.injectThemeTemplate(boardControlTemplate, 'board');
   protected readonly i18n = inject(I18n).translations;
   protected readonly instructionsId = `jig-board-instructions-${++boardSeq}`;
+  protected readonly columnInstructionsId = `${this.instructionsId}-column`;
   private readonly _document = inject(DOCUMENT);
   private readonly _injector = inject(Injector);
   private readonly _host = this.element.nativeElement as HTMLElement;
@@ -156,6 +168,8 @@ export class JigBoard extends BoardTemplates {
   protected readonly cardTarget = signal<CardTarget | null>(null);
   protected readonly movingColumn = signal<BoardColumn | null>(null);
   protected readonly columnTarget = signal<number | null>(null);
+  /** The column picked up with the keyboard on its move handle. */
+  protected readonly columnGrabbed = signal(false);
   protected readonly ghost = signal<Ghost | null>(null);
   protected readonly announcement = signal('');
 
@@ -166,6 +180,7 @@ export class JigBoard extends BoardTemplates {
   private _userSelect = '';
   private _endListeners: (() => void) | null = null;
   private _refocusId: string | null = null;
+  private _refocusColumnId: string | null = null;
 
   protected readonly cardsByColumn = computed(() => {
     const map = new Map<string, BoardCard[]>();
@@ -216,7 +231,13 @@ export class JigBoard extends BoardTemplates {
     const column = this.movingColumn() ?? this.session?.column;
     if (stale || (column && !columns.some(c => c.id === column.id))) {
       if (this.grabbed()) this.cancelGrab();
+      else if (this.columnGrabbed()) this.cancelColumnGrab();
       else this.endSession(false);
+    }
+    const columnId = this._refocusColumnId;
+    if (columnId) {
+      this._refocusColumnId = null;
+      afterNextRender(() => this.refocusColumn(columnId), { injector: this._injector });
     }
     const id = this._refocusId;
     if (!id) return;
@@ -233,6 +254,14 @@ export class JigBoard extends BoardTemplates {
     const active = this._document.activeElement;
     if (active && active !== this._document.body && !this._host.contains(active)) return;
     this.cardElement(id)?.focus();
+  }
+
+  private refocusColumn(id: string): void {
+    const active = this._document.activeElement;
+    if (active && active !== this._document.body && !this._host.contains(active)) return;
+    Array.from(this._host.querySelectorAll<HTMLElement>('[data-column-handle]'))
+      .find(el => el.dataset['columnHandle'] === id)
+      ?.focus();
   }
 
   private cardElement(id: string): HTMLElement | undefined {
@@ -254,7 +283,113 @@ export class JigBoard extends BoardTemplates {
   }
 
   protected onColumnPointerDown(event: PointerEvent, column: BoardColumn): void {
-    if (this.columnsMovable()) this.startSession(event, { kind: 'column', column });
+    if (this.columnsMovable() && !this.columnGrabbed()) {
+      this.startSession(event, { kind: 'column', column });
+    }
+  }
+
+  /** Keys on a column's move handle: Space picks up, Left/Right preview, Enter drops, Escape cancels. */
+  protected onColumnHandleKeydown(event: KeyboardEvent, column: BoardColumn): void {
+    if (event.repeat && (event.key === ' ' || event.key === 'Enter')) {
+      event.preventDefault();
+      return;
+    }
+    const moving = this.columnGrabbed() ? this.movingColumn() : null;
+    if (!moving) {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        if (!this.readonly() && !this.session && !this.movingCard()) this.grabColumn(column);
+      }
+      return;
+    }
+    if (moving.id !== column.id) return;
+    const index = this.columnTarget() ?? this.columnIndex(column);
+    switch (event.key) {
+      case 'Enter':
+      case ' ':
+        event.preventDefault();
+        this.dropColumn();
+        return;
+      case 'Escape':
+        event.preventDefault();
+        this.cancelColumnGrab();
+        return;
+      case 'ArrowLeft':
+      case 'ArrowRight':
+      case 'Home':
+      case 'End': {
+        event.preventDefault();
+        const max = this.columns().length - 1;
+        const step = event.key === 'ArrowLeft' ? -1 : 1;
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? max : index + step;
+        this.previewColumn(Math.max(0, Math.min(max, next)));
+        return;
+      }
+    }
+  }
+
+  protected onColumnHandleFocusOut(column: BoardColumn): void {
+    if (this.columnGrabbed() && this.movingColumn()?.id === column.id) this.cancelColumnGrab();
+  }
+
+  private columnIndex(column: BoardColumn): number {
+    return Math.max(0, this.columns().findIndex(c => c.id === column.id));
+  }
+
+  private grabColumn(column: BoardColumn): void {
+    const index = this.columnIndex(column);
+    this.movingColumn.set(column);
+    this.columnGrabbed.set(true);
+    this.columnTarget.set(index);
+    this.announceColumn('board_columnGrabbed', column, index);
+  }
+
+  private previewColumn(index: number): void {
+    const column = this.movingColumn();
+    if (!column) return;
+    this.columnTarget.set(index);
+    this.announceColumn('board_columnMoved', column, index);
+    afterNextRender(
+      () =>
+        this._host
+          .querySelector('[data-drop-indicator][data-kind="column"]')
+          ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }),
+      { injector: this._injector }
+    );
+  }
+
+  private dropColumn(): void {
+    const column = this.movingColumn();
+    const index = this.columnTarget();
+    this.resetColumn();
+    if (!column || index === null) return;
+    this.announceColumn('board_columnDropped', column, index);
+    const current = this.columns().find(c => c.id === column.id);
+    if (!current || index === this.columnIndex(current)) return;
+    this._refocusColumnId = current.id;
+    this.columnMoved.emit({ column: current, index });
+  }
+
+  private cancelColumnGrab(): void {
+    const column = this.movingColumn();
+    this.resetColumn();
+    if (column) this.announcement.set(this.i18n['board_columnCancelled']({ title: column.title }));
+  }
+
+  private resetColumn(): void {
+    this.movingColumn.set(null);
+    this.columnGrabbed.set(false);
+    this.columnTarget.set(null);
+  }
+
+  private announceColumn(
+    key: 'board_columnGrabbed' | 'board_columnMoved' | 'board_columnDropped',
+    column: BoardColumn,
+    index: number
+  ): void {
+    this.announcement.set(
+      this.i18n[key]({ title: column.title, position: index + 1, total: this.columns().length })
+    );
   }
 
   protected onCardClick(event: Event, card: BoardCard): void {
@@ -270,7 +405,7 @@ export class JigBoard extends BoardTemplates {
   }
 
   protected onCardKeydown(event: KeyboardEvent, card: BoardCard): void {
-    if (event.target !== event.currentTarget) return;
+    if (event.target !== event.currentTarget || this.columnGrabbed()) return;
     if (event.repeat && (event.key === ' ' || event.key === 'Enter')) {
       event.preventDefault();
       return;
@@ -407,9 +542,11 @@ export class JigBoard extends BoardTemplates {
   }
 
   private startSession(event: PointerEvent, item: Pick<Session, 'kind' | 'card' | 'column'>): void {
-    if (this.readonly() || this.session || this.movingCard() || event.button > 0) return;
+    const busy = this.session || this.movingCard() || this.columnGrabbed();
+    if (this.readonly() || busy || event.button > 0) return;
     const el = event.currentTarget as HTMLElement;
-    if (fromInteractive(event, el)) return;
+    const onHandle = !!(event.target as Element | null)?.closest('[data-column-handle]');
+    if (fromInteractive(event, el) && !onHandle) return;
     const session: Session = {
       ...item,
       el,

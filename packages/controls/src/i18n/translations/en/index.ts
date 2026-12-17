@@ -137,6 +137,14 @@ export const en = {
     moved: '{{ title }}: {{ column }}, position {{ position }} of {{ total }}.',
     dropped: '{{ title }} dropped in {{ column }}, position {{ position }} of {{ total }}.',
     cancelled: 'Move of {{ title }} cancelled.',
+    columnMove: 'Move column {{ title }}',
+    columnInstructions:
+      'Press Space to pick up the column, move it with the Left and Right arrow keys and press Space or Enter to drop it.',
+    columnGrabbed:
+      'Column {{ title }} picked up, position {{ position }} of {{ total }}. Left and Right arrow keys move it, Enter drops it, Escape cancels.',
+    columnMoved: 'Column {{ title }}: position {{ position }} of {{ total }}.',
+    columnDropped: 'Column {{ title }} dropped at position {{ position }} of {{ total }}.',
+    columnCancelled: 'Move of column {{ title }} cancelled.',
   },
   breadcrumb: {
     label: 'Breadcrumb',

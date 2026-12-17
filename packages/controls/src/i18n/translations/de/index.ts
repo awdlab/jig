@@ -137,6 +137,14 @@ export const de = {
     moved: '{{ title }}: {{ column }}, Position {{ position }} von {{ total }}.',
     dropped: '{{ title }} in {{ column }} abgelegt, Position {{ position }} von {{ total }}.',
     cancelled: 'Verschieben von {{ title }} abgebrochen.',
+    columnMove: 'Spalte {{ title }} verschieben',
+    columnInstructions:
+      'Leertaste nimmt die Spalte auf, Pfeil links und rechts verschieben sie, Leertaste oder Eingabetaste legt sie ab.',
+    columnGrabbed:
+      'Spalte {{ title }} aufgenommen, Position {{ position }} von {{ total }}. Pfeil links und rechts verschieben, Eingabetaste legt ab, Escape bricht ab.',
+    columnMoved: 'Spalte {{ title }}: Position {{ position }} von {{ total }}.',
+    columnDropped: 'Spalte {{ title }} an Position {{ position }} von {{ total }} abgelegt.',
+    columnCancelled: 'Verschieben der Spalte {{ title }} abgebrochen.',
   },
   breadcrumb: {
     label: 'Navigationspfad',

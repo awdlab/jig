@@ -10,7 +10,8 @@ render them through the `#card` template.
 ### Basic Usage
 
 Drag a card to another column or position. With `columnsMovable` the column headers can be
-dragged too, and `columnMoved` is applied with `applyBoardColumnMove`. Give the board a
+dragged too, or moved by keyboard from the move handle each header then shows, and
+`columnMoved` is applied with `applyBoardColumnMove`. Give the board a
 height and each column scrolls on its own; the board scrolls sideways when the columns
 do not fit.
 
