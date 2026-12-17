@@ -42,6 +42,12 @@ export class JigDialogHarness extends JigHarness {
     await expect(asModal).toHaveCount(modal ? 1 : 0);
   }
 
+  /** Asserts whether the dialog is in fullscreen mode (`data-fullscreen` on the `<dialog>`). */
+  public async expectFullscreen(fullscreen = true): Promise<void> {
+    const asFullscreen = this.wrapper.and(this.page.locator('[data-fullscreen]'));
+    await expect(asFullscreen).toHaveCount(fullscreen ? 1 : 0);
+  }
+
   public async close(): Promise<void> {
     await this.closeButton.click();
     await this.expectOpened(false);

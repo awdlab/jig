@@ -11,6 +11,7 @@ const MODAL_TEMPLATE = `
     [title]="inputs().title"
     [open]="inputs().open"
     [modal]="true"
+    fullscreen="false"
     [closeBy]="inputs().closeBy"
     (openChange)="output('open', $event)"
     (closed)="output('closed', true)"

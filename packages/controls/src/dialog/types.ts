@@ -25,4 +25,5 @@ export type DialogConfig<
   content?: string | TemplateRef<unknown> | Type<T>;
   movable?: boolean;
   resizable?: boolean;
+  fullscreen?: boolean | 'auto';
 };

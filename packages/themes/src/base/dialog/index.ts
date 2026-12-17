@@ -40,6 +40,24 @@ export const dialogStyles = createThemePart({
       ${c('wrapper')}${d('movable', 'moved')} {
         margin: unset;
       }
+      ${c('wrapper')}[data-fullscreen] {
+        box-sizing: border-box;
+        inset: 0;
+        width: 100%;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+          env(safe-area-inset-left);
+        ${c('content')} {
+          flex: 1;
+          min-height: 0;
+        }
+        ${c('footer')} {
+          margin-top: auto;
+        }
+      }
     `,
   },
 });

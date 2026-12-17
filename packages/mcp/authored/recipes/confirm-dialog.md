@@ -46,5 +46,7 @@ confirm() {
 ## Notes
 
 - For destructive confirms, keep the dialog minimal (message + Confirm/Cancel).
+- Dialogs go fullscreen on phones (`fullscreen` defaults to `'auto'`); with
+  `closeButton=false` the footer buttons are then the only way to close it.
 - Verify the dialog's header/footer projection and `iconClose` input with
   `get_control`.
