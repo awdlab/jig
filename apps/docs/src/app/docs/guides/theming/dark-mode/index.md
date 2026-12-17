@@ -18,7 +18,7 @@ registers the service and eagerly instantiates it so the class actually toggles:
 
 ```ts
 import { provideJigControls, withAutoColorScheme } from '@awdlab/jig/api/ng';
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 
 provideJigControls(
   { theme: { preset: nova } },

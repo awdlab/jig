@@ -12,7 +12,7 @@ import { getInternalControlName } from '../../api/api-docs-helper';
 import { getTypedocProject } from '../../typedoc';
 
 import type { FullAnyJigBase, JigPassthrough } from '@awdlab/jig/base';
-import type { ControlName, ControlTemplate } from '@awdlab/jig-themes';
+import type { ControlName, ControlTemplate } from '@awdlab/jig/themes';
 import type { PlaygroundControl } from '../playground';
 import type { ProjectReflection } from 'typedoc/browser';
 

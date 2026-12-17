@@ -70,6 +70,7 @@ export const PlannerPage: JigDocsPage = {
         one: 'Year view day name suffix for one item; interpolates {{ count }}.',
         other: 'Year view day name suffix for several items; interpolates {{ count }}.',
       },
+      weekNumber: 'Accessible name of a month row week number; interpolates {{ week }}.',
     }),
   ],
 };

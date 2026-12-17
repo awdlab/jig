@@ -13,26 +13,26 @@ import {
 import { notifyDirectionChanged, Platform, ThemeService } from '@awdlab/jig/api/ng';
 import { JigColorPicker } from '@awdlab/jig/color-picker';
 import { JigSelectButton } from '@awdlab/jig/select-button';
-import { withChart } from '@awdlab/jig-themes/chart';
-import { withEditor } from '@awdlab/jig-themes/editor';
-import { withPlanner } from '@awdlab/jig-themes/planner';
-import { createTheme, createThemePart } from '@awdlab/jig-themes/api';
-import { nova } from '@awdlab/jig-themes/nova';
+import { withChart } from '@awdlab/jig/themes/chart';
+import { withEditor } from '@awdlab/jig/themes/editor';
+import { withPlanner } from '@awdlab/jig/themes/planner';
+import { createTheme, createThemePart } from '@awdlab/jig/themes/api';
+import { nova } from '@awdlab/jig/themes/nova';
 import {
   colorsTemplate as novaColorsTemplate,
   coral,
   novaColorValues,
-} from '@awdlab/jig-themes/nova/base';
-import { createShadeColorPart, shade } from '@awdlab/jig-themes/shade';
-import { zinc } from '@awdlab/jig-themes/shade/base';
-import { material } from '@awdlab/jig-themes/material';
+} from '@awdlab/jig/themes/nova/base';
+import { createShadeColorPart, shade } from '@awdlab/jig/themes/shade';
+import { zinc } from '@awdlab/jig/themes/shade/base';
+import { material } from '@awdlab/jig/themes/material';
 import {
   colorsTemplate as materialColorsTemplate,
   material as materialColorPart,
   materialColorValues,
-} from '@awdlab/jig-themes/material/base';
+} from '@awdlab/jig/themes/material/base';
 
-import type { Theme } from '@awdlab/jig-themes';
+import type { Theme } from '@awdlab/jig/themes';
 
 export type ThemeOptionId = 'nova' | 'shade' | 'material';
 

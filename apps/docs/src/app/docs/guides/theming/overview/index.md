@@ -6,7 +6,7 @@ scope at a time, as controls appear on the page.
 
 A theme is assembled from three kinds of part:
 
-- **Control templates** (`@awdlab/jig-themes/templates/*`) — the style-free
+- **Control templates** (`@awdlab/jig/themes/templates/*`) — the style-free
   _contract_. Each declares a control's `scope` (e.g. `'switch'`) and its named class
   slots (`root`, `track`, `thumb`, …). Controls and themes both import the template, so
   their class names always line up.
@@ -29,7 +29,7 @@ You select a theme by passing it as `theme.preset` to the provider. The preset i
 
 ```ts
 import { provideJigControls } from '@awdlab/jig/api/ng';
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 
 provideJigControls({ theme: { preset: nova } });
 ```

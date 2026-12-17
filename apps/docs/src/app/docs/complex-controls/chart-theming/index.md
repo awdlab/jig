@@ -9,7 +9,7 @@ mode is toggled or the theme's colour is changed.
 the built-in themes by name; for your own theme, pass the parts to add:
 
 ```ts
-import { withChart, chartNovaParts } from '@awdlab/jig-themes/chart';
+import { withChart, chartNovaParts } from '@awdlab/jig/themes/chart';
 
 provideJigControls({ theme: { preset: withChart(nova) } });
 provideJigControls({ theme: { preset: withChart(myTheme, chartNovaParts) } });

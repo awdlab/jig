@@ -20,7 +20,7 @@ import { JigDocsGlow } from './glow';
 import { JigDocsSectionShell } from './section-shell';
 
 import type { JigPassthrough } from '@awdlab/jig/base';
-import type { CustomColor } from '@awdlab/jig-custom-types';
+import type { CustomColor } from '@awdlab/jig/custom-types';
 import { JigState } from '@awdlab/jig/state';
 
 @Component({

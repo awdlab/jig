@@ -73,7 +73,7 @@ Controls and themes are installed together — the controls hold behavior, the t
 styling:
 
 ```bash
-pnpm add @awdlab/jig @awdlab/jig-themes
+pnpm add @awdlab/jig
 ```
 
 See the [Installation guide](https://jig.awdlab.dev/guides/installation) for the full installation
@@ -87,7 +87,7 @@ Register the provider with a theme preset (the preset is a `Theme` object, not a
 import { ApplicationConfig } from '@angular/core';
 import { provideJigControls, withAutoColorScheme } from '@awdlab/jig/api/ng';
 import { withDefaultIcons } from '@awdlab/jig/default-icons';
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -140,13 +140,13 @@ API, `@starting-style`, cascade layers and CSS nesting. See
 
 ## Packages
 
-| Package                                             | Description                                           |
-| --------------------------------------------------- | ----------------------------------------------------- |
-| [`@awdlab/jig`](packages/controls)                  | The control components and directives.                |
-| [`@awdlab/jig-themes`](packages/themes)             | Theme presets (Nova, Shade, Material) and the engine. |
-| [`@awdlab/jig-custom-types`](packages/custom-types) | Shared TypeScript type contracts.                     |
-| [`@awdlab/jig-mcp`](packages/mcp)                   | MCP server exposing the docs/API to AI coding agents. |
-| [`@awdlab/jig-playwright`](packages/playwright)     | Playwright testing harness with page-object helpers.  |
+| Package                                             | Description                                                                           |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [`@awdlab/jig`](packages/controls)                  | The controls, the planner, editor and chart, and the themes (`@awdlab/jig/themes/*`). |
+| [`@awdlab/jig-themes`](packages/themes)             | Framework-free theme engine and presets; installed with `@awdlab/jig`.                |
+| [`@awdlab/jig-custom-types`](packages/custom-types) | Shared TypeScript type contracts; installed with `@awdlab/jig`.                       |
+| [`@awdlab/jig-mcp`](packages/mcp)                   | MCP server exposing the docs/API to AI coding agents.                                 |
+| [`@awdlab/jig-playwright`](packages/playwright)     | Playwright testing harness with page-object helpers.                                  |
 
 <div align="center">
 

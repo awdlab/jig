@@ -3,7 +3,7 @@ import { JigInput } from '@awdlab/jig/input';
 import { JigInputField } from '@awdlab/jig/input-field';
 import { JigSelectButton } from '@awdlab/jig/select-button';
 
-import type { CustomKind } from '@awdlab/jig-custom-types';
+import type { CustomKind } from '@awdlab/jig/custom-types';
 
 @Component({
   imports: [JigInput, JigInputField, JigSelectButton],

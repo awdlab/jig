@@ -1,5 +1,5 @@
 The planner is styled by jig's theme system, like every jig control. Its styles
-live in `@awdlab/jig-themes/planner`, a framework-free package with planner parts
+live in `@awdlab/jig/themes/planner`, with planner parts
 for the Nova, Shade and Material themes.
 
 ### Adding the planner to a theme
@@ -9,7 +9,7 @@ recognises the built-in themes by name; for your own theme, pass the parts to
 add:
 
 ```ts
-import { withPlanner, plannerNovaParts } from '@awdlab/jig-themes/planner';
+import { withPlanner, plannerNovaParts } from '@awdlab/jig/themes/planner';
 
 provideJigControls({ theme: { preset: withPlanner(nova) } });
 provideJigControls({ theme: { preset: withPlanner(myTheme, plannerNovaParts) } });
@@ -17,7 +17,7 @@ provideJigControls({ theme: { preset: withPlanner(myTheme, plannerNovaParts) } }
 
 Parts with the same scope as an existing part replace it, so you can also pass
 parts of your own built with `createThemePart` and the planner templates from
-`@awdlab/jig-themes/planner/templates`.
+`@awdlab/jig/themes/planner/templates`.
 
 ### Calendar colours
 

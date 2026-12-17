@@ -18,7 +18,7 @@ control and theme share.
 
 ```ts
 // packages/themes/src/templates/widget/index.ts
-import { createControlTemplate } from '@awdlab/jig-themes/api';
+import { createControlTemplate } from '@awdlab/jig/themes/api';
 
 export const widgetControlTemplate = createControlTemplate({
   scope: 'widget',
@@ -38,7 +38,7 @@ argument maps host classes to state.
 // packages/controls/src/widget/widget.ts
 import { Component, input } from '@angular/core';
 import { JigBase, provideSelf, JigPt } from '@awdlab/jig/base';
-import { widgetControlTemplate } from '@awdlab/jig-themes/templates/widget';
+import { widgetControlTemplate } from '@awdlab/jig/themes/templates/widget';
 
 @Component({
   selector: 'jig-widget', // jig- prefix, kebab === folder name

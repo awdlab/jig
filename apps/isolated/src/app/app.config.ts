@@ -7,7 +7,7 @@ import {
 import { provideRouter } from '@angular/router';
 import { provideJigControls } from '@awdlab/jig/api/ng';
 import { withDefaultIcons } from '@awdlab/jig/default-icons';
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 
 export const appConfig: ApplicationConfig = {
   providers: [

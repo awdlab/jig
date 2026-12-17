@@ -10,10 +10,10 @@ import { provideJigControls } from '@awdlab/jig/api/ng';
 import { withDefaultIcons } from '@awdlab/jig/default-icons';
 import { withSnackbars } from '@awdlab/jig/snackbar';
 import { withToasts } from '@awdlab/jig/toast';
-import { withChart } from '@awdlab/jig-themes/chart';
-import { withEditor } from '@awdlab/jig-themes/editor';
-import { withPlanner } from '@awdlab/jig-themes/planner';
-import { nova } from '@awdlab/jig-themes/nova';
+import { withChart } from '@awdlab/jig/themes/chart';
+import { withEditor } from '@awdlab/jig/themes/editor';
+import { withPlanner } from '@awdlab/jig/themes/planner';
+import { nova } from '@awdlab/jig/themes/nova';
 
 import { App } from './app';
 import { LeakTestComponent } from './leak-test';

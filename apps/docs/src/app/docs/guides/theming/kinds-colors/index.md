@@ -61,7 +61,7 @@ nova button is a compile error. This works automatically: importing a theme from
 default entry point also loads that theme's type augmentation.
 
 ```ts
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 // kind: 'primary' | 'secondary' | 'link' | 'text' | 'icon'
 ```
 
@@ -70,8 +70,8 @@ first one loaded would silently win. If an app pulls in more than one theme, imp
 extra ones from their `/untyped` entry point:
 
 ```ts
-import { nova } from '@awdlab/jig-themes/nova';
-import { shade } from '@awdlab/jig-themes/shade/untyped';
+import { nova } from '@awdlab/jig/themes/nova';
+import { shade } from '@awdlab/jig/themes/shade/untyped';
 ```
 
 Both entry points resolve to the same runtime module — only the types differ. With no
@@ -81,7 +81,7 @@ To type kinds yourself (for a custom theme, or to override the theme's), augment
 `JigCustomTypes`, which takes precedence over the theme's:
 
 ```ts
-declare module '@awdlab/jig-custom-types' {
+declare module '@awdlab/jig/custom-types' {
   export interface JigCustomTypes {
     kind: { button: readonly ['primary', 'ghost'] };
     color: readonly ['primary', 'danger'];
@@ -107,7 +107,7 @@ file is part of the TypeScript program; here that is guaranteed by your config i
 ```ts
 // src/app/jig-kinds.ts
 import { customizeColors, customizeKinds } from '@awdlab/jig/api';
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 
 export const APP_KINDS = customizeKinds(nova, {
   button: { remove: ['link', 'text'], add: ['fancy'] },
@@ -115,7 +115,7 @@ export const APP_KINDS = customizeKinds(nova, {
 
 export const APP_COLORS = customizeColors(nova, { remove: ['info'], add: ['brand'] } as const);
 
-declare module '@awdlab/jig-custom-types' {
+declare module '@awdlab/jig/custom-types' {
   export interface JigCustomTypes {
     kind: typeof APP_KINDS;
     color: typeof APP_COLORS;
@@ -130,7 +130,7 @@ you just declared:
 // src/app/app.config.ts
 import { ApplicationConfig } from '@angular/core';
 import { provideJigControls } from '@awdlab/jig/api/ng';
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 
 import { APP_COLORS, APP_KINDS } from './jig-kinds';
 
@@ -162,10 +162,10 @@ your `tsconfig` — and while the Angular CLI's default `"include": ["src/**/*.t
 
 ```ts
 // src/app/jig-kinds.d.ts
-import type { ThemeColor, ThemeKind } from '@awdlab/jig-custom-types';
-import type {} from '@awdlab/jig-themes/nova';
+import type { ThemeColor, ThemeKind } from '@awdlab/jig/custom-types';
+import type {} from '@awdlab/jig/themes/nova';
 
-declare module '@awdlab/jig-custom-types' {
+declare module '@awdlab/jig/custom-types' {
   export interface JigCustomTypes {
     kind: { button: Exclude<ThemeKind<'button'>, 'link'> | 'fancy' };
     color: ThemeColor | 'brand';

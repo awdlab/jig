@@ -346,8 +346,8 @@ const CODE_BY_MODE: Record<Mode, string> = {
     </span>
   </ng-template>
 </jig-list-box>`,
-  theme: `import { createTheme, createThemePart } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+  theme: `import { createTheme, createThemePart } from '@awdlab/jig/themes/api';
+import { baseStyles } from '@awdlab/jig/themes/base';
 
 const listBox = createThemePart({
   base: baseStyles.listBox, // extend the functional base

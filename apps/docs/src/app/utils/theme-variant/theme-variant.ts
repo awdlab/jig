@@ -1,7 +1,7 @@
 import { inject, Pipe, type PipeTransform } from '@angular/core';
 import { ThemeService } from '@awdlab/jig/api/ng';
 
-import type { CustomColor } from '@awdlab/jig-custom-types';
+import type { CustomColor } from '@awdlab/jig/custom-types';
 
 /**
  * Theme-portable color helper for the docs app.

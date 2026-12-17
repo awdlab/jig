@@ -23,12 +23,14 @@ Three presets ship built in: **`nova`** (fully themed, dark-mode aware), **`shad
 
 ## Install
 
+Angular apps install `@awdlab/jig` and import `@awdlab/jig/themes/*`; install this package directly only for non-Angular use.
+
 ```bash
-pnpm add @awdlab/jig @awdlab/jig-themes
+pnpm add @awdlab/jig
 ```
 
 ```ts
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 ```
 
 ## Documentation

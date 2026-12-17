@@ -4,7 +4,7 @@ import tablerCoin from '@iconify/icons-tabler/coin.js';
 import tablerUsers from '@iconify/icons-tabler/users.js';
 
 import type { JigItem } from '@awdlab/jig/api';
-import type { IconType } from '@awdlab/jig-custom-types';
+import type { IconType } from '@awdlab/jig/custom-types';
 
 /**
  * Semantic color vocabulary this demo authors against (the nova palette). Kept independent of

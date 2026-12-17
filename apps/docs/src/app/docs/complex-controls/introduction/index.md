@@ -1,14 +1,14 @@
 Complex controls are jig controls that don't fit into `@awdlab/jig` itself. They
 are either **large** — composed of many parts with their own data model and
 guides — or they **wrap a third-party library** that does the heavy lifting.
-Each one ships as its own package, so apps only pay for the ones they use.
+Each one is its own subpath of `@awdlab/jig`, so apps only pay for the ones they import.
 
 ### How they differ from regular controls
 
 |               | Regular controls             | Complex controls                                          |
 | ------------- | ---------------------------- | --------------------------------------------------------- |
-| Package       | `@awdlab/jig`                | One package per control, e.g. `@awdlab/jig/planner`       |
-| Themes        | Part of `@awdlab/jig-themes` | A separate, framework-free `-themes` package              |
+| Import        | `@awdlab/jig/<control>`      | `@awdlab/jig/planner`, `@awdlab/jig/editor` ...           |
+| Themes        | Part of `@awdlab/jig/themes` | Their own subpath, e.g. `@awdlab/jig/themes/planner`      |
 | Theme setup   | Included in every theme      | Add it with `withPlanner(theme)`, `withEditor(theme)` ... |
 | Dependencies  | Angular and jig only         | Some need a peer dependency such as Tiptap or Chart.js    |
 | Documentation | One page with tabs           | A section with an overview, several pages and guides      |
@@ -26,7 +26,7 @@ control's `instance`.
 
 ### Adding one to your app
 
-1. Install the control's package, its themes package and any peer dependency.
+1. Install the control's peer dependencies, if it has any.
 2. Wrap your theme: `provideJigControls({ theme: { preset: withChart(nova) } })`.
 3. Import the control and use it like any other jig control.
 
