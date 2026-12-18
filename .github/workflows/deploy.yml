@@ -106,4 +106,5 @@ jobs:
           envs: GITHUB_TOKEN # Forwards to remote — update.ps1 logs in to GHCR with it
           script: |
             cd /srv/git/awdware-secrets/${{ env.TARGET }}/jig
-            pwsh update.ps1
+            # One deploy at a time on the server: parallel runs overwrite each other's ghcr login and collide in containerd.
+            flock -w 600 /tmp/awdserver-deploy.lock pwsh update.ps1
