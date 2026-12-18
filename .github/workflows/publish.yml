@@ -152,6 +152,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write # deploy.yml logs in to Infisical via OIDC for the SSH credentials
     uses: ./.github/workflows/deploy.yml
     with:
       target: prod
