@@ -37,11 +37,21 @@ name: Publish
 # an installation token from RELEASE_APP_ID / RELEASE_APP_PRIVATE_KEY and checkout
 # uses it for the remote, so the release commit and tags push straight to main.
 #
+# Test packages: every push to main publishes `<version>-test.<run>` of each package
+# under the `test` dist-tag (tools/publish-test.ts), so `npm i @awdlab/jig@test`
+# matches https://jig.awdtest.de. It lives here, not in deploy.yml, because npm's
+# trusted publisher is bound to this workflow file. No commit, tag or release.
+#
+# Prod docs: a `latest` run deploys https://jig.awdlab.dev via deploy.yml once the
+# packages are out. To deploy prod without publishing, run deploy.yml by hand.
+#
 # First-time note: a trusted publisher can only be set on a package that already
 # exists. If a brand-new package's first publish is rejected, bootstrap it once
 # (`npm login` locally, then `pnpm exec awesome-publish publish --pre next`),
 # then this workflow handles every release after.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       channel:
@@ -55,7 +65,27 @@ on:
         default: false
 
 jobs:
+  test-packages:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Serialized so the `test` dist-tags of all packages always point at the same run.
+    concurrency: test-packages
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publishing (OIDC)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Upgrade npm for OIDC trusted publishing (needs >= 11.5.1)
+        run: npm install -g npm@latest
+      - run: pnpm install --frozen-lockfile
+      - run: node tools/publish-test.ts ${{ github.run_number }}.${{ github.run_attempt }}
+
   publish:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     env:
       # Skip husky: the pre-push format/lint check rejects the release commit's
@@ -72,19 +102,19 @@ jobs:
       contents: read # git pushes AND GitHub releases use the App token, not GITHUB_TOKEN
       id-token: write # npm Trusted Publishing (OIDC) + provenance
     steps:
-      - uses: actions/create-github-app-token@v2
+      - uses: actions/create-github-app-token@v3
         id: app-token
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # Full history + tags: the pipeline diffs commits since the last tag
           # for changelogs/release notes and reads tags for version resolution.
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Upgrade npm for OIDC trusted publishing (needs >= 11.5.1)
@@ -115,3 +145,14 @@ jobs:
           # side of a DST switch cannot append a second one.
           case "$title" in *" CET"|*" CEST") echo "already zoned: $title"; exit 0;; esac
           gh release edit "$tag" --title "$title $(date +%Z)"
+
+  deploy-prod:
+    needs: publish
+    if: inputs.channel == 'latest'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      target: prod
+    secrets: inherit

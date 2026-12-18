@@ -90,6 +90,7 @@ export class JigMovable extends JigBase<'movable'> {
   private _startX = 0;
   private _startY = 0;
   private _blockedDown: PointerEvent | null = null;
+  private _handledDown: PointerEvent | null = null;
 
   constructor() {
     super();
@@ -108,6 +109,11 @@ export class JigMovable extends JigBase<'movable'> {
         return;
       }
       const pointerDown = this._pointerDownSignal();
+      // Re-enabling re-runs this effect with the last press, which must not start a drag again.
+      if (pointerDown === this._handledDown) {
+        return;
+      }
+      this._handledDown = pointerDown;
       // check if primary button or touch
       if (pointerDown && (pointerDown.button === 0 || pointerDown.pointerType === 'touch')) {
         if (pointerDown === this._blockedDown) {
@@ -130,11 +136,12 @@ export class JigMovable extends JigBase<'movable'> {
         const newTop = pointerMove.clientY - this._startY;
 
         if (this.limitToViewport()) {
-          const documentRect = this._document.documentElement.getBoundingClientRect();
+          // The root's client box is the viewport, whatever the height of the page content.
+          const viewport = this._document.documentElement;
           const elRect = this._el.nativeElement.getBoundingClientRect();
 
-          const clampedLeft = clamp(newLeft, 0, documentRect.width - elRect.width);
-          const clampedTop = clamp(newTop, 0, documentRect.height - elRect.height);
+          const clampedLeft = clamp(newLeft, 0, viewport.clientWidth - elRect.width);
+          const clampedTop = clamp(newTop, 0, viewport.clientHeight - elRect.height);
 
           this._el.nativeElement.style.left = `${clampedLeft}px`;
           this._el.nativeElement.style.top = `${clampedTop}px`;
@@ -194,6 +201,15 @@ export class JigMovable extends JigBase<'movable'> {
       this._el.nativeElement.style.position = 'fixed';
     }
     this.dragged.set(true);
+  }
+
+  /** Drops the dragged position, so the host falls back to its stylesheet placement. */
+  public reset(): void {
+    for (const property of ['left', 'top', 'width', 'height', 'position']) {
+      this._el.nativeElement.style.removeProperty(property);
+    }
+    this._isDragging.set(false);
+    this.dragged.set(false);
   }
 
   private refreshCursor() {

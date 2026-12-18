@@ -30,6 +30,7 @@ export function isMacPlatform(): boolean {
 export class Platform {
   private readonly _deviceType = signal<DeviceType>('desktop');
   private readonly _prefersColorScheme = signal<'light' | 'dark'>('light');
+  private readonly _isCompactViewport = signal(false);
 
   public readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -40,6 +41,8 @@ export class Platform {
   public readonly height = computed(() => this.windowSize().height);
 
   public readonly prefersColorScheme: Signal<'light' | 'dark'> = this._prefersColorScheme;
+  /** Whether the viewport is phone-sized: narrower or shorter than 600px. Always `false` on the server. */
+  public readonly isCompactViewport: Signal<boolean> = this._isCompactViewport;
 
   constructor() {
     const doc = inject(DOCUMENT);
@@ -56,6 +59,12 @@ export class Platform {
       this._prefersColorScheme.set(e.matches ? 'dark' : 'light');
     colorMql.addEventListener('change', onColorChange);
     destroyRef.onDestroy(() => colorMql.removeEventListener('change', onColorChange));
+
+    const compactMql = win.matchMedia('(width < 600px) or (height < 600px)');
+    this._isCompactViewport.set(compactMql.matches);
+    const onCompactChange = (e: MediaQueryListEvent) => this._isCompactViewport.set(e.matches);
+    compactMql.addEventListener('change', onCompactChange);
+    destroyRef.onDestroy(() => compactMql.removeEventListener('change', onCompactChange));
 
     // device type
     const hasMouse = win.matchMedia('(any-hover: hover)').matches;

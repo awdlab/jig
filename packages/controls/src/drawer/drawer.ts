@@ -114,13 +114,9 @@ export class JigDrawer extends DrawerTemplates implements Openable {
    */
   public readonly cache = input(false, { transform: booleanAttribute });
 
-  protected readonly appliedPosition = computed(() => {
-    const position = this.position();
-    if (this.platform.windowSize().height < 600 || this.platform.windowSize().width < 600) {
-      return 'fullscreen';
-    }
-    return position;
-  });
+  protected readonly appliedPosition = computed(() =>
+    this.platform.isCompactViewport() ? 'fullscreen' : this.position()
+  );
 
   private readonly platform = inject(Platform);
   /**

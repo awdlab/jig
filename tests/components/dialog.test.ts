@@ -302,3 +302,222 @@ test('rtl', async ({ page }, testInfo) => {
   await new JigDialogHarness(page.locator('jig-dialog')).expectOpened();
   await expectScreenshot(page, testInfo);
 });
+
+const PHONE = { width: 375, height: 667 };
+
+const FULLSCREEN_TEMPLATE = `
+  <jig-dialog
+    title="Fullscreen"
+    [open]="inputs().open"
+    [modal]="inputs().modal"
+    [fullscreen]="inputs().fullscreen"
+    [movable]="true"
+    [resizable]="true"
+    [size]="{ width: '400px', maxWidth: '90vw' }"
+    [footerButtons]="[{ label: 'Understood', kind: 'primary', value: 'ok' }]"
+  >
+    Content
+  </jig-dialog>
+`;
+
+function loadFullscreen(
+  page: import('@playwright/test').Page,
+  fullscreen: boolean | 'auto',
+  modal = true
+) {
+  return loadComponent(
+    page,
+    { template: FULLSCREEN_TEMPLATE, imports: ['dialog'] },
+    { inputs: { open: true, fullscreen, modal } }
+  );
+}
+
+async function expectFillsViewport(dialog: JigDialogHarness) {
+  const box = (await dialog.wrapper.boundingBox())!;
+  const viewport = dialog.page.viewportSize()!;
+  expect(box.x).toBe(0);
+  expect(box.width).toBe(viewport.width);
+  expect(Math.round(box.height)).toBe(viewport.height);
+}
+
+test.describe('fullscreen', () => {
+  test('auto on a phone', async ({ page }, testInfo) => {
+    await page.setViewportSize(PHONE);
+    await loadFullscreen(page, 'auto', false);
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+
+    await dialog.expectOpened();
+    await dialog.expectFullscreen();
+    await dialog.expectModal();
+    await expectFillsViewport(dialog);
+    await expectScreenshot(page, testInfo);
+  });
+
+  test('auto stays floating on desktop', async ({ page }) => {
+    await loadFullscreen(page, 'auto', false);
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+
+    await expect(dialog.wrapper).toBeVisible();
+    await dialog.expectFullscreen(false);
+    await dialog.expectModal(false);
+  });
+
+  test('true on desktop', async ({ page }, testInfo) => {
+    await loadFullscreen(page, true);
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+
+    await dialog.expectOpened();
+    await dialog.expectFullscreen();
+    await expectFillsViewport(dialog);
+    await expectScreenshot(page, testInfo);
+  });
+
+  test('false on a phone', async ({ page }, testInfo) => {
+    await page.setViewportSize(PHONE);
+    await loadFullscreen(page, false);
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+
+    await dialog.expectOpened();
+    await dialog.expectFullscreen(false);
+    await expectScreenshot(page, testInfo);
+  });
+
+  test('takes the bare attribute as true and "false" as false', async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `
+          <jig-dialog id="on" title="On" [modal]="true" fullscreen>Content</jig-dialog>
+          <jig-dialog id="off" title="Off" [open]="false" fullscreen="false">Content</jig-dialog>
+        `,
+        imports: ['dialog'],
+      },
+      { inputs: {} }
+    );
+
+    await new JigDialogHarness(page.locator('jig-dialog#on')).expectFullscreen();
+    await new JigDialogHarness(page.locator('jig-dialog#off')).expectFullscreen(false);
+  });
+
+  test('cannot be dragged, and leaving it drops an earlier move', async ({ page }) => {
+    const handle = await loadFullscreen(page, false);
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+    await dialog.expectOpened();
+    const centered = (await dialog.wrapper.boundingBox())!;
+
+    const header = (await dialog.header.boundingBox())!;
+    await page.mouse.move(header.x + 20, header.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(header.x + 120, header.y + 110, { steps: 5 });
+    await page.mouse.up();
+    expect((await dialog.wrapper.boundingBox())!.x).not.toBe(centered.x);
+
+    await handle.setInputs({ open: true, fullscreen: true, modal: true });
+    await dialog.expectFullscreen();
+    await page.mouse.move(header.x + 20, header.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(header.x + 120, header.y + 110, { steps: 5 });
+    await page.mouse.up();
+    await expectFillsViewport(dialog);
+
+    await handle.setInputs({ open: true, fullscreen: false, modal: true });
+    await dialog.expectFullscreen(false);
+    await expect.poll(async () => (await dialog.wrapper.boundingBox())!.x).toBe(centered.x);
+    await expect(dialog.wrapper).not.toHaveAttribute('style', /left/);
+  });
+});
+
+test('a dragged modal dialog follows the pointer and stays open', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-dialog
+          title="Movable"
+          [open]="inputs().open"
+          [modal]="true"
+          [movable]="true"
+          (openChange)="output('open', $event)"
+        >
+          Content
+        </jig-dialog>
+      `,
+      imports: ['dialog'],
+    },
+    { inputs: { open: true } }
+  );
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  await dialog.expectOpened();
+  const before = (await dialog.wrapper.boundingBox())!;
+
+  const header = (await dialog.header.boundingBox())!;
+  await page.mouse.move(header.x + 20, header.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(header.x + 120, header.y + 110, { steps: 5 });
+  await page.mouse.up();
+  await nextFrames(page);
+
+  const after = (await dialog.wrapper.boundingBox())!;
+  // offsetLeft/offsetTop round the centered box's fractional position.
+  expect(Math.abs(after.x - before.x - 100)).toBeLessThanOrEqual(1);
+  expect(Math.abs(after.y - before.y - 100)).toBeLessThanOrEqual(1);
+  await dialog.expectOpened();
+  expect((await handle.getOutputLog())['open']).toBeUndefined();
+});
+
+test('a press that starts inside and ends on the backdrop does not close', async ({ page }) => {
+  const handle = await loadModal(page, 'any', true);
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  await dialog.expectOpened();
+
+  const content = (await dialog.wrapper.boundingBox())!;
+  await page.mouse.move(content.x + content.width / 2, content.y + content.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(3, 3, { steps: 5 });
+  await page.mouse.up();
+  await nextFrames(page);
+
+  await dialog.expectOpened();
+  expect((await handle.getOutputLog())['open']).toBeUndefined();
+});
+
+test('a resized dialog is clamped to the viewport, not the page content', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <jig-dialog title="Resizable" [open]="inputs().open" [modal]="true" [resizable]="true">
+          Content
+        </jig-dialog>
+      `,
+      imports: ['dialog'],
+    },
+    { inputs: { open: true } }
+  );
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  await dialog.expectOpened();
+
+  // A resize as the directive sees it: a press on the host, then a size change.
+  await dialog.wrapper.evaluate(el => {
+    el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    el.style.height = '2000px';
+  });
+  await nextFrames(page);
+
+  const viewport = page.viewportSize()!;
+  await expect
+    .poll(async () => {
+      const box = (await dialog.wrapper.boundingBox())!;
+      return Math.round(box.y + box.height);
+    })
+    .toBe(viewport.height);
+});
+
+function nextFrames(page: import('@playwright/test').Page) {
+  return page.evaluate(
+    () =>
+      new Promise<void>(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
+  );
+}

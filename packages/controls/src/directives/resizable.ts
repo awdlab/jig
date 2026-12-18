@@ -102,6 +102,21 @@ export class JigResizable {
     return fromInlineEnd <= GRIP_SIZE && rect.bottom - event.clientY <= GRIP_SIZE;
   }
 
+  /** Drops the user-resized size and its clamping limits, so the host falls back to its stylesheet size. */
+  public reset(): void {
+    for (const property of [
+      'width',
+      'height',
+      'min-width',
+      'min-height',
+      'max-width',
+      'max-height',
+    ]) {
+      this._el.nativeElement.style.removeProperty(property);
+    }
+    this.resized.set(false);
+  }
+
   constructor() {
     // claimed during dispatch, not in an effect: a batched flush would run JigMovable's
     // pointermove handling before the claim and move the element
@@ -134,17 +149,16 @@ export class JigResizable {
       // If the element is also movable, bake its position to avoid misplacement after resizing
       this._jigMovable?.bakePosition();
 
-      // calculate the max width & height of the element based on the size, position & body
-
-      const bodyWidth = this._document.body.clientWidth;
-      const bodyHeight = this._document.body.clientHeight;
-
+      // The root's client box is the viewport, whatever the height of the page content.
+      const viewport = this._document.documentElement;
       const elRect = this._el.nativeElement.getBoundingClientRect();
 
       // Growth runs toward the inline-end, so the room available is measured from
       // the opposite edge under RTL.
-      const maxWidth = isRtl(this._el.nativeElement) ? elRect.right : bodyWidth - elRect.left;
-      const maxHeight = bodyHeight - elRect.top;
+      const maxWidth = isRtl(this._el.nativeElement)
+        ? elRect.right
+        : viewport.clientWidth - elRect.left;
+      const maxHeight = viewport.clientHeight - elRect.top;
 
       const inputMaxWidth = this.sizeLimits()?.maxWidth;
       const inputMaxHeight = this.sizeLimits()?.maxHeight;
