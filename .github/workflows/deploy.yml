@@ -4,8 +4,8 @@ name: Deploy to awdserver
 # to run the docs build alongside the other apps. CI pushes to GHCR, the SSH step
 # only pulls and restarts.
 #
-# - Every push to main → `:test` → https://jig.awdtest.de (awdware-secrets/test/jig, secret UPDATE_PATH_TEST).
-# - Prod → `:latest` → https://jig.awdlab.dev (awdware-secrets/prod/jig, secret UPDATE_PATH):
+# - Every push to main → `:test` → https://jig.awdtest.de (awdware-secrets/test/jig).
+# - Prod → `:latest` → https://jig.awdlab.dev (awdware-secrets/prod/jig):
 #   - automatically after a `latest` run of the Publish workflow (it calls this one), or
 #   - by hand without publishing: Actions → "Deploy to awdserver" → Run workflow → target "prod".
 
@@ -78,18 +78,32 @@ jobs:
   deploy:
     needs: image
     runs-on: ubuntu-latest
+    # The Infisical identity github-deploy only accepts jobs in this environment (OIDC subject).
     environment: awdserver
+    # Declaring permissions turns off the rest: packages:read keeps github.token able to pull from GHCR on the server.
+    permissions:
+      id-token: write
+      packages: read
 
     steps:
+      # ADDRESS, SSH_USER and SSH_KEY come from the Infisical project awdlab-deploy (env prod), masked in logs.
+      - name: Fetch deploy credentials from Infisical
+        uses: Infisical/secrets-action@v1.0.18
+        with:
+          method: oidc
+          identity-id: 3d53e6e5-8ddf-4270-96b8-b6f839e469e7
+          project-id: 2bca0a52-2765-47a2-af4a-c0c39285b2eb
+          env-slug: prod
+
       - name: Deploy to ${{ env.TARGET }} with GITHUB_TOKEN
         uses: appleboy/ssh-action@v1.2.5
         env:
           GITHUB_TOKEN: ${{ github.token }}
         with:
-          host: ${{ secrets.ADDRESS }}
-          username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
+          host: ${{ env.ADDRESS }}
+          username: ${{ env.SSH_USER }}
+          key: ${{ env.SSH_KEY }}
           envs: GITHUB_TOKEN # Forwards to remote — update.ps1 logs in to GHCR with it
           script: |
-            cd ${{ env.TARGET == 'prod' && secrets.UPDATE_PATH || secrets.UPDATE_PATH_TEST }}
+            cd /srv/git/awdware-secrets/${{ env.TARGET }}/jig
             pwsh update.ps1
