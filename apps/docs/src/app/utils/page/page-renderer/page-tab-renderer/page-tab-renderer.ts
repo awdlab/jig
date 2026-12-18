@@ -1,7 +1,7 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, effect, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { JigBreadcrumb } from '@awdlab/jig/breadcrumb';
 import { JigMessage } from '@awdlab/jig/message';
 import { JigTag } from '@awdlab/jig/tag';
@@ -33,6 +33,7 @@ import type { BreadcrumbItem } from '@awdlab/jig/breadcrumb';
     JigDocsSourceLink,
     JigTag,
     JigMessage,
+    RouterLink,
   ],
   host: {
     class: 'min-w-0 w-full h-full flex flex-col pt-[5.5rem]',

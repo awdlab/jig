@@ -22,13 +22,15 @@ The library targets **Angular 22+** and expects these peers in your app:
 [`withDefaultIcons()`](/guides/icons) feature — if you supply your own icon set with
 `withCustomIcons()`, you don't need it.
 
-The complex controls need their libraries only when you import them:
+The add-on controls, marked **Add-on** in the components menu, need their libraries only when
+you import them. Their styles are not part of a theme's main import either: add them with
+`nova.with(novaPlanner, novaEditor, novaChart)`, as each control's Setup tab shows.
 
-| Import                | Optional peers                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------- |
-| `@awdlab/jig/planner` | `temporal-polyfill` (browsers without native Temporal)                                             |
-| `@awdlab/jig/editor`  | `@tiptap/core`, `@tiptap/extensions`, `@tiptap/pm`, `@tiptap/starter-kit`, `@iconify/icons-tabler` |
-| `@awdlab/jig/chart`   | `chart.js`                                                                                         |
+| Import                                             | Optional peers                                                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [`@awdlab/jig/planner`](/components/planner/setup) | `temporal-polyfill` (browsers without native Temporal)                                             |
+| [`@awdlab/jig/editor`](/components/editor/setup)   | `@tiptap/core`, `@tiptap/extensions`, `@tiptap/pm`, `@tiptap/starter-kit`, `@iconify/icons-tabler` |
+| [`@awdlab/jig/chart`](/components/chart/setup)     | `chart.js`                                                                                         |
 
 Most likely you have to add these to your app and are already using the others:
 

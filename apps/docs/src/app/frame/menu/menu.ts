@@ -18,6 +18,7 @@ type MenuLink = {
   title: string;
   link: string;
   beta?: boolean;
+  addon?: boolean;
 };
 
 type MenuGroup = {
@@ -71,6 +72,7 @@ export class JigDocsMenu {
       items: group.pages.map(page => ({
         title: page.title,
         beta: page.beta,
+        addon: !!page.addon,
         link: `${base}/${safeRoutePath(page.title)}`,
       })),
     }));

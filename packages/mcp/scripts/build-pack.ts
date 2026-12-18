@@ -37,19 +37,21 @@ const TYPEDOC = join(DOCS, '_generated/typedoc.json');
 const COMPONENTS = join(DOCS, 'components');
 const GUIDES = join(DOCS, 'guides');
 const THEME_TEMPLATES = join(REPO_ROOT, 'packages/themes/src/templates');
-const COMPLEX_DOCS = join(DOCS, 'complex-controls');
-/** Complex Controls folders that are served as controls, or not at all, instead of as concepts. */
-const NOT_CONCEPTS = new Set(['introduction', 'planner', 'planner-header', 'editor', 'chart']);
+/** Markdown tabs of a control page that are served as the control itself, not as concepts. */
+const CONTROL_TABS = new Set(['index.md', 'api.md', 'a11y.md']);
 /** The complex controls; TypeDoc names their modules `jig-<name>/<path>` (see tools/api-docs-gen.ts). */
 const PACKAGES = ['planner', 'editor', 'chart'].map(name => ({
+  name,
   module: `jig-${name}/`,
   importPath: `@awdlab/jig/${name}`,
   src: join(REPO_ROOT, `packages/controls/src/${name}`),
 }));
-/** Classes whose usage is documented on a guide rather than their own page. */
+/** Classes whose usage is documented on another page's tab, relative to the components docs. */
 const USAGE_PAGES: Record<string, string> = {
-  'planner-item-type': 'planner-item-types',
-  'planner-decoration': 'planner-features',
+  'planner-header': 'planner/index.md',
+  'planner-item-type': 'planner/item-types.md',
+  'planner-decoration': 'planner/features.md',
+  'editor-toolbar': 'editor/toolbar.md',
 };
 const AUTHORED = resolve(HERE, '../authored');
 const OUT = resolve(HERE, '../data/knowledge-pack.json');
@@ -229,9 +231,7 @@ function buildControls(): PackControl[] {
       const inputs = groupProps(cls, 'Inputs', byId);
       const outputs = groupProps(cls, 'Outputs', byId);
 
-      const mdPath = pkg
-        ? join(COMPLEX_DOCS, USAGE_PAGES[name] ?? name, 'index.md')
-        : join(COMPONENTS, name, 'index.md');
+      const mdPath = join(COMPONENTS, USAGE_PAGES[name] ?? `${name}/index.md`);
       const rawUsage = existsSync(mdPath) ? readFileSync(mdPath, 'utf-8') : '';
       const usage = stripPlaceholders(rawUsage);
       const classSummary = partsToText(cls.comment?.summary);
@@ -298,9 +298,14 @@ function buildConcepts(): PackConcept[] {
   }
 
   walk(GUIDES, []);
-  for (const entry of readdirSync(COMPLEX_DOCS, { withFileTypes: true })) {
-    if (entry.isDirectory() && !NOT_CONCEPTS.has(entry.name)) {
-      walk(join(COMPLEX_DOCS, entry.name), [entry.name]);
+  // The extra tabs of the complex controls (setup, theming, guides) are concepts `<name>-<tab>`.
+  for (const { name } of PACKAGES) {
+    for (const file of readdirSync(join(COMPONENTS, name))) {
+      if (!file.endsWith('.md') || CONTROL_TABS.has(file)) continue;
+      const body = stripPlaceholders(readFileSync(join(COMPONENTS, name, file), 'utf-8'));
+      const tab = file.replace(/\.md$/, '');
+      const title = `${pascal(name)} ${tab.replace(/-/g, ' ')}`;
+      concepts.push({ slug: `${name}-${tab}`, title, body });
     }
   }
   concepts.sort((a, b) => a.slug.localeCompare(b.slug));

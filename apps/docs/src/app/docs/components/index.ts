@@ -7,6 +7,7 @@ import { BreadcrumbPage } from './breadcrumb/page';
 import { ButtonPage } from './button/page';
 import { ButtonGroupPage } from './button-group/page';
 import { CalendarPage } from './calendar/page';
+import { ChartPage } from './chart/page';
 import { CheckboxPage } from './checkbox/page';
 import { ChipPage } from './chip/page';
 import { ColorPickerPage } from './color-picker/page';
@@ -17,6 +18,7 @@ import { DragPage } from './drag/page';
 import { DrawerPage } from './drawer/page';
 import { DropdownListPage } from './dropdown-list/page';
 import { EditInplacePage } from './edit-inplace/page';
+import { EditorPage } from './editor/page';
 import { ErrorsPage } from './errors/page';
 import { FilterBarPage } from './filter-bar/page';
 import { FilterBuilderPage } from './filter-builder/page';
@@ -38,6 +40,7 @@ import { MovablePage } from './movable/page';
 import { NumberInputPage } from './number-input/page';
 import { OtpPage } from './otp/page';
 import { PaginatorPage } from './paginator/page';
+import { PlannerPage } from './planner/page';
 import { PopoverPage } from './popover/page';
 import { ProgressPage } from './progress/page';
 import { RadioPage } from './radio/page';
@@ -83,6 +86,7 @@ export const COMPONENT_GROUPS: JigDocsGroup[] = [
       CheckboxPage,
       ColorPickerPage,
       EditInplacePage,
+      EditorPage,
       FilterFieldPage,
       FilterBuilderPage,
       FilterBarPage,
@@ -112,6 +116,7 @@ export const COMPONENT_GROUPS: JigDocsGroup[] = [
       AvatarPage,
       BadgePage,
       BoardPage,
+      ChartPage,
       ChipPage,
       IconPage,
       InplacePage,
@@ -119,6 +124,7 @@ export const COMPONENT_GROUPS: JigDocsGroup[] = [
       KbdPage,
       MeterPage,
       PaginatorPage,
+      PlannerPage,
       ProgressPage,
       SkeletonPage,
       SpinnerPage,

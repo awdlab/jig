@@ -1,6 +1,5 @@
 import { COMPONENT_GROUPS } from './components';
 import { GUIDE_GROUPS } from './guides';
-import { COMPLEX_CONTROL_GROUPS } from './complex-controls';
 
 import type { JigDocsTab } from '../utils/page/types';
 
@@ -20,11 +19,5 @@ export const ALL_DOCS_TABS: JigDocsTab[] = [
     tabTitle: 'Component',
     icon: 'grid',
     groups: COMPONENT_GROUPS,
-  },
-  {
-    title: 'Complex Controls',
-    tabTitle: 'Complex Control',
-    icon: 'layers',
-    groups: COMPLEX_CONTROL_GROUPS,
   },
 ];
