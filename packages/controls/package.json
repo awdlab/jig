@@ -36,7 +36,7 @@
     "@awdlab/jig-custom-types": "workspace:*",
     "@awdlab/jig-themes": "workspace:*",
     "@iconify/types": "^2.0.0",
-    "tslib": "^2.8.1"
+    "tslib": "^2.9.1"
   },
   "peerDependencies": {
     "@angular/common": "catalog:",
@@ -89,10 +89,10 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
     "chart.js": "^4.6.3",
-    "ng-packagr": "^22.2.4",
+    "ng-packagr": "^22.3.0",
     "temporal-polyfill": "^1.0.9",
     "typescript": "catalog:",
-    "vitest": "^5.0.5"
+    "vitest": "^5.1.2"
   },
   "sideEffects": false
 }
