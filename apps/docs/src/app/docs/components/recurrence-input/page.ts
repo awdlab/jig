@@ -88,7 +88,11 @@ export const RecurrenceInputPage: JigDocsPage = {
           last: 'Ordinal used in the nth-weekday summary and select.',
         },
         until: 'Summary part for a rule that ends on a date.',
-        count: 'Summary part for a rule that ends after a number of occurrences.',
+        count: {
+          one: 'Summary part for a rule that ends after one occurrence; interpolates {{ count }}.',
+          other:
+            'Summary part for a rule that ends after several occurrences; interpolates {{ count }}.',
+        },
         sectionRepeat: 'Heading of the section with the interval, unit and pattern.',
         sectionRange: 'Heading of the section with the start and the series end.',
         everyLabel: 'Word before the interval input and unit select, such as "Every".',
@@ -98,7 +102,10 @@ export const RecurrenceInputPage: JigDocsPage = {
         never: 'End option for a series that never ends.',
         onDate: 'End option for a series that ends on a date.',
         after: 'End option for a series that ends after a number of occurrences.',
-        times: 'Suffix after the occurrence count input.',
+        times: {
+          one: 'Suffix after the occurrence count input when it is 1.',
+          other: 'Suffix after the occurrence count input for any other count.',
+        },
         next: 'Heading of the upcoming-occurrences preview.',
       },
       ['calendar']
