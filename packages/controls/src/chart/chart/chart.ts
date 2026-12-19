@@ -217,7 +217,7 @@ export class JigChart extends JigBase<'chart'> {
       font: { family: tokens.font, size: tokens.fontSize },
       layout: { padding: 4 },
       elements: {
-        bar: { borderRadius: tokens.radius, borderSkipped: false, borderWidth: 0 },
+        bar: { borderRadius: tokens.radius, borderSkipped: 'middle', borderWidth: 0 },
         line: { tension: 0.35, borderWidth: 2, borderJoinStyle: 'round' },
         point: { radius: 3, hoverRadius: 5, borderWidth: 2, hoverBorderWidth: 2 },
         arc: { borderWidth: 2, hoverOffset: 6, borderRadius: tokens.radius },
