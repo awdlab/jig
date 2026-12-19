@@ -230,3 +230,32 @@ export function wallClock(
     .add({ minutes: Math.round(minute) })
     .toZonedDateTime(timeZone, { disambiguation: 'compatible' });
 }
+
+/** Whether two spans cover the same dates or instants, whatever their time zones. */
+export function spansEqual(a: PlannerSpan, b: PlannerSpan): boolean {
+  if ('point' in a || 'point' in b) {
+    return 'point' in a && 'point' in b && timesEqual(a.point, b.point);
+  }
+  if (a.allDay !== b.allDay) return false;
+  return timesEqual(a.start, b.start) && timesEqual(a.end, b.end);
+}
+
+function timesEqual(a: PlannerTime, b: PlannerTime): boolean {
+  return isPlainDate(a) || isPlainDate(b)
+    ? temporalEquals<PlannerTime>(a, b)
+    : a.epochNanoseconds === b.epochNanoseconds;
+}
+
+/** `span` with its zoned times moved to the time zone of `original`, so edits keep the item's zone. */
+export function inZoneOf<S extends PlannerSpan>(span: S, original: PlannerSpan): S {
+  const zone =
+    'point' in original
+      ? original.point.timeZoneId
+      : original.allDay
+        ? undefined
+        : original.start.timeZoneId;
+  if (!zone) return span;
+  if ('point' in span) return { point: span.point.withTimeZone(zone) } as S;
+  if (span.allDay) return span;
+  return { ...span, start: span.start.withTimeZone(zone), end: span.end.withTimeZone(zone) } as S;
+}

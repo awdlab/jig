@@ -26,7 +26,7 @@
                 [ptDep]="'tool'"
                 kind="icon"
                 jigButtonInline
-                [attr.aria-pressed]="active(tool)"
+                [attr.aria-pressed]="definitions[tool].active ? active(tool) : null"
                 [attr.aria-label]="name"
                 [jigTooltip]="name"
                 [disabled]="!enabled(tool)"

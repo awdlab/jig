@@ -32,11 +32,19 @@ import {
   monthName,
   NTH,
   onPhrase,
+  pluralOf,
   weekdayName,
   type RecurrenceTranslate,
 } from './describe';
 import { expandRecurrence } from './expand';
-import { applyStart, clampMonthDay, seedPattern, snapToPattern, startPattern } from './seed';
+import {
+  applyStart,
+  clampMonthDay,
+  defaultUntil,
+  seedPattern,
+  snapToPattern,
+  startPattern,
+} from './seed';
 import {
   isDateOnly,
   MAX_MONTH_DAYS,
@@ -62,7 +70,6 @@ type FrequencyOption = RecurrenceFrequency | 'none';
 const toRecurrenceWeekday = (day: WeekDay) => day.slice(0, 2) as RecurrenceWeekday;
 const sameDate = (a: RecurrenceDate, b: RecurrenceDate) => String(a) === String(b);
 const DEFAULT_COUNT = 10;
-const defaultUntil = (start: RecurrenceDate) => start.add({ months: 1 });
 const defaultEnd = (mode: EndMode, start: RecurrenceDate): RecurrenceRule['end'] =>
   mode === 'count'
     ? { count: DEFAULT_COUNT }
@@ -248,6 +255,9 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const end = this.rule()?.end;
     return end && 'count' in end ? end.count : DEFAULT_COUNT;
   });
+  protected readonly timesLabel = computed(() =>
+    this.i18n[`recurrenceInput_times_${pluralOf(this.count(), this._locale())}`]()
+  );
   /** The rule's end date, else the date picking "On" would set. */
   protected readonly untilDate = computed(() => {
     const rule = this.rule();
@@ -469,6 +479,16 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     return this.timed()
       ? Temporal.Now.zonedDateTimeISO().round({ smallestUnit: 'hour', roundingMode: 'ceil' })
       : Temporal.Now.plainDateISO();
+  }
+
+  /** Refills a calendar the user left empty, since the rule always keeps its date. */
+  protected refillOnBlur(calendar: JigCalendar, date: Date | null) {
+    setTimeout(() => {
+      if (calendar.value() || calendar.element.nativeElement.contains(document.activeElement)) {
+        return;
+      }
+      calendar.value.set(date);
+    });
   }
 
   protected setStart(date: Date | null) {

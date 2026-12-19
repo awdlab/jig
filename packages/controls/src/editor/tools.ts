@@ -83,7 +83,8 @@ export type EditorToolDefinition = {
   icon: IconType;
   /** Run when the button is pressed; the `link` tool is handled by the editor itself. */
   run: (editor: Editor) => void;
-  active: (editor: Editor) => boolean;
+  /** Whether the selection has this formatting; left out for action tools, which aren't toggles. */
+  active?: (editor: Editor) => boolean;
   enabled: (editor: Editor) => boolean;
 };
 
@@ -141,20 +142,17 @@ export const EDITOR_TOOLS: Record<Exclude<EditorTool, '|'>, EditorToolDefinition
   horizontalRule: {
     icon: tablerSeparatorHorizontal,
     run: editor => editor.chain().focus().setHorizontalRule().run(),
-    active: () => false,
     enabled: editor => editor.isEditable,
   },
   link: mark('link', () => undefined, tablerLink),
   undo: {
     icon: tablerArrowBackUp,
     run: editor => editor.chain().focus().undo().run(),
-    active: () => false,
     enabled: editor => editor.isEditable && editor.can().undo(),
   },
   redo: {
     icon: tablerArrowForwardUp,
     run: editor => editor.chain().focus().redo().run(),
-    active: () => false,
     enabled: editor => editor.isEditable && editor.can().redo(),
   },
 };

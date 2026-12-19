@@ -58,11 +58,13 @@ import {
   daysBetween,
   daysOverlap,
   durationMinutes,
+  inZoneOf,
   ISO_WEEKDAY,
   MINUTES_PER_DAY,
   minuteOfDay,
   shiftSpanDays,
   spanDays,
+  spansEqual,
   startOfWeek,
   stepAnchor,
   temporalEquals,
@@ -337,9 +339,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
    * How many days the agenda view lists from `date`; paging moves by the same amount.
    * @default 30
    */
-  public readonly agendaDays = input(30, { transform: numberAttribute });
+  public readonly agendaDays = input(30, {
+    transform: (value: unknown) => numberAttribute(value, 30),
+  });
   /** The most rows per month week, the "+N more" row included; unset fits as many as the row height allows. */
-  public readonly maxMonthItems = input<number | undefined>(undefined);
+  public readonly maxMonthItems = input(undefined, { transform: optionalNumberAttribute });
   /**
    * Shows the ISO week number at the start of each row of the month view (the week of the row's Monday). Off by default.
    * @default false
@@ -1896,19 +1900,21 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   }
 
   /** Emits an accepted edit and keeps showing it until the app answers. */
-  private commit(edit: PlannerEdit<T>, entry: PlannerEntry<T> | null): void {
-    if (edit.action === 'create') {
-      this.rangeSelected.emit(slotEvent(edit));
+  private commit(accepted: PlannerEdit<T>, entry: PlannerEntry<T> | null): void {
+    if (accepted.action === 'create') {
+      this.rangeSelected.emit(slotEvent(accepted));
       return;
     }
-    if (!entry || !edit.item) return;
-    const calendarId = edit.calendarId ?? edit.item.calendarId;
-    if (spansEqual(entry.span, edit.span) && calendarId === edit.item.calendarId) return;
+    const item = accepted.item;
+    if (!entry || !item) return;
+    const edit = { ...accepted, span: inZoneOf(accepted.span, entry.span) };
+    const calendarId = edit.calendarId ?? item.calendarId;
+    if (spansEqual(entry.span, edit.span) && calendarId === item.calendarId) return;
     this.setPending(edit, entry);
     if (edit.action === 'move') {
-      this.itemMoved.emit({ item: edit.item, span: edit.span, calendarId });
+      this.itemMoved.emit({ item, span: edit.span, calendarId });
     } else if (!('point' in edit.span)) {
-      this.itemResized.emit({ item: edit.item, span: edit.span });
+      this.itemResized.emit({ item, span: edit.span });
     }
   }
 
@@ -2043,9 +2049,25 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     calendarId?: string
   ): void {
     const week = this.view() === 'month' || this.view() === 'year' ? 7 : 0;
+    const key = this.inlineKey(event);
+    if (calendarId && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+      const columns = this.columns();
+      const index = columns.findIndex(c => c.date.equals(date) && c.calendarId === calendarId);
+      const target = index < 0 ? undefined : columns[index + (key === 'ArrowRight' ? 1 : -1)];
+      if (target?.calendarId) {
+        event.preventDefault();
+        this.focusedDate.set(target.date);
+        this.focusLater(
+          `[data-day="${target.date}"][data-calendar="${cssEscape(target.calendarId)}"]`
+        );
+        return;
+      }
+      // Past the edge, step a day and enter it at its first or last calendar.
+      calendarId = (key === 'ArrowRight' ? columns[0] : columns.at(-1))?.calendarId;
+    }
     let next: Temporal.PlainDate | null = null;
     let direction: 1 | -1 | null = null;
-    switch (this.inlineKey(event)) {
+    switch (key) {
       case 'ArrowLeft':
         next = date.subtract({ days: 1 });
         break;
@@ -2101,9 +2123,9 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       this.date.set(next);
     }
     this.focusedDate.set(next);
-    const key = next.toString();
+    const day = next.toString();
     this.focusLater(
-      `[data-day="${key}"]${calendarId ? `[data-calendar="${calendarId}"]` : ''}, [data-day="${key}"]`
+      `[data-day="${day}"]${calendarId ? `[data-calendar="${cssEscape(calendarId)}"]` : ''}, [data-day="${day}"]`
     );
   }
 
@@ -2370,15 +2392,9 @@ function spanStart(span: PlannerSpan): number {
   return span.start.epochMilliseconds;
 }
 
-function spansEqual(a: PlannerSpan, b: PlannerSpan): boolean {
-  if ('point' in a || 'point' in b) {
-    return 'point' in a && 'point' in b && a.point.equals(b.point);
-  }
-  if (a.allDay !== b.allDay) return false;
-  return (
-    temporalEquals<Temporal.PlainDate | Temporal.ZonedDateTime>(a.start, b.start) &&
-    temporalEquals<Temporal.PlainDate | Temporal.ZonedDateTime>(a.end, b.end)
-  );
+function optionalNumberAttribute(value: unknown): number | undefined {
+  const number = numberAttribute(value);
+  return Number.isNaN(number) ? undefined : number;
 }
 
 function slotEvent(edit: PlannerEdit): PlannerSlotEvent {

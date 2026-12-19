@@ -61,6 +61,15 @@ describe('describeRecurrence', () => {
     expect(describeRecurrence(rule, tEn, 'en')).toBe('Every day, 10 times');
   });
 
+  it('pluralizes the count', () => {
+    const times = (count: number, t: typeof tEn, locale: string) =>
+      describeRecurrence({ start: d('2026-12-14'), freq: 'daily', end: { count } }, t, locale);
+    expect(times(1, tEn, 'en')).toBe('Every day, 1 time');
+    expect(times(2, tEn, 'en')).toBe('Every day, 2 times');
+    expect(times(1, translator(de), 'de')).toBe('Täglich, 1 Mal');
+    expect(times(2, translator(de), 'de')).toBe('Täglich, 2 Mal');
+  });
+
   it('describes monthly by day and weekly default day', () => {
     expect(describeRecurrence({ start: d('2026-12-14'), freq: 'monthly' }, tEn, 'en')).toBe(
       'Every month on day 14'

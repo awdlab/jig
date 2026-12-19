@@ -81,6 +81,8 @@ To type kinds yourself (for a custom theme, or to override the theme's), augment
 `JigCustomTypes`, which takes precedence over the theme's:
 
 ```ts
+import type {} from '@awdlab/jig/custom-types';
+
 declare module '@awdlab/jig/custom-types' {
   export interface JigCustomTypes {
     kind: { button: readonly ['primary', 'ghost'] };
@@ -102,11 +104,14 @@ runtime list that feeds defaults and enumeration.
 It takes two files. First, a module of your own — `src/app/jig-kinds.ts`, say — that declares
 the lists and augments `JigCustomTypes` with them. A `declare module` block only applies if its
 file is part of the TypeScript program; here that is guaranteed by your config importing
-`APP_KINDS`, so a plain `.ts` is enough no matter how narrow your `tsconfig` globs are.
+`APP_KINDS`, so a plain `.ts` is enough no matter how narrow your `tsconfig` globs are. The
+augmented module must be imported too, which is what `import type {} from '@awdlab/jig/custom-types'`
+does; without it TypeScript reports `Invalid module name in augmentation`.
 
 ```ts
 // src/app/jig-kinds.ts
 import { customizeColors, customizeKinds } from '@awdlab/jig/api';
+import type {} from '@awdlab/jig/custom-types';
 import { nova } from '@awdlab/jig/themes/nova';
 
 export const APP_KINDS = customizeKinds(nova, {

@@ -1,7 +1,7 @@
 Chart.js draws on a canvas, so CSS can't style it directly. The chart theme
 instead exposes its values as custom properties on `jig-chart`; the control reads
-them, hands them to Chart.js and redraws when they change, for example when dark
-mode is toggled or the theme's colour is changed.
+them, hands them to Chart.js and redraws when the theme changes, for example when
+dark mode is toggled or the theme's colour is changed.
 
 ### Your own parts
 
@@ -14,8 +14,11 @@ provideJigControls({ theme: { preset: nova.with(novaChart, myChartStyles) } });
 
 ### Custom properties
 
-Set them on `jig-chart` or any ancestor to change a single chart; set them in
-your theme part to change them everywhere.
+Set them on `jig-chart` itself to change a single chart, since the theme sets them
+there and overrides values inherited from an ancestor; set them in your theme part
+to change them everywhere. The chart reads them on first render and again when
+the theme changes (see Dark mode and motion below), so a value changed later on
+a single chart shows after the next theme change.
 
 | Property                       | Meaning                                        |
 | ------------------------------ | ---------------------------------------------- |
@@ -53,8 +56,10 @@ so a dataset can also read one from the theme:
 
 ### Dark mode and motion
 
-The chart redraws when the `dark` class, the theme's style sheet or the system
-colour scheme changes. Animations are off under `prefers-reduced-motion`.
+The chart re-reads its custom properties and redraws when the `class`, `style` or
+`data-theme` attribute of `<html>` changes, a style sheet in `<head>` changes, or
+the system colour scheme changes. Animations are off under `prefers-reduced-motion`
+and when `disableAnimations` is set in `provideJigControls`.
 
 ### Fonts and sizes
 

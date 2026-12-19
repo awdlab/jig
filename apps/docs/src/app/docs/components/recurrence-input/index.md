@@ -102,7 +102,7 @@ expandRecurrence(rule, { from, to }, 5);
 
 `describeRecurrence(rule, translate, locale)` builds the human summary the
 trigger shows. `translate(key, params?)` receives flat underscore-joined keys
-below `recurrenceInput` (`every_weekly`, `everyN_daily` with `{ n }`), not the
+below `recurrenceInput` (`every_weekly`, `everyN_daily` with `{ n }`, `count_one` / `count_other` with `{ count }`), not the
 nested i18n tree; `locale` formats dates and weekday names.
 
 {{ demo: Demo_RecurrenceInput_Rrule }}

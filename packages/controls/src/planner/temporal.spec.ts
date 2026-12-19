@@ -4,10 +4,12 @@ import {
   atMinute,
   compareTime,
   durationMinutes,
+  inZoneOf,
   minuteOfDay,
   shiftSpanDays,
   spanDays,
   spanMinutes,
+  spansEqual,
   startOfWeek,
   stepAnchor,
   temporalEquals,
@@ -168,5 +170,34 @@ describe('compareTime and temporalEquals', () => {
       )
     ).toBe(false);
     expect(temporalEquals(undefined, undefined)).toBe(true);
+  });
+});
+
+describe('spansEqual', () => {
+  it('compares zoned times by instant, not by zone', () => {
+    const utc = z('2026-12-15T09:00[UTC]');
+    const berlin = utc.withTimeZone('Europe/Berlin');
+    expect(spansEqual({ point: utc }, { point: berlin })).toBe(true);
+    expect(
+      spansEqual(
+        { allDay: false, start: utc, end: utc.add({ hours: 1 }) },
+        { allDay: false, start: berlin, end: berlin.add({ hours: 1 }) }
+      )
+    ).toBe(true);
+    expect(spansEqual({ point: utc }, { point: berlin.add({ minutes: 1 }) })).toBe(false);
+  });
+});
+
+describe('inZoneOf', () => {
+  it('moves an edited span into the zone of the original item', () => {
+    const original = { point: z('2026-12-15T09:00[UTC]') };
+    const edited = inZoneOf({ point: z('2026-12-15T11:00[Europe/Berlin]') }, original);
+    expect(String(edited.point)).toBe('2026-12-15T10:00:00+00:00[UTC]');
+  });
+
+  it('leaves the span alone when the original is all-day', () => {
+    const edited = { point: z('2026-12-15T11:00[Europe/Berlin]') };
+    const original = { allDay: true as const, start: d('2026-12-15'), end: d('2026-12-16') };
+    expect(inZoneOf(edited, original)).toBe(edited);
   });
 });

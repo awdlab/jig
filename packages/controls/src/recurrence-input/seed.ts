@@ -1,5 +1,5 @@
 import { MAX_MONTH_DAYS, weekdayOf } from './types';
-import { firstMatch } from './expand';
+import { compareDates, firstMatch } from './expand';
 import type {
   RecurrenceDate,
   RecurrenceFrequency,
@@ -62,8 +62,23 @@ export function clampMonthDay(pattern: RecurrencePattern, month: number): Recurr
   return pattern.byMonthDay > max ? { byMonthDay: max } : pattern;
 }
 
-/** Applies a typed start: reseeds a still-seeded pattern, otherwise snaps start to the first match. */
+/** The end date picking "On" sets: one month after `start`. */
+export const defaultUntil = (start: RecurrenceDate) => start.add({ months: 1 });
+
+/** Applies a typed start (reseeding a still-seeded pattern, else snapping to the first match) and keeps `until` from falling before it. */
 export function applyStart(
+  rule: RecurrenceRule,
+  typed: RecurrenceDate,
+  anchor: RecurrenceDate
+): RecurrenceRule {
+  const out = moveStart(rule, typed, anchor);
+  const { end } = out;
+  return end && 'until' in end && compareDates(end.until, out.start) < 0
+    ? { ...out, end: { until: defaultUntil(out.start) } }
+    : out;
+}
+
+function moveStart(
   rule: RecurrenceRule,
   typed: RecurrenceDate,
   anchor: RecurrenceDate

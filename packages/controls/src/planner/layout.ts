@@ -1,4 +1,4 @@
-import { dayDiff, minuteOfDay, spanDays } from './temporal';
+import { dayDiff, MINUTES_PER_DAY, minuteOfDay, spanDays } from './temporal';
 
 import type { PlannerItemType } from './item-types';
 import type { PlannerCalendar, PlannerItem, PlannerSpan } from './types';
@@ -94,6 +94,10 @@ export function layoutTimeGrid<T extends PlannerItem>(
         if (span.allDay) continue;
         start = minuteOfDay(span.start, column.date, timeZone);
         end = minuteOfDay(span.end, column.date, timeZone);
+        // Inside the repeated fall-back hour the wall clock runs backwards, so fall back to elapsed time.
+        if (end <= start) {
+          end = Math.min(MINUTES_PER_DAY, start + span.start.until(span.end).total('minutes'));
+        }
         const days = spanDays(span, timeZone);
         if (
           Temporal.PlainDate.compare(column.date, days.start) < 0 ||

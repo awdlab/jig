@@ -75,6 +75,10 @@ export function onPhrase(
   return null;
 }
 
+/** The `one` / `other` plural category of `count` in `locale`. */
+export const pluralOf = (count: number, locale: string) =>
+  new Intl.PluralRules(locale).select(count) === 'one' ? 'one' : 'other';
+
 /** Builds a localized sentence such as "Every 2 weeks on Mon, Wed, until Mar 1, 2027". */
 export function describeRecurrence(
   rule: RecurrenceRule,
@@ -92,7 +96,7 @@ export function describeRecurrence(
   if (end) {
     parts.push(
       'count' in end
-        ? translate('count', { count: end.count })
+        ? translate(`count_${pluralOf(end.count, locale)}`, { count: end.count })
         : translate('until', { date: end.until.toLocaleString(locale, { dateStyle: 'medium' }) })
     );
   }

@@ -181,6 +181,19 @@ describe('layoutTimeGrid across DST', () => {
     expect(only?.startMinute).toBe(150);
     expect(only?.endMinute).toBeGreaterThan(only?.startMinute ?? 0);
   });
+
+  it('keeps an item that ends earlier on the wall clock than it starts in the repeated hour', () => {
+    const start = Temporal.ZonedDateTime.from('2026-11-01T01:30-04:00[America/New_York]');
+    const [only] = layoutTimeGrid(
+      [entry('a', start, start.add({ minutes: 45 }))],
+      columns('2026-11-01'),
+      'America/New_York',
+      0,
+      1440,
+      15
+    );
+    expect([only?.startMinute, only?.endMinute]).toEqual([90, 135]);
+  });
 });
 
 describe('layoutLanes', () => {

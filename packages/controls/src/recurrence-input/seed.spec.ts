@@ -76,6 +76,16 @@ describe('isSeeded', () => {
 });
 
 describe('applyStart', () => {
+  it('moves an until that would fall before the new start', () => {
+    const rule = {
+      start: d('2026-12-16'),
+      freq: 'daily',
+      end: { until: d('2026-12-20') },
+    } as const;
+    const end = applyStart(rule, d('2027-01-10'), d('2026-12-16')).end;
+    expect(end && 'until' in end && end.until.toString()).toBe('2027-02-10');
+    expect(applyStart(rule, d('2026-12-18'), d('2026-12-16')).end).toBe(rule.end);
+  });
   it('reseeds an unedited rule', () => {
     const rule = { start: d('2026-12-16'), freq: 'weekly', byDay: ['we'] } as const;
     const out = applyStart(rule, d('2026-12-17'), d('2026-12-16'));

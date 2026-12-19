@@ -289,7 +289,10 @@
               [attr.aria-label]="
                 i18n['planner_allDay']() +
                 ', ' +
-                (dayHeaders()[days().indexOf(column.date)]?.label ?? '')
+                (dayHeaders()[days().indexOf(column.date)]?.label ?? '') +
+                (timeColumns()[$index]?.calendar
+                  ? ', ' + timeColumns()[$index]?.calendar?.name
+                  : '')
               "
               [attr.tabindex]="
                 column.date.equals(activeDate()) &&

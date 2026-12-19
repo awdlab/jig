@@ -304,7 +304,7 @@ export const de = {
       last: 'letzten',
     },
     until: 'bis {{ date }}',
-    count: '{{ count }} Mal',
+    count: { one: '{{ count }} Mal', other: '{{ count }} Mal' },
     sectionRepeat: 'Wiederholung',
     sectionRange: 'Zeitraum',
     everyLabel: 'Alle',
@@ -314,7 +314,7 @@ export const de = {
     never: 'Nie',
     onDate: 'Am',
     after: 'Nach',
-    times: 'Mal',
+    times: { one: 'Mal', other: 'Mal' },
     next: 'Nächste',
   },
   planner: {

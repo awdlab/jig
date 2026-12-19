@@ -24,6 +24,7 @@ import type { ToolbarOverflow } from '@awdlab/jig/toolbar';
 import { JigTooltip } from '@awdlab/jig/tooltip';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
 import { I18n } from '@awdlab/jig/i18n';
+import { toggleIdRefs } from '@awdlab/jig/utils-ng';
 import { editorControlTemplate } from '@awdlab/jig-themes/templates/editor';
 
 import { EditorTemplates } from './editor-templates';
@@ -173,11 +174,18 @@ export class JigEditor extends EditorTemplates {
         value === null ? dom.removeAttribute(name) : dom.setAttribute(name, value);
       set('id', this.inputId());
       set('aria-label', this.label());
-      set('aria-labelledby', this.labelledBy());
       set('aria-invalid', this.invalidState() ? 'true' : null);
       set('aria-required', this.requiredState() ? 'true' : null);
       set('aria-disabled', this.disabled() ? 'true' : null);
       set('aria-readonly', this.readonly() ? 'true' : null);
+      set('tabindex', this.readonly() && !this.disabled() ? '0' : null);
+    });
+    effect(onCleanup => {
+      const dom = this._editor()?.view.dom;
+      const labelledBy = this.labelledBy();
+      if (!dom || !labelledBy) return;
+      toggleIdRefs(dom, 'aria-labelledby', labelledBy, 'append');
+      onCleanup(() => toggleIdRefs(dom, 'aria-labelledby', labelledBy, 'remove'));
     });
   }
 
@@ -202,7 +210,7 @@ export class JigEditor extends EditorTemplates {
   protected active(tool: Exclude<EditorTool, '|'>): boolean {
     this._transactions();
     const editor = this._editor();
-    return !!editor && this.definitions[tool].active(editor);
+    return !!editor && !!this.definitions[tool].active?.(editor);
   }
 
   protected enabled(tool: Exclude<EditorTool, '|'>): boolean {

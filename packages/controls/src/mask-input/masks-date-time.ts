@@ -1,6 +1,6 @@
 import type { MaskInputCfg } from './types';
 
-export const formatSymbols = {
+const formatSymbols = {
   d: 'day',
   M: 'month',
   y: 'year',

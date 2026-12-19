@@ -11,6 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { JIG_CONFIG } from '@awdlab/jig/api/ng';
 import { JigBase, JigPt, provideSelf } from '@awdlab/jig/base';
 import { CHART_SERIES_COUNT, chartControlTemplate } from '@awdlab/jig-themes/templates/chart';
 
@@ -65,6 +66,7 @@ export class JigChart extends JigBase<'chart'> {
   private readonly _canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly _host = inject(ElementRef<HTMLElement>);
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _config = inject(JIG_CONFIG);
   private readonly _chart = signal<Chart | null>(null);
   private _current: Chart | null = null;
   private readonly _tokens = signal<ChartTokens | null>(null);
@@ -114,11 +116,15 @@ export class JigChart extends JigBase<'chart'> {
   }
 
   private async create(): Promise<void> {
-    const [{ Chart, registerables }, { merge }] = await Promise.all([
-      import('chart.js'),
-      import('chart.js/helpers'),
-    ]);
-    if (!this._host.nativeElement.isConnected) return;
+    let modules;
+    try {
+      modules = await Promise.all([import('chart.js'), import('chart.js/helpers')]);
+    } catch (error) {
+      console.error('jig-chart: could not load chart.js, install the `chart.js` package.', error);
+      return;
+    }
+    if (this._destroyRef.destroyed || !this._host.nativeElement.isConnected) return;
+    const [{ Chart, registerables }, { merge }] = modules;
     Chart.register(...registerables);
     this._ChartCtor = Chart;
     this._mergeOptions = merge as typeof this._mergeOptions;
@@ -212,7 +218,10 @@ export class JigChart extends JigBase<'chart'> {
     return {
       responsive: true,
       maintainAspectRatio: false,
-      animation: matchMedia('(prefers-reduced-motion: reduce)').matches ? false : undefined,
+      animation:
+        this._config.disableAnimations || matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? false
+          : undefined,
       color: tokens.text,
       font: { family: tokens.font, size: tokens.fontSize },
       layout: { padding: 4 },

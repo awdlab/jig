@@ -14,7 +14,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { JigTemplate } from '@awdlab/jig/api/ng';
+import { inlineArrowStep, isRtl, JigTemplate } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
 import { JigIcon } from '@awdlab/jig/icon';
 import { I18n } from '@awdlab/jig/i18n';
@@ -218,6 +218,16 @@ export class JigBoard extends BoardTemplates {
       const columns = this.columns();
       untracked(() => this.dropStaleState(cards, columns));
     });
+    effect(() => {
+      if (this.readonly()) untracked(() => this.cancelMove());
+    });
+  }
+
+  /** Cancels any keyboard grab or pointer drag. */
+  private cancelMove(): void {
+    if (this.grabbed()) this.cancelGrab();
+    else if (this.columnGrabbed()) this.cancelColumnGrab();
+    else this.endSession(false);
   }
 
   /** Cancels a grab or drag whose card or column changed or vanished, and refocuses a moved card. */
@@ -229,11 +239,7 @@ export class JigBoard extends BoardTemplates {
       (card && current?.columnId !== card.columnId) ||
       (target && !columns.some(c => c.id === target.columnId));
     const column = this.movingColumn() ?? this.session?.column;
-    if (stale || (column && !columns.some(c => c.id === column.id))) {
-      if (this.grabbed()) this.cancelGrab();
-      else if (this.columnGrabbed()) this.cancelColumnGrab();
-      else this.endSession(false);
-    }
+    if (stale || (column && !columns.some(c => c.id === column.id))) this.cancelMove();
     const columnId = this._refocusColumnId;
     if (columnId) {
       this._refocusColumnId = null;
@@ -320,7 +326,7 @@ export class JigBoard extends BoardTemplates {
       case 'End': {
         event.preventDefault();
         const max = this.columns().length - 1;
-        const step = event.key === 'ArrowLeft' ? -1 : 1;
+        const step = inlineArrowStep(event.currentTarget as Element, event.key);
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? max : index + step;
         this.previewColumn(Math.max(0, Math.min(max, next)));
         return;
@@ -340,6 +346,7 @@ export class JigBoard extends BoardTemplates {
   }
 
   private grabColumn(column: BoardColumn): void {
+    this.clearRefocus();
     const index = this.columnIndex(column);
     this.movingColumn.set(column);
     this.columnGrabbed.set(true);
@@ -420,7 +427,7 @@ export class JigBoard extends BoardTemplates {
         if (!this.movingCard()) this.cardClicked.emit({ card, event });
       } else if (event.key === ' ') {
         event.preventDefault();
-        if (!this.readonly() && !this.movingCard()) this.grab(card);
+        if (!this.readonly() && !this.session && !this.movingCard()) this.grab(card);
       }
       return;
     }
@@ -449,7 +456,7 @@ export class JigBoard extends BoardTemplates {
       case 'ArrowLeft':
       case 'ArrowRight': {
         event.preventDefault();
-        const next = columns[col + (event.key === 'ArrowLeft' ? -1 : 1)];
+        const next = columns[col + inlineArrowStep(event.currentTarget as Element, event.key)];
         if (!next) return;
         const max = this.rest(next.id, card).length;
         this.preview({ columnId: next.id, index: Math.min(max, target.index) });
@@ -463,6 +470,7 @@ export class JigBoard extends BoardTemplates {
   }
 
   private grab(card: BoardCard): void {
+    this.clearRefocus();
     const target = this.origin(card);
     this.movingCard.set(card);
     this.grabbed.set(true);
@@ -544,7 +552,14 @@ export class JigBoard extends BoardTemplates {
     this.cardMoved.emit({ card, toColumnId: target.columnId, index: target.index });
   }
 
+  /** Drops a pending refocus from a move the consumer never applied. */
+  private clearRefocus(): void {
+    this._refocusId = null;
+    this._refocusColumnId = null;
+  }
+
   private startSession(event: PointerEvent, item: Pick<Session, 'kind' | 'card' | 'column'>): void {
+    this.clearRefocus();
     const busy = this.session || this.movingCard() || this.columnGrabbed();
     if (this.readonly() || busy || event.button > 0) return;
     const el = event.currentTarget as HTMLElement;
@@ -678,14 +693,15 @@ export class JigBoard extends BoardTemplates {
     }
     const column = this.movingColumn();
     if (!column) return;
-    // ponytail: assumes left-to-right column order, mirror for RTL when needed
+    const rtl = isRtl(this._host);
     const others = Array.from(
       this._host.querySelectorAll<HTMLElement>(':scope > [data-column-id]')
     ).filter(el => el.dataset['columnId'] !== column.id);
     this.columnTarget.set(
       others.filter(el => {
         const r = el.getBoundingClientRect();
-        return r.left + r.width / 2 < x;
+        const mid = r.left + r.width / 2;
+        return rtl ? mid > x : mid < x;
       }).length
     );
   }

@@ -338,6 +338,46 @@ describe('jig-board', () => {
     expect(document.activeElement).not.toBe(ctx.card('a'));
   });
 
+  it('an ignored keyboard move does not refocus on a later unrelated input change', async () => {
+    const ctx = setup();
+    ctx.card('a').focus();
+    ctx.press(ctx.card('a'), ' ');
+    ctx.press(ctx.card('a'), 'ArrowRight');
+    ctx.press(ctx.card('a'), 'Enter');
+    expect(ctx.host.moves.length).toBe(1);
+    ctx.press(ctx.card('b'), ' ');
+    ctx.press(ctx.card('b'), 'Escape');
+    ctx.card('a').blur();
+    ctx.host.columns.set([...COLUMNS]);
+    ctx.fixture.detectChanges();
+    await ctx.fixture.whenStable();
+    expect(document.activeElement).not.toBe(ctx.card('a'));
+  });
+
+  it('readonly turning on mid-grab cancels the grab', () => {
+    const { host, card, press, fixture } = setup();
+    press(card('a'), ' ');
+    press(card('a'), 'ArrowRight');
+    host.readonly.set(true);
+    fixture.detectChanges();
+    expect(card('a').hasAttribute('data-grabbed')).toBe(false);
+    press(card('a'), 'Enter');
+    expect(host.moves).toEqual([]);
+  });
+
+  it('readonly turning on mid-drag drops nothing', () => {
+    const ctx = setup();
+    document.elementFromPoint = () => ctx.column('done');
+    pointer(ctx.card('a'), 'pointerdown', 0, 0);
+    pointer(document, 'pointermove', 20, 5);
+    ctx.fixture.detectChanges();
+    ctx.host.readonly.set(true);
+    ctx.fixture.detectChanges();
+    pointer(document, 'pointerup', 20, 5);
+    ctx.fixture.detectChanges();
+    expect(ctx.host.moves).toEqual([]);
+  });
+
   it('Enter during a pointer drag emits no cardClicked', () => {
     const ctx = setup();
     document.elementFromPoint = () => ctx.column('done');

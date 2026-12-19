@@ -18,7 +18,7 @@ const UNITS = {
 const MAX_PERIODS = 10_000;
 
 const isDate = (d: RecurrenceDate): d is Temporal.PlainDate => d instanceof Temporal.PlainDate;
-const compare = (a: RecurrenceDate, b: RecurrenceDate) =>
+export const compareDates = (a: RecurrenceDate, b: RecurrenceDate) =>
   isDate(a)
     ? Temporal.PlainDate.compare(a, b as Temporal.PlainDate)
     : Temporal.ZonedDateTime.compare(a, b as Temporal.ZonedDateTime);
@@ -69,7 +69,7 @@ export function firstMatch(rule: RecurrenceRule): RecurrenceDate | null {
   try {
     for (let i = 0; i < MAX_PERIODS; i++) {
       const hit = candidates(first.add({ [UNITS[freq]]: i * interval })).find(
-        date => compare(date, start) >= 0
+        date => compareDates(date, start) >= 0
       );
       if (hit) return hit;
     }
@@ -101,9 +101,9 @@ export function expandRecurrence(
   let seen = 0;
   /** Returns false once the expansion is done. */
   const emit = (date: RecurrenceDate) => {
-    if (date !== start && end && 'until' in end && compare(date, end.until) > 0) return false;
-    if (compare(date, to) >= 0) return false;
-    if (compare(date, from) >= 0) result.push(date);
+    if (date !== start && end && 'until' in end && compareDates(date, end.until) > 0) return false;
+    if (compareDates(date, to) >= 0) return false;
+    if (compareDates(date, from) >= 0) result.push(date);
     seen++;
     return !(end && 'count' in end && seen >= end.count) && result.length < limit;
   };
@@ -122,9 +122,9 @@ export function expandRecurrence(
   // ponytail: fixed period cap; rules with count walk from start, so a range far past start comes back short
   for (let i = skip; i < skip + MAX_PERIODS; i++) {
     const period = first.add({ [unit]: i * interval });
-    if (compare(period, to) >= 0) break;
+    if (compareDates(period, to) >= 0) break;
     for (const date of candidates(period)) {
-      if (compare(date, start) > 0 && !emit(date)) return result;
+      if (compareDates(date, start) > 0 && !emit(date)) return result;
     }
   }
   return result;

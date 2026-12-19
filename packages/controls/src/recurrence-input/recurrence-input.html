@@ -229,6 +229,7 @@
           <div [ptInt]="this" [ptClass]="'controls'">
             <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
               <jig-calendar
+                #startCalendar
                 [ptInt]="this"
                 [ptDep]="'start'"
                 [labelledBy]="inputId() + '_starts'"
@@ -239,6 +240,7 @@
                 [disabled]="disabled()"
                 [readonly]="readonly()"
                 (valueChange)="setStart($event)"
+                (focusout)="refillOnBlur(startCalendar, startDate())"
               />
             </jig-input-field>
           </div>
@@ -315,6 +317,7 @@
   @if (mode === 'until') {
     <jig-input-field [disabled]="off" [readonly]="readonly()">
       <jig-calendar
+        #untilCalendar
         [ptInt]="this"
         [ptDep]="'until'"
         [labelledBy]="endsLabel"
@@ -326,6 +329,7 @@
         [disabled]="off"
         [readonly]="readonly()"
         (valueChange)="setUntil($event)"
+        (focusout)="refillOnBlur(untilCalendar, untilDate())"
       />
     </jig-input-field>
   } @else if (mode === 'count') {
@@ -343,7 +347,7 @@
         (valueChange)="setCount($event, countInput)"
       />
     </jig-input-field>
-    <span [id]="inputId() + '_times'">{{ i18n.recurrenceInput_times() }}</span>
+    <span [id]="inputId() + '_times'">{{ timesLabel() }}</span>
   }
 </ng-template>
 

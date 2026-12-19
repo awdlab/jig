@@ -294,7 +294,7 @@ export const en = {
     month: 'Month',
     nth: { first: 'first', second: 'second', third: 'third', fourth: 'fourth', last: 'last' },
     until: 'until {{ date }}',
-    count: '{{ count }} times',
+    count: { one: '{{ count }} time', other: '{{ count }} times' },
     sectionRepeat: 'Repeat',
     sectionRange: 'Range',
     everyLabel: 'Every',
@@ -304,7 +304,7 @@ export const en = {
     never: 'Never',
     onDate: 'On',
     after: 'After',
-    times: 'times',
+    times: { one: 'time', other: 'times' },
     next: 'Next',
   },
   planner: {
