@@ -1,7 +1,18 @@
-import { computed, Directive, effect, inject, input, type Signal } from '@angular/core';
+import {
+  afterRenderEffect,
+  computed,
+  Directive,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  type Signal,
+} from '@angular/core';
 import type { ValidationErrors } from '@angular/forms';
+import { JIG_CONTROL } from '@awdlab/jig/base';
 import { JigHint } from '@awdlab/jig/hint';
 import { I18n } from '@awdlab/jig/i18n';
+import { toggleIdRefs } from '@awdlab/jig/utils-ng';
 
 import { injectJigControlState } from './control-state';
 import {
@@ -86,6 +97,11 @@ export class JigErrors {
   private readonly _state = injectJigControlState();
   private readonly _i18n = inject(I18n).translations;
   private readonly _globalMessages = injectJigErrorsMessages();
+  private readonly _host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly _control = inject(JIG_CONTROL, { optional: true, self: true }) as {
+    inputId?: () => string;
+    describedBy?: () => string | null;
+  } | null;
 
   public readonly errors: Signal<readonly JigError[]> = computed(() => [
     ...this._normalizeErrors(this._state.errors(), 'control'),
@@ -169,6 +185,23 @@ export class JigErrors {
     effect(() => {
       this.hint()?.setValidationState(this.state());
     });
+    afterRenderEffect(onCleanup => {
+      const id = this.hint()?.controlId();
+      // Re-run when the control rewrites its own `aria-describedby` binding.
+      this._control?.describedBy?.();
+      const target = this._describedTarget();
+      if (!id) return;
+      toggleIdRefs(target, 'aria-describedby', id, 'append');
+      onCleanup(() => toggleIdRefs(target, 'aria-describedby', id, 'remove'));
+    });
+  }
+
+  /** The control's focusable element: the host, or its inner `inputId` element for composite controls. */
+  private _describedTarget(): HTMLElement {
+    const host = this._host.nativeElement;
+    const inputId = this._control?.inputId?.();
+    if (!inputId || host.id === inputId) return host;
+    return host.querySelector<HTMLElement>(`#${CSS.escape(inputId)}`) ?? host;
   }
 
   private _normalizeGroupErrors(): readonly JigError[] {

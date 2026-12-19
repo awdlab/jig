@@ -30,6 +30,7 @@ test('input validation errors drive a normal hint', async ({ page }) => {
   await input.focus();
   await input.blur();
   await expect(hint).toContainText('Required');
+  await expect(input).toHaveAccessibleDescription(/Required/);
 
   await input.fill('not-an-email');
   await expect(hint).toContainText('Enter a valid email address');
