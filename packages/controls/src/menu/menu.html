@@ -43,6 +43,7 @@
 >
   @if (item.children) {
     <button
+      type="button"
       #menuItem
       role="menuitem"
       aria-haspopup="menu"
@@ -79,6 +80,7 @@
     <!-- The static tabindex keeps routerLink from managing this button's tab stop itself (it
          bails out when the element already declares one); the binding is the roving value. -->
     <button
+      type="button"
       #menuItem
       role="menuitem"
       tabindex="-1"
@@ -99,6 +101,9 @@
 </ng-template>
 
 <ng-template #defaultItemTemplate [jigTemplate]="templateTypes.item" let-item>
+  @if (item.icon) {
+    <jig-icon [ptInt]="this" [ptClass]="'item-icon'" [icon]="item.icon" />
+  }
   {{ maybeCallback(item.label) }}
   @if (item.children) {
     <jig-icon

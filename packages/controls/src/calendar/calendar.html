@@ -1,5 +1,57 @@
 @if (inline()) {
   <ng-container *ngTemplateOutlet="calendar"></ng-container>
+} @else if (isNative()) {
+  <div
+    [ptInt]="this"
+    [ptClass]="{ 'input-field': true, invalid: invalidState() }"
+    [attr.aria-invalid]="invalidState() ? 'true' : null"
+    (click)="focusFromPointer($event)"
+  >
+    <!-- Two static types: input[jigInput] reads its type once. -->
+    @if (showTime()) {
+      <input
+        #native
+        jigInput
+        type="datetime-local"
+        [attr.step]="showSeconds() ? 1 : null"
+        [id]="inputId()"
+        [attr.min]="nativeBounds().min"
+        [attr.max]="nativeBounds().max"
+        [attr.aria-label]="label()"
+        [attr.aria-labelledby]="labelledBy()"
+        [attr.aria-describedby]="describedBy()"
+        [value]="nativeValue()"
+        (valueChange)="nativeValueChange($event)"
+        [invalid]="invalidState()"
+        [invalidOn]="'immediate'"
+        [required]="requiredState()"
+        [disabled]="disabled()"
+        [readOnly]="readonly()"
+        (touch)="markTouched()"
+      />
+    } @else {
+      <input
+        #native
+        jigInput
+        type="date"
+        [id]="inputId()"
+        [attr.min]="nativeBounds().min"
+        [attr.max]="nativeBounds().max"
+        [attr.aria-label]="label()"
+        [attr.aria-labelledby]="labelledBy()"
+        [attr.aria-describedby]="describedBy()"
+        [value]="nativeValue()"
+        (valueChange)="nativeValueChange($event)"
+        [invalid]="invalidState()"
+        [invalidOn]="'immediate'"
+        [required]="requiredState()"
+        [disabled]="disabled()"
+        [readOnly]="readonly()"
+        (touch)="markTouched()"
+      />
+    }
+    <jig-icon #trigger defaultIcon="calendar-trigger" [ptInt]="this" [ptDep]="'trigger-icon'" />
+  </div>
 } @else {
   <div
     #field
@@ -99,6 +151,7 @@
         [component]="this"
         [currentValue]="time.time"
         [showSeconds]="time.showSeconds"
+        [native]="native()"
         (timeChange)="time.change($event)"
       />
     </div>

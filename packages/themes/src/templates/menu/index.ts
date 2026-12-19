@@ -3,6 +3,6 @@ import { popoverControlTemplate } from '@awdlab/jig-themes/templates/popover';
 
 export const menuControlTemplate = createControlTemplate({
   scope: 'menu',
-  classNames: ['root', 'submenu', 'item', 'item-opened', 'icon-children', 'separator'],
+  classNames: ['root', 'submenu', 'item', 'item-opened', 'item-icon', 'icon-children', 'separator'],
   dependencies: [{ class: 'popover', template: popoverControlTemplate }],
 });

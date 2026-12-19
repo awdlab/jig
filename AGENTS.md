@@ -92,7 +92,7 @@ Controls that need setup beyond `@awdlab/jig` (theme parts added with `theme.wit
 
 New controls must be registered in `packages/themes/src/templates/index.ts` (`ThemeTemplate`), each theme's `index.ts`, and `apps/docs/src/app/docs/components/index.ts` (`COMPONENT_GROUPS`).
 
-`number-input` reuses `inputControlTemplate` (`ThemeTemplate.numberInput`), so it has no theme part of its own; `spin-buttons` is its sub-part and is documented on the number-input page (Spin Buttons API tab), not on its own docs page.
+`number-input` and `time-input` reuse `inputControlTemplate` (`ThemeTemplate.numberInput`, `ThemeTemplate.timeInput`), so they have no theme part of their own; `spin-buttons` is number-input's sub-part and is documented on the number-input page (Spin Buttons API tab), not on its own docs page.
 
 The complex controls (planner, editor, chart) are controls in `packages/controls/src/{name}`, shipped as `@awdlab/jig/{name}`; their third-party libraries are optional peers of `@awdlab/jig`. Their theme template and parts sit in the regular theme folders (`templates/{name}`, `base/{name}`, `{theme}/{name}`), but the themes' `index.ts` leaves them out: each theme part file exports a list (`novaPlanner`, `shadeEditor`, …) that apps add with `theme.with(...)`, and the shared CSS builder lives in `base/{name}/theme-css.ts`. Their docs are regular component pages marked `addon` (see above), with a Theming tab as `theming.md` next to `index.md`; the MCP pack serves those tabs as `{name}-{tab}` concepts. A new one also needs its name in `PACKAGES` in `packages/mcp/scripts/build-pack.ts` and `COMPLEX_CONTROLS` in `tools/api-docs-gen.ts`.
 
@@ -130,6 +130,8 @@ Always check **all** parts when making changes to a control — a rename or new 
 - Every PR needs a changeset, including docs-only ones — the `changeset-check` workflow fails without a `.changeset/*.md` file in the diff. For changes that publish nothing (docs app, tooling, CI), add an **empty** changeset: no package lines between the `---` fences, then the author/email/timestamp comments and a bold one-line summary, ending with "No published package changes."
 
 - A changeset that bumps `@awdlab/jig-themes` or `@awdlab/jig-custom-types` must also bump `@awdlab/jig` (CI checks it with `tools/check-changesets.ts`); consumers only get theme releases through a jig release.
+
+- Built-in themes are opinionated: answer requests for theme knobs (palette lightness, gutters, spacing) with CSS, token overrides or a custom theme built on `base` (docs), not new theme options or control inputs. Input-field `on`/`over` labels overhanging the field box is intended — the label does not count towards layout gaps.
 
 - In a cloud session with limited resources, don't run the tests (unit or e2e) — compiling, builds and screenshots are fine; the user runs the tests on their dev machine.
 

@@ -1,4 +1,4 @@
 export * from './calendar';
 export * from './types';
-export * from './formatter';
+export { formatDate, parseDate } from '@awdlab/jig/mask-input';
 export * from './calendar-templates';

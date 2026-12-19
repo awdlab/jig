@@ -5,6 +5,7 @@ import { JigSelectHarness } from './select.js';
 import type { WeekDay } from '@awdlab/jig/calendar';
 import { en } from '@awdlab/jig/i18n/translations/en';
 import { JigHarness } from '../harness.js';
+import { JigInputHarness } from './input.js';
 
 export class JigCalendarHarness extends JigHarness {
   public readonly classes = themeClasses(calendarControlTemplate);
@@ -21,6 +22,8 @@ export class JigCalendarHarness extends JigHarness {
   public readonly dayDisabled: Locator;
   public readonly weekDay: Locator;
   public readonly trigger: Locator;
+  /** The native `date` / `datetime-local` input, present when the calendar uses the platform picker. */
+  public readonly native: JigInputHarness;
 
   constructor(locator: Locator) {
     super(locator);
@@ -40,6 +43,9 @@ export class JigCalendarHarness extends JigHarness {
     this.dayDisabled = locator.locator(this.classes['day-disabled']);
     this.weekDay = locator.locator(this.classes['week-day']);
     this.trigger = locator.locator(this.classes['trigger-icon']['root']);
+    this.native = new JigInputHarness(
+      locator.locator('input:is([type="date"], [type="datetime-local"])')
+    );
   }
 
   public expectDate(year: string, month: string, day: string) {

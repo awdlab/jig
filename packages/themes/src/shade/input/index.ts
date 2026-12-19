@@ -1,5 +1,6 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
 import { baseStyles } from '@awdlab/jig-themes/base';
+import { nativeActiveSection } from '@awdlab/jig-themes/base/input';
 import {
   animationTemplate,
   colorsTemplate,
@@ -60,6 +61,12 @@ export const inputStyles = createThemePart({
         &:focus-visible {
           border-color: ${v('color.destructive.base')};
         }
+      }
+
+      ${nativeActiveSection(c('root'))} {
+        background-color: ${v('color.accent.base')};
+        color: ${v('color.foreground')};
+        border-radius: ${v('size.rounded.sm')};
       }
     `,
   },

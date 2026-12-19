@@ -4,6 +4,7 @@ import { Demo_Calendar_Bounds } from '../../../demos/calendar/bounds';
 import { Demo_Calendar_DisabledDates } from '../../../demos/calendar/disabled-dates';
 import { Demo_Calendar_Inline } from '../../../demos/calendar/inline';
 import { Demo_Calendar_InlineTime } from '../../../demos/calendar/inline-time';
+import { Demo_Calendar_Native } from '../../../demos/calendar/native';
 import { Demo_Calendar_States } from '../../../demos/calendar/states';
 import { Demo_Calendar_Time } from '../../../demos/calendar/time';
 import { Demo_Calendar_Validation } from '../../../demos/calendar/validation';
@@ -23,6 +24,7 @@ export const CalendarPage: JigDocsPage = {
       mdFile: 'components/calendar/index.md',
       components: [
         Demo_Calendar_Base,
+        Demo_Calendar_Native,
         Demo_Calendar_Validation,
         Demo_Calendar_Bounds,
         Demo_Calendar_DisabledDates,

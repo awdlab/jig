@@ -25,6 +25,8 @@ import { inputControlTemplate } from '@awdlab/jig-themes/templates/input';
 /** Sentinel for "no control value adopted yet", distinct from any real value. */
 const NOT_SEEN = Symbol('not-seen');
 
+const NATIVE_PICKER_TYPES = new Set(['date', 'time', 'datetime-local', 'month', 'week']);
+
 /**
  * @category control
  */
@@ -52,7 +54,10 @@ export class JigInput extends JigBase<'input'> implements AfterViewInit {
     empty: () => this.empty(),
   });
 
-  public override readonly empty = computed(() => !this.value());
+  /** A native date or time field always shows the browser's own placeholder, so it is never empty. */
+  public override readonly empty = computed(
+    () => !this.value() && !NATIVE_PICKER_TYPES.has(this._input.type)
+  );
   /**
    * The element's `id`, static or bound. Read {@link inputId}, which falls back to a generated id.
    * @default undefined

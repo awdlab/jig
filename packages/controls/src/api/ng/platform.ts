@@ -1,5 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import {
+  afterNextRender,
   computed,
   DestroyRef,
   DOCUMENT,
@@ -31,6 +32,7 @@ export class Platform {
   private readonly _deviceType = signal<DeviceType>('desktop');
   private readonly _prefersColorScheme = signal<'light' | 'dark'>('light');
   private readonly _isCompactViewport = signal(false);
+  private readonly _rendered = signal(false);
 
   public readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
@@ -47,6 +49,7 @@ export class Platform {
   constructor() {
     const doc = inject(DOCUMENT);
     const destroyRef = inject(DestroyRef);
+    afterNextRender(() => this._rendered.set(true));
     const win = doc.defaultView;
     if (!win || typeof win.matchMedia !== 'function') {
       return;
@@ -84,4 +87,12 @@ export class Platform {
   public readonly isTouchDevice = computed(() => {
     return this._deviceType() === 'mobile' || this._deviceType() === 'tablet';
   });
+
+  /**
+   * {@link isTouchDevice}, but `false` on the server and until the first render, so SSR hydration
+   * matches the server's markup. Controls that swap their markup on touch devices read this.
+   */
+  public readonly isTouchDeviceAfterRender = computed(
+    () => this._rendered() && this.isTouchDevice()
+  );
 }

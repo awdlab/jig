@@ -20,6 +20,7 @@
     />
   }
   @if (!iconOnly()) {
-    <ng-container [ngTemplateOutlet]="renderedContent" />
+    <!-- One flex item, so text mixed with inline elements flows as a single run. -->
+    <span><ng-container [ngTemplateOutlet]="renderedContent" /></span>
   }
 </div>

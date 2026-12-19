@@ -236,7 +236,18 @@ export class TableColumnLayoutModel {
   }
 
   public registerHeaderCell(cell: JigTableTh): void {
-    this._registeredHeaderCells.update(cells => [...cells, cell]);
+    // Cells rendered later by `@if` / `@for` still take their DOM position.
+    const element = cell.element.nativeElement;
+    this._registeredHeaderCells.update(cells => {
+      const before = cells.findIndex(
+        c =>
+          element.compareDocumentPosition(c.element.nativeElement) ===
+          Node.DOCUMENT_POSITION_FOLLOWING
+      );
+      return before < 0
+        ? [...cells, cell]
+        : [...cells.slice(0, before), cell, ...cells.slice(before)];
+    });
     this._applyRestoredSize(cell);
   }
 

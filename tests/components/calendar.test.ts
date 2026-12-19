@@ -682,10 +682,10 @@ test.describe('touch', () => {
   test.use({ hasTouch: true, isMobile: true });
 
   for (const { name, template, imports } of [
-    { name: 'standalone', template: `<jig-calendar />`, imports: ['calendar'] },
+    { name: 'standalone', template: `<jig-calendar native="never" />`, imports: ['calendar'] },
     {
       name: 'in an input field',
-      template: `<jig-input-field><jig-calendar /></jig-input-field>`,
+      template: `<jig-input-field><jig-calendar native="never" /></jig-input-field>`,
       imports: ['calendar', 'inputField'],
     },
   ] as const) {
@@ -700,6 +700,151 @@ test.describe('touch', () => {
       await expect(calendar.days).toBeVisible();
     });
   }
+
+  test('auto uses the native date picker after the first render', async ({ page }) => {
+    await loadComponent(page, { template: `<jig-calendar />`, imports: ['calendar'] });
+    const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+
+    await expect(calendar.native.locator).toHaveAttribute('type', 'date');
+    await expect(page.locator('jig-calendar jig-mask-input')).toHaveCount(0);
+  });
+});
+
+test.describe('native', () => {
+  test('a picked date keeps the time of the value', async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `<jig-calendar native="always" [value]="inputs().value" (valueChange)="output('value', $event)" />`,
+        imports: ['calendar'],
+      },
+      { inputs: { value: new Date(2025, 7, 18, 12, 30) } }
+    );
+    const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+    await calendar.native.expectValue('2025-08-18');
+
+    await calendar.native.fill('2025-09-02');
+    await expect
+      .poll(() => handle.getOutputLog())
+      .toEqual({ value: [new Date(2025, 8, 2, 12, 30)] });
+  });
+
+  test('showTime uses datetime-local and spans the bounds by day', async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `<jig-calendar native="always" [showTime]="true" [showSeconds]="true" [min]="inputs().min" [max]="inputs().max" [value]="inputs().value" (valueChange)="output('value', $event)" />`,
+        imports: ['calendar'],
+      },
+      {
+        inputs: {
+          value: new Date(2025, 7, 18, 9, 4, 3),
+          min: new Date(2025, 0, 1, 15, 0),
+          max: new Date(2025, 11, 31, 8, 0),
+        },
+      }
+    );
+    const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+    const native = calendar.native.locator;
+    await expect(native).toHaveAttribute('type', 'datetime-local');
+    await expect(native).toHaveAttribute('step', '1');
+    await expect(native).toHaveAttribute('min', '2025-01-01T00:00:00');
+    await expect(native).toHaveAttribute('max', '2025-12-31T23:59:59');
+    await calendar.native.expectValue('2025-08-18T09:04:03');
+
+    await calendar.native.fill('2026-03-04T17:30:10');
+    await expect
+      .poll(() => handle.getOutputLog())
+      .toEqual({ value: [new Date(2025, 11, 31, 17, 30, 10)] });
+    await calendar.native.expectValue('2025-12-31T17:30:10');
+  });
+
+  test('the trigger icon opens the platform picker', async ({ page }) => {
+    await loadComponent(page, {
+      template: `<jig-calendar native="always" />`,
+      imports: ['calendar'],
+    });
+    await page.evaluate(() => {
+      (window as unknown as { pickerCalls: number }).pickerCalls = 0;
+      HTMLInputElement.prototype.showPicker = function () {
+        (window as unknown as { pickerCalls: number }).pickerCalls++;
+      };
+    });
+    const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+
+    await calendar.trigger.click();
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { pickerCalls: number }).pickerCalls))
+      .toBe(1);
+    await expect(calendar.native.locator).toBeFocused();
+    await expect(calendar.days).toHaveCount(0);
+  });
+
+  test('inline ignores native', async ({ page }) => {
+    await loadComponent(page, {
+      template: `<jig-calendar native="always" [inline]="true" />`,
+      imports: ['calendar'],
+    });
+    const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+    await expect(calendar.days).toBeVisible();
+    await expect(calendar.native.locator).toHaveCount(0);
+  });
+
+  test('label, description, required and touched-invalid', async ({ page }) => {
+    await loadComponent(page, {
+      template: `
+        <jig-input-field [label]="'Due'">
+          <jig-calendar native="always" [inputId]="'due'" [describedBy]="'due-hint'" ngModel required />
+        </jig-input-field>
+        <p id="due-hint">Pick a weekday</p>
+        <button>elsewhere</button>`,
+      imports: ['calendar', 'inputField', 'forms'],
+    });
+    const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+    await expect(page.getByLabel('Due')).toHaveAttribute('type', 'date');
+    await expect(calendar.native.locator).toHaveAttribute('aria-describedby', 'due-hint');
+    await calendar.expectRequired();
+
+    await calendar.native.locator.focus();
+    await page.getByRole('button', { name: 'elsewhere' }).focus();
+    await calendar.expectInvalid();
+    await expectNoA11yViolations(page);
+  });
+});
+
+test('switching to native keeps the value and focus', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-calendar [native]="inputs().native" [label]="'Due'" [value]="inputs().value" />`,
+      imports: ['calendar'],
+    },
+    { inputs: { value: new Date(2025, 7, 18), native: 'never' } }
+  );
+  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+  await new JigMaskInputHarness(page.locator('jig-calendar jig-mask-input')).focus();
+
+  await handle.setInputs({ value: new Date(2025, 7, 18), native: 'always' });
+  await calendar.native.expectValue('2025-08-18');
+  await expect(calendar.native.locator).toBeFocused();
+});
+
+test('the popup time field is a masked time input with native="never"', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-calendar native="never" [inline]="true" [showTime]="true" [value]="inputs().value" (valueChange)="output('value', $event)" />`,
+      imports: ['calendar'],
+    },
+    { inputs: { value: new Date(2025, 7, 18, 9, 30) } }
+  );
+  const mask = new JigMaskInputHarness(page.locator('jig-calendar jig-time-input jig-mask-input'));
+  await mask.expectText('09:30');
+  await mask.press('Home');
+  await mask.press('ArrowUp');
+  await expect
+    .poll(() => handle.getOutputLog())
+    .toEqual({ value: [new Date(2025, 7, 18, 10, 30)] });
 });
 
 for (const { name, attributes, value } of [

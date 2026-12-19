@@ -56,6 +56,7 @@ export * from './table.js';
 export * from './tabs.js';
 export * from './tag-input.js';
 export * from './tag.js';
+export * from './time-input.js';
 export * from './toast.js';
 export * from './toggle-button.js';
 export * from './toolbar.js';
