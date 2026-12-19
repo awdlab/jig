@@ -90,6 +90,17 @@ export const tableStyles = createThemePart({
         display: flex;
         align-items: center;
       }
+      /* Body cells stay on one line whatever they hold; opt out with white-space: normal. */
+      ${c('body')} ${c('cell')} {
+        white-space: nowrap;
+        gap: 0.25rem;
+      }
+      ${c('body')} ${c('cell')}:not(${c('sticky-start-edge')}):not(${c('sticky-end-edge')}):not(${c(
+        'selection-column'
+      )}) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       /* Clip virtual cells so a too-tall child can't paint over rows below.
          Sticky-edge/selection cells are excluded — their scroll-shadow ::after
          sits outside the cell box. */

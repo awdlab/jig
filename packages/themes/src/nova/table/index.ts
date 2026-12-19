@@ -70,9 +70,6 @@ export const tableStyles = createThemePart({
           box-shadow ${v('anim.time.snappyFade')} ease;
         &:not(:has(*)) {
           line-height: var(--jig-table-row-height);
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
         }
       }
       ${c('cell-text')} {

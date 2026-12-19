@@ -2,6 +2,7 @@ import {
   afterNextRender,
   afterRenderEffect,
   computed,
+  DestroyRef,
   Directive,
   ElementRef,
   inject,
@@ -38,7 +39,11 @@ export class JigTableTd {
   private readonly _table = signal<JigTable<any, any> | null>(null);
 
   /** 0-based logical (DOM) index of this cell within its row. */
-  private readonly _logicalIndex = signal(0);
+  private readonly _logicalIndex = computed(() => {
+    this._table()?.bodyCellsVersion();
+    const el = this._element.nativeElement;
+    return el.parentElement ? Array.from(el.parentElement.children).indexOf(el) : 0;
+  });
 
   /** 1-based visual column index, remapped through the table's column order. */
   protected readonly _visualColumnIndex = computed(() => {
@@ -81,16 +86,13 @@ export class JigTableTd {
   constructor() {
     this.prepareDom();
     const el = this._element.nativeElement;
-    const parent = el.parentElement?.children;
-    if (parent) {
-      const index = Array.from(parent).findIndex(child => child === el);
-      this._logicalIndex.set(index);
-    }
 
     afterNextRender(() => {
       const table = getNearestJigInstance(el, JigTable) as JigTable<any, any> | null;
       this._table.set(table);
+      table?.notifyBodyCellsChanged();
     });
+    inject(DestroyRef).onDestroy(() => this._table()?.notifyBodyCellsChanged());
 
     afterRenderEffect(() => {
       const info = this._stickyInfo();

@@ -131,6 +131,8 @@ Always check **all** parts when making changes to a control — a rename or new 
 
 - A changeset that bumps `@awdlab/jig-themes` or `@awdlab/jig-custom-types` must also bump `@awdlab/jig` (CI checks it with `tools/check-changesets.ts`); consumers only get theme releases through a jig release.
 
+- Built-in themes are opinionated: answer requests for theme knobs (palette lightness, gutters, spacing) with CSS, token overrides or a custom theme built on `base` (docs), not new theme options or control inputs. Input-field `on`/`over` labels overhanging the field box is intended — the label does not count towards layout gaps.
+
 - In a cloud session with limited resources, don't run the tests (unit or e2e) — compiling, builds and screenshots are fine; the user runs the tests on their dev machine.
 
 ## Imported Claude Cowork project instructions

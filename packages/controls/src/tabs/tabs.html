@@ -11,6 +11,7 @@
   >
     @if (tabsOverflowingStart()) {
       <button
+        type="button"
         tabindex="-1"
         [ptInt]="this"
         [ptClass]="'scroll-start'"
@@ -41,7 +42,13 @@
       </button>
     }
     @if (tabsOverflowingEnd()) {
-      <button tabindex="-1" [ptInt]="this" [ptClass]="'scroll-end'" (click)="scrollHeaders('end')">
+      <button
+        type="button"
+        tabindex="-1"
+        [ptInt]="this"
+        [ptClass]="'scroll-end'"
+        (click)="scrollHeaders('end')"
+      >
         <jig-icon [icon]="iconScrollEnd()" [defaultIcon]="'tabs-scroll-end'" />
       </button>
     }

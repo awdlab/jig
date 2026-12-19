@@ -21,6 +21,10 @@ as `jigTableSortableColumn`, `jigTableFilterableColumn`, or
 property that uniquely identifies each row and is used for selection keys and row
 tracking. Give the table a fixed height, as it scrolls its body internally.
 
+Body cells keep their content on one line and clip what does not fit. To let a
+cell wrap, give it `white-space: normal` (with `virtual`, rows keep their fixed
+height, so a wrapped cell is still clipped).
+
 {{ demo: Demo_Table_Base }}
 
 ### Everything At Once
