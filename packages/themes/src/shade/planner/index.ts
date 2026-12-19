@@ -46,17 +46,7 @@ export const plannerStyles = createThemePart({
         },
       }) +
       css`
-        /* Flat and low-chrome: tinted bars instead of filled ones, no separators in the head. */
-        ${c('item')}[data-placement='all-day'],
-        ${c('item')}[data-placement='timed'] {
-          color: ${v('color.foreground')};
-          box-shadow: none;
-          border: 1px solid color-mix(in srgb, var(--jig-planner-color) 30%, ${v('color.border')});
-          border-inline-start: 3px solid var(--jig-planner-color);
-          &[data-continues-before] {
-            border-inline-start-width: 1px;
-          }
-        }
+        /* Flat and low-chrome: soft drag shadow, sentence-case weekdays. */
         ${c('item')}[data-ghost] {
           box-shadow: 0 4px 12px -4px rgb(0 0 0 / 0.2);
         }

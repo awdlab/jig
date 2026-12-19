@@ -46,16 +46,14 @@ export const plannerStyles = createThemePart({
         },
       }) +
       css`
-        /* Material: tonal containers, no accent stripe, elevation while dragging. */
-        ${c('item')}[data-placement='timed'] {
-          border-inline-start: 0;
+        /* Material: tonal containers, elevation while dragging. */
+        ${c('item')}:is([data-placement='timed'], [data-placement='all-day']) {
           border-radius: ${v('size.rounded.md')};
-          background: color-mix(in srgb, var(--jig-planner-color) 22%, ${v('color.background')});
-        }
-        ${c('item')}[data-placement='all-day'] {
-          border-inline-start: 0;
-          border-radius: ${v('size.rounded.md')};
-          background: color-mix(in srgb, var(--jig-planner-color) 22%, ${v('color.background')});
+          &,
+          &[data-done] {
+            background: color-mix(in srgb, var(--jig-planner-color) 22%, ${v('color.background')});
+            color: color-mix(in srgb, var(--jig-planner-color) 55%, ${v('color.text')});
+          }
         }
         ${c('item')}[data-ghost] {
           box-shadow:

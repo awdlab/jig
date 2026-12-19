@@ -376,9 +376,9 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
     }
 
     ${c('item')} {
-      --_tint: color-mix(in srgb, var(--jig-planner-color) 16%, ${t.background});
-      background: var(--_tint);
-      color: color-mix(in srgb, var(--jig-planner-color) 55%, ${t.text});
+      background: var(--jig-planner-color);
+      /* White or black text, whichever reads on the item color. */
+      color: oklch(from var(--jig-planner-color) clamp(0, (0.7 - l) * 1000, 1) 0 0);
       border-radius: ${t.radius};
       font-size: ${t.fontXs};
       line-height: 1.3;
@@ -386,7 +386,7 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
         box-shadow 120ms ease,
         background-color 120ms ease;
       &:hover {
-        background: color-mix(in srgb, var(--jig-planner-color) 24%, ${t.background});
+        background: color-mix(in srgb, var(--jig-planner-color) 85%, ${t.text});
       }
       &:focus-visible {
         outline: 2px solid ${t.ring};
@@ -395,7 +395,6 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       }
     }
     ${c('item')}[data-placement='timed'] {
-      border-inline-start: 3px solid var(--jig-planner-color);
       box-shadow: 0 0 0 1px ${t.background};
     }
     ${c('item')}[data-placement='point'] {
@@ -403,12 +402,6 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       color: ${t.text};
       border: 1px solid color-mix(in srgb, var(--jig-planner-color) 45%, ${t.line});
       border-radius: 9999px;
-    }
-    ${c('item')}[data-placement='all-day'] {
-      border-inline-start: 3px solid var(--jig-planner-color);
-      &[data-continues-before] {
-        border-inline-start-width: 0;
-      }
     }
     ${c('item')}[data-placement='chip'] {
       background: transparent;
@@ -429,6 +422,10 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
       ${c('item-title')} {
         text-decoration: line-through;
       }
+    }
+    ${c('item')}[data-done]:is([data-placement='timed'], [data-placement='all-day']) {
+      background: color-mix(in srgb, var(--jig-planner-color) 30%, ${t.background});
+      color: ${t.muted};
     }
     ${c('item')}[data-ghost] {
       box-shadow:
