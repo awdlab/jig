@@ -11,8 +11,9 @@ export const dropdownListStyles = createThemePart({
         display: flex;
         flex-direction: column;
       }
-      /* No projected header means no gap above the list. */
-      ${c('header')}:empty {
+      /* No projected header or footer means no gap around the list. */
+      ${c('header')}:empty,
+      ${c('footer')}:empty {
         display: none;
       }
       ${c('root')} ${d('popover', 'content')} {

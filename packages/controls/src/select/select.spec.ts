@@ -31,6 +31,19 @@ class Host {
   public multi = viewChild.required<JigSelect<string | number, false, true>>('multi');
 }
 
+@Component({
+  imports: [JigSelect],
+  template: `
+    <jig-select #select [options]="options" [multiple]="true">
+      <ng-template #footer><button type="button">Add new…</button></ng-template>
+    </jig-select>
+  `,
+})
+class FooterHost {
+  public options = ITEMS;
+  public select = viewChild.required<JigSelect<string | number, false, true>>('select');
+}
+
 const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 
 async function settle(fixture: { detectChanges: () => void; whenStable: () => Promise<unknown> }) {
@@ -181,6 +194,24 @@ describe('jig-select value identity', () => {
       await settle(fixture);
 
       expect(host.multi_()).toEqual(['gone']);
+    });
+  });
+
+  describe('footer template', () => {
+    it('renders below the options inside the open list, not as an option', async () => {
+      const fixture = TestBed.createComponent(FooterHost);
+      await settle(fixture);
+      const root = fixture.nativeElement as HTMLElement;
+      expect(root.querySelector('button')).toBeNull();
+
+      fixture.componentInstance.select().show();
+      await settle(fixture);
+
+      const button = root.querySelector('button');
+      const listbox = root.querySelector('[role="listbox"]');
+      expect(button?.textContent).toBe('Add new…');
+      expect(button?.closest('[role="option"]')).toBeNull();
+      expect(listbox?.compareDocumentPosition(button!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
   });
 });

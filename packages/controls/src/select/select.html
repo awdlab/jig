@@ -122,6 +122,11 @@
       />
     </jig-input-field>
   }
+  @if (footerTemplate(); as footer) {
+    <div dropdownFooter>
+      <ng-container [ngTemplateOutlet]="footer" />
+    </div>
+  }
 </jig-dropdown-list>
 
 <ng-template #defaultItemTemplate [jigTemplate]="templateTypes.item" let-item>

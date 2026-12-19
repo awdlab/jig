@@ -103,6 +103,17 @@ export abstract class SelectTemplates<
     () => this._userNoItemsTemplate() ?? this.templateNoItems()
   );
 
+  // Footer template
+  private readonly _userFooterTemplate = contentChild<TemplateRef<unknown>>('footer');
+  /**
+   * Set a template shown below the options inside the dropdown, for actions such as "Add new…".
+   * Can also be set using an `<ng-template>` element with `#footer` template reference variable.
+   */
+  public readonly templateFooter = input<TemplateRef<unknown> | null>(null);
+  protected readonly footerTemplate = computed(
+    () => this._userFooterTemplate() ?? this.templateFooter()
+  );
+
   /**
    * Types for the dialog templates.
    */

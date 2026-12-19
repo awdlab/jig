@@ -4,6 +4,7 @@ import { Demo_Select_DisabledItems } from '../../../demos/select/disabled-items'
 import { Demo_Select_Editable } from '../../../demos/select/editable';
 import { Demo_Select_EditableCustom } from '../../../demos/select/editable-custom';
 import { Demo_Select_Filter } from '../../../demos/select/filter';
+import { Demo_Select_Footer } from '../../../demos/select/footer';
 import { Demo_Select_Grouped } from '../../../demos/select/grouped';
 import { Demo_Select_Multiple } from '../../../demos/select/multiple';
 import { Demo_Select_Placeholder } from '../../../demos/select/placeholder';
@@ -34,6 +35,7 @@ export const SelectPage: JigDocsPage = {
         Demo_Select_Editable,
         Demo_Select_EditableCustom,
         Demo_Select_Multiple,
+        Demo_Select_Footer,
         Demo_Select_States,
         Demo_Select_DisabledItems,
       ],

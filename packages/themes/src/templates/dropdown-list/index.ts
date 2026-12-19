@@ -4,7 +4,7 @@ import { popoverControlTemplate } from '@awdlab/jig-themes/templates/popover';
 
 export const dropdownListControlTemplate = createControlTemplate({
   scope: 'dropdown-list',
-  classNames: ['root', 'content', 'header'],
+  classNames: ['root', 'content', 'header', 'footer'],
   dependencies: [
     { class: 'popover', template: popoverControlTemplate },
     { class: 'list-box', template: listBoxControlTemplate },
