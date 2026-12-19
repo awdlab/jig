@@ -92,7 +92,7 @@ Controls that need setup beyond `@awdlab/jig` (theme parts added with `theme.wit
 
 New controls must be registered in `packages/themes/src/templates/index.ts` (`ThemeTemplate`), each theme's `index.ts`, and `apps/docs/src/app/docs/components/index.ts` (`COMPONENT_GROUPS`).
 
-`number-input` reuses `inputControlTemplate` (`ThemeTemplate.numberInput`), so it has no theme part of its own; `spin-buttons` is its sub-part and is documented on the number-input page (Spin Buttons API tab), not on its own docs page.
+`number-input` and `time-input` reuse `inputControlTemplate` (`ThemeTemplate.numberInput`, `ThemeTemplate.timeInput`), so they have no theme part of their own; `spin-buttons` is number-input's sub-part and is documented on the number-input page (Spin Buttons API tab), not on its own docs page.
 
 The complex controls (planner, editor, chart) are controls in `packages/controls/src/{name}`, shipped as `@awdlab/jig/{name}`; their third-party libraries are optional peers of `@awdlab/jig`. Their theme template and parts sit in the regular theme folders (`templates/{name}`, `base/{name}`, `{theme}/{name}`), but the themes' `index.ts` leaves them out: each theme part file exports a list (`novaPlanner`, `shadeEditor`, …) that apps add with `theme.with(...)`, and the shared CSS builder lives in `base/{name}/theme-css.ts`. Their docs are regular component pages marked `addon` (see above), with a Theming tab as `theming.md` next to `index.md`; the MCP pack serves those tabs as `{name}-{tab}` concepts. A new one also needs its name in `PACKAGES` in `packages/mcp/scripts/build-pack.ts` and `COMPLEX_CONTROLS` in `tools/api-docs-gen.ts`.
 

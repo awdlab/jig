@@ -2,8 +2,8 @@ The Calendar is a single-date picker with an optional time input. Its value is a
 `Date | null` two-way `[(value)]` model — it selects one date (plus time when
 enabled), not a range. Wrap `jig-calendar` in a `jig-input-field` for popup
 usage, where the field shows a masked text input and the calendar opens on
-click (on touch devices: on a tap on the calendar icon, so that tapping the input
-only types), or set `inline` to render it unwrapped as an always-visible static
+click (on touch devices the field is the platform's own date picker, see
+[Native picker](#native-picker)), or set `inline` to render it unwrapped as an always-visible static
 calendar.
 
 ### Basic Usage
@@ -27,6 +27,27 @@ at midnight unless `showTime` is set, so date-only bounds should be start-of-day
 dates when a form validates them to the instant. Month names shown in the header
 dropdown come from the active `I18n` translations, so the calendar localises with the rest of
 the app.
+
+### Native picker
+
+`native` decides when the field is the platform's own date picker:
+
+- `auto` (default): on touch devices, the masked field and popup elsewhere.
+- `always`: on every device.
+- `never`: always the masked field and popup.
+
+The native field is an `<input type="date">`, or `<input type="datetime-local">`
+with `showTime` (with seconds when `showSeconds` is set). There is no popup; the
+calendar icon opens the platform's picker. `value` stays a `Date | null`,
+converted in local time, and `format` has no effect: a native picker shows the
+date in the device's own format. `min` and `max` carry over by day, so with a time
+the first and last day are selectable in full. With server-side rendering the
+field renders masked on the server and switches after the first render, keeping
+the value and focus. The time field inside the popup is a
+[Time Input](/components/time-input) that follows the same `native` setting.
+`inline` ignores `native`.
+
+{{ demo: Demo_Calendar_Native }}
 
 ### Validation
 

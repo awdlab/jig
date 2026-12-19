@@ -65,6 +65,7 @@ import { TablePage } from './table/page';
 import { TabsPage } from './tabs/page';
 import { TagPage } from './tag/page';
 import { TagInputPage } from './tag-input/page';
+import { TimeInputPage } from './time-input/page';
 import { ToastPage } from './toast/page';
 import { ToggleButtonPage } from './toggle-button/page';
 import { ToolbarPage } from './toolbar/page';
@@ -103,6 +104,7 @@ export const COMPONENT_GROUPS: JigDocsGroup[] = [
       SliderPage,
       SwitchPage,
       TagInputPage,
+      TimeInputPage,
       UploadPage,
     ],
   },

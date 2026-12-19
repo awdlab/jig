@@ -102,6 +102,7 @@ export const IMPORTS = {
   template: () => import('@awdlab/jig/api/ng').then(m => m.JigTemplate),
   testAsyncValidator: () =>
     import('./helper-components/async-validator').then(m => m.TestAsyncValidator),
+  timeInput: () => import('@awdlab/jig/time-input').then(m => m.JigTimeInput),
   toast: () => import('@awdlab/jig/toast').then(m => m.JigToast),
   toastTrigger: () => import('./helper-components/toast-trigger').then(m => m.ToastTrigger),
   toggleButton: () => import('@awdlab/jig/toggle-button').then(m => m.JigToggleButton),

@@ -18,16 +18,17 @@ import { I18n } from '@awdlab/jig/i18n';
 import { JigIcon } from '@awdlab/jig/icon';
 import { JigInput } from '@awdlab/jig/input';
 import { JigInputField } from '@awdlab/jig/input-field';
-import { getDateOrTimeMask, JigMaskInput } from '@awdlab/jig/mask-input';
+import { formatDate, getDateOrTimeMask, JigMaskInput, parseDate } from '@awdlab/jig/mask-input';
 import { JigPopover } from '@awdlab/jig/popover';
 import { JigSelect } from '@awdlab/jig/select';
+import { injectNativePicker, type JigNativePicker } from '@awdlab/jig/time-input';
 import { JigError, throwExp } from '@awdlab/jig/utils';
 import { calendarControlTemplate } from '@awdlab/jig-themes/templates/calendar';
 
 import { clampToBounds, isWithinBounds } from './bounds';
 import { CalendarTemplates } from './calendar-templates';
 import { JigCalendarDays } from './days/days';
-import { formatDate, parseDate } from './formatter';
+import { nativeBounds, parseNativeDate, toNativeDate } from './native';
 import { JigCalendarTime } from './time/time';
 import { type DayModel, type Month, MONTHS, type WeekDay } from './types';
 
@@ -120,17 +121,28 @@ export class JigCalendar extends CalendarTemplates {
     transform: v => v ?? null,
   });
 
+  /**
+   * When to use the platform's own date picker: `auto` on touch devices, `always`, or `never`.
+   * The native field ignores {@link format} and shows the date in the device's own format; {@link inline} ignores this.
+   * @default auto
+   */
+  public readonly native = input<JigNativePicker>('auto');
+
   private readonly _popover = viewChild<JigPopover>(JigPopover);
   private readonly _mask = viewChild(JigMaskInput);
+  private readonly _native = viewChild('native', { read: JigInput });
   private readonly _trigger = viewChild('trigger', { read: ElementRef<HTMLElement> });
   private readonly _platform = inject(Platform);
   protected readonly i18n = inject(I18n).translations;
   public override readonly isFieldControl = true;
   protected readonly theme = this.injectThemeTemplate(calendarControlTemplate);
 
-  // Mask emits emptiness per keystroke; `value` only lands once the date is
-  // complete, so float detection must read the mask, not `value`.
-  public override readonly empty = computed(() => this._mask()?.empty() ?? this.value() == null);
+  protected readonly isNative = injectNativePicker(() => (this.inline() ? 'never' : this.native()));
+
+  // The mask, not `value`, knows half-typed text; a native field always shows a placeholder.
+  public override readonly empty = computed(
+    () => !this.isNative() && (this._mask()?.empty() ?? this.value() == null)
+  );
   protected get anchorElement(): HTMLElement {
     return (
       (this.element.nativeElement.closest('jig-input-field') as HTMLElement | null) ??
@@ -176,6 +188,15 @@ export class JigCalendar extends CalendarTemplates {
     }
     return formatDate(value, format);
   });
+  private readonly _nativeTime = computed(() =>
+    this.showTime() ? (this.showSeconds() ? 'seconds' : 'minutes') : null
+  );
+  protected readonly nativeValue = computed(() =>
+    toNativeDate(this.value() ?? null, this._nativeTime())
+  );
+  protected readonly nativeBounds = computed(() =>
+    nativeBounds(this.min(), this.max(), this._nativeTime())
+  );
   protected readonly maskCfg = computed(() => {
     const format = this.format();
     const mask = getDateOrTimeMask(format);
@@ -282,6 +303,15 @@ export class JigCalendar extends CalendarTemplates {
    */
   public override focusFromPointer(event: MouseEvent): boolean {
     if (this.inline()) return true;
+    const native = this._native()?.element.nativeElement as HTMLInputElement | undefined;
+    if (native) {
+      if (this._trigger()?.nativeElement.contains(event.target as Node)) {
+        this.show();
+      } else {
+        native.focus();
+      }
+      return true;
+    }
     const isTouch = this._platform.isTouchDevice();
     if (isTouch && this._trigger()?.nativeElement.contains(event.target as Node)) {
       this.show();
@@ -295,13 +325,23 @@ export class JigCalendar extends CalendarTemplates {
   }
 
   /**
-   * Shows the calendar popup. Only works if `inline` is `false`.
+   * Shows the calendar popup, or the platform's picker in native mode. Only works if `inline` is `false`.
    */
   public show() {
     if (this.inline()) {
       throw new JigError('calendar', 'cannot open inline calendar');
     }
     if (this.disabled() || this.readonly()) {
+      return;
+    }
+    const native = this._native()?.element.nativeElement as HTMLInputElement | undefined;
+    if (native) {
+      native.focus();
+      try {
+        native.showPicker();
+      } catch {
+        // Without a user gesture the browser refuses; focus is the fallback.
+      }
       return;
     }
     const popover = this._popover();
@@ -312,11 +352,14 @@ export class JigCalendar extends CalendarTemplates {
   }
 
   /**
-   * Hides the calendar popup. Only works if `inline` is `false`.
+   * Hides the calendar popup. Only works if `inline` is `false`; does nothing in native mode.
    */
   public hide() {
     if (this.inline()) {
       throw new JigError('calendar', 'cannot close inline calendar');
+    }
+    if (this.isNative()) {
+      return;
     }
     const popover = this._popover();
     if (!popover) {
@@ -389,14 +432,7 @@ export class JigCalendar extends CalendarTemplates {
     if (!parsed) {
       return;
     }
-    const date = clampToBounds(parsed, this.min(), this.max());
-    if (!this.showTime()) {
-      date.setHours(this.value()?.getHours() ?? 0);
-      date.setMinutes(this.value()?.getMinutes() ?? 0);
-      date.setSeconds(this.value()?.getSeconds() ?? 0);
-    } else if (!this.showSeconds()) {
-      date.setSeconds(this.value()?.getSeconds() ?? 0);
-    }
+    const date = this.keepHiddenTime(clampToBounds(parsed, this.min(), this.max()));
     // Skip if unchanged — prevents an echo loop when our own valueStr→input
     // write re-emits a (complete) valueChange for the value we just set.
     const current = this.value();
@@ -411,6 +447,34 @@ export class JigCalendar extends CalendarTemplates {
       return;
     }
     this.value.set(date);
+  }
+
+  /** Copies the time parts the field does not show from the current value onto `date`. */
+  private keepHiddenTime(date: Date): Date {
+    if (!this.showTime()) {
+      date.setHours(this.value()?.getHours() ?? 0);
+      date.setMinutes(this.value()?.getMinutes() ?? 0);
+      date.setSeconds(this.value()?.getSeconds() ?? 0);
+    } else if (!this.showSeconds()) {
+      date.setSeconds(this.value()?.getSeconds() ?? 0);
+    }
+    return date;
+  }
+
+  protected nativeValueChange(text: string | null) {
+    const parsed = parseNativeDate(text);
+    if (!parsed) {
+      this.value.set(null);
+      return;
+    }
+    const date = this.keepHiddenTime(clampToBounds(parsed, this.min(), this.max()));
+    if (date.getTime() !== this.value()?.getTime()) {
+      this.value.set(date);
+    }
+    const canonical = toNativeDate(date, this._nativeTime());
+    if (canonical !== text) {
+      this._native()?.value.set(canonical);
+    }
   }
 
   /** Replaces half-typed text with the value that is still set, so the input never shows another one. */
