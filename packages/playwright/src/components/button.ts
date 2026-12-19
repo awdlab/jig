@@ -1,4 +1,4 @@
-import { buttonControlTemplate } from '@awdlab/jig-themes/templates/button';
+import { buttonControlTemplate } from '@awdlab/jig/themes/templates/button';
 import { themeClasses } from '../utils/theme.js';
 import { JigHarness } from '../harness.js';
 

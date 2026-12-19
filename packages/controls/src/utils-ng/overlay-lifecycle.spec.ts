@@ -9,7 +9,7 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   OverlayLifecycle,
@@ -93,6 +93,8 @@ describe('OverlayLifecycle', () => {
     });
     document.body.innerHTML = '';
   });
+
+  afterEach(() => vi.unstubAllGlobals());
 
   it('starts closed and opens on demand', () => {
     const element = createElement();

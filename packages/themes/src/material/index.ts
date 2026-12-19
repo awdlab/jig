@@ -9,6 +9,7 @@ import {
 } from '@awdlab/jig-themes/material/api';
 import { avatarGroupStyles, avatarStyles } from '@awdlab/jig-themes/material/avatar';
 import { badgeStyles } from '@awdlab/jig-themes/material/badge';
+import { boardStyles } from '@awdlab/jig-themes/material/board';
 import {
   animation,
   backdrop,
@@ -52,6 +53,7 @@ import { progressStyles } from '@awdlab/jig-themes/material/progress';
 import { radioStyles } from '@awdlab/jig-themes/material/radio';
 import { radioGroupStyles } from '@awdlab/jig-themes/material/radio-group';
 import { ratingStyles } from '@awdlab/jig-themes/material/rating';
+import { recurrenceInputStyles } from '@awdlab/jig-themes/material/recurrence-input';
 import { scrollerStyles } from '@awdlab/jig-themes/material/scroller';
 import { selectStyles } from '@awdlab/jig-themes/material/select';
 import { selectButtonStyles } from '@awdlab/jig-themes/material/select-button';
@@ -111,6 +113,7 @@ export const material = createTheme(
     avatarStyles,
     backdrop,
     badgeStyles,
+    boardStyles,
     breadcrumbStyles,
     buttonGroupStyles,
     buttonStyles,
@@ -149,6 +152,7 @@ export const material = createTheme(
     radioGroupStyles,
     radioStyles,
     ratingStyles,
+    recurrenceInputStyles,
     resizableStyles,
     scrollerStyles,
     scrollShadowStyles,

@@ -36,6 +36,7 @@ import {
 } from '@awdlab/jig/utils-ng';
 import { tooltipControlTemplate } from '@awdlab/jig-themes/templates/tooltip';
 
+import { TooltipTemplates } from './tooltip-templates';
 import {
   relativeAnchorElementPosition,
   type RelativeAnchorElementPositionData,
@@ -51,7 +52,7 @@ import type { Placement } from '@floating-ui/dom';
   exportAs: 'jigTooltip',
   providers: [provideSelf(JigTooltip)],
 })
-export class JigTooltip extends JigBase<'tooltip'> implements OnDestroy {
+export class JigTooltip extends TooltipTemplates implements OnDestroy {
   protected readonly theme = null;
   private readonly _viewContainerRef = inject(ViewContainerRef);
   private readonly _config = inject(JIG_CONFIG);
@@ -59,14 +60,6 @@ export class JigTooltip extends JigBase<'tooltip'> implements OnDestroy {
   /** The ARIA attribute this directive last wrote, so it never removes an author's. */
   private _ownedAriaAttr: string | null = null;
 
-  /**
-   * The content of the tooltip, can be a string or a TemplateRef.
-   * If the value is falsy, the tooltip will not be shown.
-   * @alias jigTooltip
-   */
-  public readonly content = input<TemplateRef<unknown> | string | null | undefined>(null, {
-    alias: 'jigTooltip',
-  });
   /**
    * If set to `true`, the tooltip will only be shown if the anchor element is truncated. `""` is equivalent to `true`.
    * @alias jigTooltipShowOnlyIfTruncated

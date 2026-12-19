@@ -1,0 +1,367 @@
+@if (inline()) {
+  <ng-container *ngTemplateOutlet="panel"></ng-container>
+} @else {
+  <div
+    #field
+    role="button"
+    aria-haspopup="dialog"
+    [ptInt]="this"
+    [ptClass]="{ 'input-field': true, invalid: invalidState() }"
+    [id]="inputId()"
+    [attr.tabindex]="disabled() ? -1 : 0"
+    [attr.aria-expanded]="popover.open()"
+    [attr.aria-controls]="inputId() + '_popover'"
+    [attr.aria-label]="label()"
+    [attr.aria-labelledby]="fieldLabelledBy()"
+    [attr.aria-disabled]="disabled() ? 'true' : null"
+    [attr.aria-invalid]="invalidState() ? 'true' : null"
+    (click)="focusFromPointer($event)"
+    (keydown)="onKeyDown($event)"
+    (focusout)="potentiallyBlurred()"
+  >
+    <span [ptInt]="this" [ptClass]="'summary'" [id]="inputId() + '_summary'">{{ summary() }}</span>
+    <jig-icon defaultIcon="recurrence-trigger" [ptInt]="this" [ptDep]="'trigger-icon'" />
+  </div>
+  <jig-popover
+    #popover
+    [ptInt]="this"
+    [ptDep]="'popover'"
+    [anchor]="anchorElement"
+    [id]="inputId() + '_popover'"
+    (closing)="potentiallyBlurred()"
+  >
+    <ng-template #lazy>
+      <ng-container *ngTemplateOutlet="panel"></ng-container>
+    </ng-template>
+  </jig-popover>
+}
+
+<ng-template #panel>
+  @let r = rule();
+  <div
+    [ptInt]="this"
+    [ptClass]="{ panel: true, inline: inline() }"
+    [attr.role]="inline() ? 'group' : 'dialog'"
+    [attr.id]="inline() ? inputId() : null"
+    [attr.aria-label]="panelLabel()"
+    [attr.aria-labelledby]="labelledBy()"
+    (focusout)="potentiallyBlurred()"
+  >
+    <div
+      [ptInt]="this"
+      [ptClass]="'section'"
+      role="group"
+      [attr.aria-labelledby]="inputId() + '_repeat'"
+    >
+      <span [ptInt]="this" [ptClass]="'section-title'" [id]="inputId() + '_repeat'">
+        {{ i18n.recurrenceInput_sectionRepeat() }}
+      </span>
+      @let repeatLabel = inputId() + '_repeat' + (r?.freq ? ' ' + inputId() + '_every' : '');
+      <span [ptInt]="this" [ptClass]="'word'" [id]="inputId() + '_every'">
+        @if (r?.freq) {
+          {{ i18n.recurrenceInput_everyLabel() }}
+        }
+      </span>
+      <div [ptInt]="this" [ptClass]="'controls'">
+        @if (r?.freq) {
+          <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
+            <input
+              jigNumberInput
+              #intervalInput="jigNumberInput"
+              [ptInt]="this"
+              [ptDep]="'interval'"
+              [min]="1"
+              [labelledBy]="repeatLabel"
+              [value]="r?.interval ?? 1"
+              [disabled]="disabled()"
+              [readonly]="readonly()"
+              (valueChange)="setInterval($event, intervalInput)"
+            />
+          </jig-input-field>
+        }
+        <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
+          <jig-select
+            [ptInt]="this"
+            [ptDep]="'frequency'"
+            [labelledBy]="repeatLabel"
+            [options]="frequencyOptions()"
+            [value]="r?.freq ?? 'none'"
+            [disabled]="disabled()"
+            [readonly]="readonly()"
+            (valueChange)="setFrequency($event)"
+          />
+        </jig-input-field>
+      </div>
+
+      @if (r?.freq === 'weekly') {
+        <span [ptInt]="this" [ptClass]="'word'" [id]="inputId() + '_on'">
+          {{ i18n.recurrenceInput_on() }}
+        </span>
+        <div [ptInt]="this" [ptClass]="{ controls: true, weekdays: true }">
+          <jig-button-group
+            [ptInt]="this"
+            [ptDep]="'weekday-group'"
+            orientation="horizontal"
+            [attr.aria-labelledby]="inputId() + '_repeat ' + inputId() + '_on'"
+          >
+            @for (w of weekdays(); track w.day) {
+              <jig-toggle-button
+                [ptInt]="this"
+                [ptDep]="'weekday'"
+                [attr.data-testid]="'recurrence-weekday-' + w.day"
+                [label]="w.name"
+                [labelOn]="w.label"
+                [labelOff]="w.label"
+                [value]="w.active"
+                [disabled]="disabled()"
+                [readonly]="readonly() || w.last"
+                (valueChange)="toggleWeekday(w.day, $event)"
+              />
+            }
+          </jig-button-group>
+        </div>
+      }
+
+      @let choices = patternChoices();
+      @if (choices) {
+        @if (showPatternPicker()) {
+          <jig-radio-group
+            [ptInt]="this"
+            [ptDep]="'pattern'"
+            orientation="vertical"
+            [label]="i18n.recurrenceInput_patternLabel()"
+            [value]="patternMode()"
+            [disabled]="disabled()"
+            [readonly]="readonly()"
+            (valueChange)="setPatternMode($event)"
+          >
+            @for (mode of patternRows(); track mode) {
+              <jig-radio
+                [value]="mode"
+                [attr.data-testid]="'recurrence-pattern-' + mode"
+                [label]="choices[mode].phrase"
+              >
+                {{ patternWords()[mode] }}
+              </jig-radio>
+            }
+          </jig-radio-group>
+        } @else {
+          <span [ptInt]="this" [ptClass]="'word'">{{ patternWords()[patternMode()] }}</span>
+        }
+        @for (mode of patternRows(); track mode) {
+          @let off = disabled() || mode !== patternMode();
+          <div
+            [ptInt]="this"
+            [ptClass]="{ controls: true, 'pattern-fields': true }"
+            [attr.data-pattern]="mode"
+            [attr.data-active]="mode === patternMode() ? '' : null"
+          >
+            @if (mode === 'day') {
+              @if (r?.freq === 'yearly') {
+                <ng-container
+                  *ngTemplateOutlet="monthSelect; context: { $implicit: choices[mode].month, off }"
+                ></ng-container>
+              }
+              <jig-input-field [disabled]="off" [readonly]="readonly()">
+                <jig-select
+                  [ptInt]="this"
+                  [ptDep]="'month-day'"
+                  [label]="i18n.recurrenceInput_dayOfMonth()"
+                  [options]="monthDayOptions()"
+                  [value]="choices.day.pattern.byMonthDay"
+                  [disabled]="off"
+                  [readonly]="readonly()"
+                  (valueChange)="setMonthDay($event)"
+                />
+              </jig-input-field>
+            } @else {
+              <jig-input-field [disabled]="off" [readonly]="readonly()">
+                <jig-select
+                  [ptInt]="this"
+                  [ptDep]="'nth'"
+                  [label]="i18n.recurrenceInput_ordinal()"
+                  [options]="nthOptions()"
+                  [value]="choices.nth.pattern.nth"
+                  [disabled]="off"
+                  [readonly]="readonly()"
+                  (valueChange)="setNth($event)"
+                />
+              </jig-input-field>
+              <jig-input-field [disabled]="off" [readonly]="readonly()">
+                <jig-select
+                  [ptInt]="this"
+                  [ptDep]="'day-kind'"
+                  [label]="i18n.recurrenceInput_dayKindLabel()"
+                  [options]="dayKindOptions()"
+                  [value]="choices.nth.pattern.day"
+                  [disabled]="off"
+                  [readonly]="readonly()"
+                  (valueChange)="setDayKind($event)"
+                />
+              </jig-input-field>
+              @if (r?.freq === 'yearly') {
+                <span>{{ i18n.recurrenceInput_of() }}</span>
+                <ng-container
+                  *ngTemplateOutlet="monthSelect; context: { $implicit: choices[mode].month, off }"
+                ></ng-container>
+              }
+            }
+          </div>
+        }
+      }
+    </div>
+
+    @let showEnds = !!r?.freq && (showEndPicker() || endMode() !== 'never');
+    @if (!hideStart() || showEnds) {
+      <div
+        [ptInt]="this"
+        [ptClass]="'section'"
+        role="group"
+        [attr.aria-labelledby]="inputId() + '_range'"
+      >
+        <span [ptInt]="this" [ptClass]="'section-title'" [id]="inputId() + '_range'">
+          {{ i18n.recurrenceInput_sectionRange() }}
+        </span>
+        @if (!hideStart()) {
+          <span [ptInt]="this" [ptClass]="'word'" [id]="inputId() + '_starts'">
+            {{ i18n.recurrenceInput_starts() }}
+          </span>
+          <div [ptInt]="this" [ptClass]="'controls'">
+            <jig-input-field [disabled]="disabled()" [readonly]="readonly()">
+              <jig-calendar
+                #startCalendar
+                [ptInt]="this"
+                [ptDep]="'start'"
+                [labelledBy]="inputId() + '_starts'"
+                [value]="startDate()"
+                [showTime]="isTimed()"
+                [format]="dateFormat()"
+                [firstDayOfWeek]="firstDayOfWeek()"
+                [disabled]="disabled()"
+                [readonly]="readonly()"
+                (valueChange)="setStart($event)"
+                (focusout)="refillOnBlur(startCalendar, startDate())"
+              />
+            </jig-input-field>
+          </div>
+        }
+        @if (showEnds) {
+          <span [ptInt]="this" [ptClass]="'word'" [id]="inputId() + '_ends'">
+            {{ i18n.recurrenceInput_ends() }}
+          </span>
+          @if (showEndPicker()) {
+            <div [ptInt]="this" [ptClass]="'end-options'" [attr.data-rows]="endOptions().length">
+              <jig-radio-group
+                [ptInt]="this"
+                [ptDep]="'end'"
+                orientation="vertical"
+                [labelledBy]="inputId() + '_ends'"
+                [value]="endMode()"
+                [disabled]="disabled()"
+                [readonly]="readonly()"
+                (valueChange)="setEndMode($event)"
+              >
+                @for (mode of endOptions(); track mode) {
+                  <jig-radio
+                    [value]="mode"
+                    [attr.id]="inputId() + '_end_' + mode"
+                    [attr.data-testid]="'recurrence-end-' + mode"
+                  >
+                    @switch (mode) {
+                      @case ('never') {
+                        {{ i18n.recurrenceInput_never() }}
+                      }
+                      @case ('until') {
+                        {{ i18n.recurrenceInput_onDate() }}
+                      }
+                      @case ('count') {
+                        {{ i18n.recurrenceInput_after() }}
+                      }
+                    }
+                  </jig-radio>
+                }
+              </jig-radio-group>
+              @for (mode of endOptions(); track mode) {
+                <div [ptInt]="this" [ptClass]="'controls'" [attr.data-end]="mode">
+                  <ng-container
+                    *ngTemplateOutlet="endField; context: { $implicit: mode }"
+                  ></ng-container>
+                </div>
+              }
+            </div>
+          } @else {
+            <div [ptInt]="this" [ptClass]="'controls'" [attr.data-end]="endMode()">
+              <ng-container
+                *ngTemplateOutlet="endField; context: { $implicit: endMode() }"
+              ></ng-container>
+            </div>
+          }
+        }
+      </div>
+    }
+
+    @if (preview().length) {
+      <div [ptInt]="this" [ptClass]="'preview'">
+        <span>{{ i18n.recurrenceInput_next() }}</span>
+        @for (item of preview(); track $index) {
+          <span [ptInt]="this" [ptClass]="'preview-item'">{{ item }}</span>
+        }
+      </div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #endField let-mode>
+  @let off = disabled() || mode !== endMode();
+  @let endsLabel = inputId() + '_ends' + (showEndPicker() ? ' ' + inputId() + '_end_' + mode : '');
+  @if (mode === 'until') {
+    <jig-input-field [disabled]="off" [readonly]="readonly()">
+      <jig-calendar
+        #untilCalendar
+        [ptInt]="this"
+        [ptDep]="'until'"
+        [labelledBy]="endsLabel"
+        [value]="untilDate()"
+        [min]="startDate()"
+        [showTime]="isTimed()"
+        [format]="dateFormat()"
+        [firstDayOfWeek]="firstDayOfWeek()"
+        [disabled]="off"
+        [readonly]="readonly()"
+        (valueChange)="setUntil($event)"
+        (focusout)="refillOnBlur(untilCalendar, untilDate())"
+      />
+    </jig-input-field>
+  } @else if (mode === 'count') {
+    <jig-input-field [disabled]="off" [readonly]="readonly()">
+      <input
+        jigNumberInput
+        #countInput="jigNumberInput"
+        [ptInt]="this"
+        [ptDep]="'count'"
+        [min]="1"
+        [labelledBy]="endsLabel + ' ' + inputId() + '_times'"
+        [value]="count()"
+        [disabled]="off"
+        [readonly]="readonly()"
+        (valueChange)="setCount($event, countInput)"
+      />
+    </jig-input-field>
+    <span [id]="inputId() + '_times'">{{ timesLabel() }}</span>
+  }
+</ng-template>
+
+<ng-template #monthSelect let-month let-off="off">
+  <jig-input-field [disabled]="off" [readonly]="readonly()">
+    <jig-select
+      [ptInt]="this"
+      [ptDep]="'month'"
+      [label]="i18n.recurrenceInput_month()"
+      [options]="monthOptions()"
+      [value]="month"
+      [disabled]="off"
+      [readonly]="readonly()"
+      (valueChange)="setMonth($event)"
+    />
+  </jig-input-field>
+</ng-template>

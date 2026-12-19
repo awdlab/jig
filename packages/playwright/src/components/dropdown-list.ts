@@ -1,6 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { dropdownListControlTemplate } from '@awdlab/jig-themes/templates/dropdown-list';
+import { dropdownListControlTemplate } from '@awdlab/jig/themes/templates/dropdown-list';
 import { JigListBoxHarness } from './list-box.js';
 import { JigHarness } from '../harness.js';
 

@@ -37,6 +37,22 @@ const TYPEDOC = join(DOCS, '_generated/typedoc.json');
 const COMPONENTS = join(DOCS, 'components');
 const GUIDES = join(DOCS, 'guides');
 const THEME_TEMPLATES = join(REPO_ROOT, 'packages/themes/src/templates');
+/** Markdown tabs of a control page that are served as the control itself, not as concepts. */
+const CONTROL_TABS = new Set(['index.md', 'api.md', 'a11y.md']);
+/** The complex controls; TypeDoc names their modules `jig-<name>/<path>` (see tools/api-docs-gen.ts). */
+const PACKAGES = ['planner', 'editor', 'chart'].map(name => ({
+  name,
+  module: `jig-${name}/`,
+  importPath: `@awdlab/jig/${name}`,
+  src: join(REPO_ROOT, `packages/controls/src/${name}`),
+}));
+/** Classes whose usage is documented on another page's tab, relative to the components docs. */
+const USAGE_PAGES: Record<string, string> = {
+  'planner-header': 'planner/index.md',
+  'planner-item-type': 'planner/index.md',
+  'planner-decoration': 'planner/index.md',
+  'editor-toolbar': 'editor/index.md',
+};
 const AUTHORED = resolve(HERE, '../authored');
 const OUT = resolve(HERE, '../data/knowledge-pack.json');
 
@@ -150,8 +166,7 @@ function controlKind(cls: Any): 'control' | 'directive' {
  * in TypeDoc. Read it from the control's source: find the class declaration,
  * then the nearest preceding `selector:` in its decorator.
  */
-function selectorFor(modName: string, className: string, fallback: string): string {
-  const file = join(CONTROLS_SRC, `${modName}.ts`);
+function selectorFor(file: string, className: string, fallback: string): string {
   if (!existsSync(file)) return fallback;
   const src = readFileSync(file, 'utf-8');
   const classIdx = src.search(new RegExp(`class\\s+${className}\\b`));
@@ -199,33 +214,43 @@ function buildControls(): PackControl[] {
       if (!hasIoGroup) continue;
 
       const kind = controlKind(cls);
+      const modName = String(mod.name);
+      const pkg = PACKAGES.find(p => modName.startsWith(p.module));
       // Internal control name = last segment of the module path (e.g.
       // `select/select` -> `select`). One module can export several controls
       // (roving group + item); the later ones fall back to their own class name
       // so every entry stays individually addressable by `get_control`.
-      const moduleName = String(mod.name).split('/').pop()!;
-      const name = controls.some(c => c.name === moduleName)
-        ? identToScope(cls.name.replace(/^Jig/, ''))
-        : moduleName;
+      // Complex-control classes are named after their class (`JigPlannerHeader` -> `planner-header`).
+      const moduleName = modName.split('/').pop()!;
+      const name =
+        pkg || controls.some(c => c.name === moduleName)
+          ? identToScope(cls.name.replace(/^Jig/, ''))
+          : moduleName;
 
       const byId = new Map<number, Any>((cls.children ?? []).map((c: Any) => [c.id, c]));
       const inputs = groupProps(cls, 'Inputs', byId);
       const outputs = groupProps(cls, 'Outputs', byId);
 
-      const mdPath = join(COMPONENTS, name, 'index.md');
+      const mdPath = join(COMPONENTS, USAGE_PAGES[name] ?? `${name}/index.md`);
       const rawUsage = existsSync(mdPath) ? readFileSync(mdPath, 'utf-8') : '';
       const usage = stripPlaceholders(rawUsage);
       const classSummary = partsToText(cls.comment?.summary);
-      const summary = firstSentence(usage) || classSummary || `The ${cls.name} ${kind}.`;
+      const summary = pkg
+        ? firstSentence(classSummary) || firstSentence(usage) || `The ${cls.name} ${kind}.`
+        : firstSentence(usage) || classSummary || `The ${cls.name} ${kind}.`;
 
       const fallbackSelector = kind === 'control' ? `jig-${name}` : `[jig${pascal(name)}]`;
-      const selector = selectorFor(String(mod.name), cls.name, fallbackSelector);
+      const sourceFile = pkg
+        ? join(pkg.src, `${modName.slice(pkg.module.length)}.ts`)
+        : join(CONTROLS_SRC, `${modName}.ts`);
+      const selector = selectorFor(sourceFile, cls.name, fallbackSelector);
+      const importPath = pkg?.importPath ?? `@awdlab/jig/${modName.split('/')[0]}`;
 
       controls.push({
         name,
         className: cls.name,
         kind,
-        importPath: `@awdlab/jig/${String(mod.name).split('/')[0]}`,
+        importPath,
         selector,
         summary,
         usage,
@@ -273,6 +298,16 @@ function buildConcepts(): PackConcept[] {
   }
 
   walk(GUIDES, []);
+  // The extra tabs of the complex controls, such as theming, are concepts `<name>-<tab>`.
+  for (const { name } of PACKAGES) {
+    for (const file of readdirSync(join(COMPONENTS, name))) {
+      if (!file.endsWith('.md') || CONTROL_TABS.has(file)) continue;
+      const body = stripPlaceholders(readFileSync(join(COMPONENTS, name, file), 'utf-8'));
+      const tab = file.replace(/\.md$/, '');
+      const title = `${pascal(name)} ${tab.replace(/-/g, ' ')}`;
+      concepts.push({ slug: `${name}-${tab}`, title, body });
+    }
+  }
   concepts.sort((a, b) => a.slug.localeCompare(b.slug));
   return concepts;
 }
@@ -292,23 +327,36 @@ function identToScope(ident: string): string {
  */
 function buildThemeParts(): ThemePart[] {
   const parts: ThemePart[] = [];
-  for (const entry of readdirSync(THEME_TEMPLATES, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const file = join(THEME_TEMPLATES, entry.name, 'index.ts');
-    if (!existsSync(file)) continue;
-    const src = readFileSync(file, 'utf-8');
-    if (!src.includes('createControlTemplate')) continue;
+  const sources = [{ dir: THEME_TEMPLATES, entry: '@awdlab/jig/themes/templates' }];
+  for (const source of sources) {
+    for (const entry of readdirSync(source.dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const file = join(source.dir, entry.name, 'index.ts');
+      if (!existsSync(file)) continue;
+      const src = readFileSync(file, 'utf-8');
+      if (!src.includes('createControlTemplate')) continue;
 
-    const scope = src.match(/scope:\s*['"`]([^'"`]+)['"`]/)?.[1] ?? entry.name;
-    const classBlock = src.match(/classNames:\s*\[([\s\S]*?)\]/)?.[1] ?? '';
-    const classNames = [...classBlock.matchAll(/['"`]([^'"`]+)['"`]/g)].map(m => m[1]!);
-    const depBlock = src.match(/dependencies:\s*\[([\s\S]*?)\]/)?.[1] ?? '';
-    const dependencies = [...depBlock.matchAll(/([A-Za-z0-9_]+ControlTemplate)/g)].map(m =>
-      identToScope(m[1]!)
-    );
-    const supportsColor = classNames.includes('color-*');
+      const scope = src.match(/scope:\s*['"`]([^'"`]+)['"`]/)?.[1] ?? entry.name;
+      const classBlock = src.match(/classNames:\s*\[([\s\S]*?)\]/)?.[1] ?? '';
+      const classNames = [...classBlock.matchAll(/['"`]([^'"`]+)['"`]/g)].map(m => m[1]!);
+      const depBlock = src.match(/dependencies:\s*\[([\s\S]*?)\]/)?.[1] ?? '';
+      const dependencies = [
+        ...new Set(
+          [...depBlock.matchAll(/([A-Za-z0-9_]+ControlTemplate)/g)].map(m => identToScope(m[1]!))
+        ),
+      ];
+      const supportsColor = classNames.includes('color-*');
+      const templateImport = `${source.entry}/${entry.name}`;
 
-    parts.push({ name: entry.name, scope, classNames, dependencies, supportsColor });
+      parts.push({
+        name: entry.name,
+        scope,
+        templateImport,
+        classNames,
+        dependencies,
+        supportsColor,
+      });
+    }
   }
   parts.sort((a, b) => a.name.localeCompare(b.name));
   return parts;

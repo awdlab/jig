@@ -1,12 +1,7 @@
-import {
-  afterRenderEffect,
-  Component,
-  contentChild,
-  input,
-  signal,
-  TemplateRef,
-} from '@angular/core';
-import { JigBase, provideSelf } from '@awdlab/jig/base';
+import { afterRenderEffect, Component, input, signal } from '@angular/core';
+import { provideSelf } from '@awdlab/jig/base';
+
+import { TabTemplates } from './tab-templates';
 
 /**
  * @category control
@@ -18,7 +13,7 @@ import { JigBase, provideSelf } from '@awdlab/jig/base';
 
   providers: [provideSelf(JigTab)],
 })
-export class JigTab extends JigBase<'tabs'> {
+export class JigTab extends TabTemplates {
   protected readonly theme = null;
   /**
    * The unique identifier for the tab.
@@ -29,9 +24,6 @@ export class JigTab extends JigBase<'tabs'> {
    * Useful for accessing the {@link tabId} in a safe way, without worrying about timing.
    */
   public readonly safeTabId = signal<string | null>(null);
-
-  public readonly content = contentChild<TemplateRef<unknown>>('content');
-  public readonly header = contentChild<TemplateRef<unknown>>('header');
 
   constructor() {
     super();

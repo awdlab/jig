@@ -26,7 +26,7 @@ const OUT_DIR = '../../apps/docs/src/app/docs/_generated';
 const options: TypeDocOptions = {
   tsconfig: './tsconfig.typedoc.json',
   entryPoints: ['./src/**/*.ts'],
-  exclude: ['**/tests/**', '**/*.spec.ts', '**/*.test.ts'],
+  exclude: ['**/tests/**', '**/*.spec.ts', '**/*.test.ts', '**/test-setup.ts'],
   searchInComments: true,
   outputs: [
     {
@@ -276,12 +276,23 @@ async function convertProject(project: ProjectReflection) {
   );
 }
 
+/** Complex controls whose modules the docs pages reference as `jig-<name>[/…]`. */
+const COMPLEX_CONTROLS = ['planner', 'editor', 'chart'];
+
+function renameModules(project: ProjectReflection) {
+  for (const module of project.children ?? []) {
+    const [first] = module.name.split('/');
+    if (first && COMPLEX_CONTROLS.includes(first)) module.name = `jig-${module.name}`;
+  }
+}
+
 async function run() {
   const { app, project } = await parseTsDocs();
   if (!project) {
     console.error('Failed to parse TypeScript documentation');
     return;
   }
+  renameModules(project);
   await convertProject(project);
   await app.generateOutputs(project);
   await writeTypeMatrix(`${OUT_DIR}/type-matrix.json`);

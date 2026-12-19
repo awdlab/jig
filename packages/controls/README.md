@@ -15,21 +15,20 @@ no `@Input()`/`@Output()` decorators, no `ControlValueAccessor` boilerplate.
 <a href="https://jig.awdlab.dev/#component-gallery"><img src="https://raw.githubusercontent.com/awdlab/jig/main/.github/assets/components-light.png" alt="Button, switch, slider, select, chip, tag, avatar, progress, tooltip, checkbox, tabs and input" width="880" /></a>
 
 Controls ship **zero component CSS**: behavior, accessibility, and named style scopes live
-here; styling comes from
-[`@awdlab/jig-themes`](https://www.npmjs.com/package/@awdlab/jig-themes), which
-is required at runtime.
+here; styling comes from the themes under `@awdlab/jig/themes/*`, which this package
+installs for you.
 
 ## Install
 
 ```bash
-pnpm add @awdlab/jig @awdlab/jig-themes
+pnpm add @awdlab/jig
 ```
 
 ## Usage
 
 ```ts
 import { provideJigControls } from '@awdlab/jig/api/ng';
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 
 // in your ApplicationConfig providers:
 provideJigControls({ theme: { preset: nova } });

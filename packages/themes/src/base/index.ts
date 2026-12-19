@@ -3,6 +3,7 @@ import { accordionPanelStyles } from '@awdlab/jig-themes/base/accordion-panel';
 import { movableStyles, resizableStyles, scrollShadowStyles } from '@awdlab/jig-themes/base/api';
 import { avatarGroupStyles, avatarStyles } from '@awdlab/jig-themes/base/avatar';
 import { badgeStyles } from '@awdlab/jig-themes/base/badge';
+import { boardStyles } from '@awdlab/jig-themes/base/board';
 import { breadcrumbStyles } from '@awdlab/jig-themes/base/breadcrumb';
 import { buttonStyles } from '@awdlab/jig-themes/base/button';
 import { buttonGroupStyles } from '@awdlab/jig-themes/base/button-group';
@@ -38,6 +39,7 @@ import { progressStyles } from '@awdlab/jig-themes/base/progress';
 import { radioStyles } from '@awdlab/jig-themes/base/radio';
 import { radioGroupStyles } from '@awdlab/jig-themes/base/radio-group';
 import { ratingStyles } from '@awdlab/jig-themes/base/rating';
+import { recurrenceInputStyles } from '@awdlab/jig-themes/base/recurrence-input';
 import { scrollerStyles } from '@awdlab/jig-themes/base/scroller';
 import { selectStyles } from '@awdlab/jig-themes/base/select';
 import { selectButtonStyles } from '@awdlab/jig-themes/base/select-button';
@@ -68,6 +70,7 @@ export const baseStyles = {
   avatar: avatarStyles,
   avatarGroup: avatarGroupStyles,
   badge: badgeStyles,
+  board: boardStyles,
   breadcrumb: breadcrumbStyles,
   button: buttonStyles,
   buttonGroup: buttonGroupStyles,
@@ -104,6 +107,7 @@ export const baseStyles = {
   radio: radioStyles,
   radioGroup: radioGroupStyles,
   rating: ratingStyles,
+  recurrenceInput: recurrenceInputStyles,
   resizable: resizableStyles,
   scroller: scrollerStyles,
   scrollShadow: scrollShadowStyles,

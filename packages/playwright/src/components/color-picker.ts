@@ -1,4 +1,4 @@
-import { colorPickerControlTemplate } from '@awdlab/jig-themes/templates/color-picker';
+import { colorPickerControlTemplate } from '@awdlab/jig/themes/templates/color-picker';
 import { themeClasses } from '../utils/theme.js';
 import { JIG_CLASSES } from '../utils/classes.js';
 import { JigInputHarness } from './input.js';

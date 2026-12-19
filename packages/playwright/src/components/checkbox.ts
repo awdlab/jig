@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { checkboxControlTemplate } from '@awdlab/jig-themes/templates/checkbox';
+import { checkboxControlTemplate } from '@awdlab/jig/themes/templates/checkbox';
 import { themeClasses } from '../utils/theme.js';
 import { JigHarness } from '../harness.js';
 

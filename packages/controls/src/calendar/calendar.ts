@@ -98,6 +98,12 @@ export class JigCalendar extends CalendarTemplates {
    */
   public readonly format = input('MM/dd/yyyy');
   /**
+   * Space-separated ids of elements that describe the control, such as a `jig-hint`'s `controlId`.
+   * Set as `aria-describedby` on the date input, or on the calendar group when {@link inline}.
+   * @default null
+   */
+  public readonly describedBy = input<string | null>(null);
+  /**
    * The earliest selectable date, compared by day. Earlier days render disabled but stay navigable.
    * A signal forms `min()` rule binds here automatically.
    * @default null
@@ -272,8 +278,10 @@ export class JigCalendar extends CalendarTemplates {
    * calendar is wrapped in a `jig-input-field` — the outer field delegates the
    * click here (with the real coordinates) instead of synthesising a
    * coordinate-less click. Invoked by the calendar's own field click too.
+   * An inline calendar claims the click so its days and buttons handle it themselves.
    */
   public override focusFromPointer(event: MouseEvent): boolean {
+    if (this.inline()) return true;
     const isTouch = this._platform.isTouchDevice();
     if (isTouch && this._trigger()?.nativeElement.contains(event.target as Node)) {
       this.show();

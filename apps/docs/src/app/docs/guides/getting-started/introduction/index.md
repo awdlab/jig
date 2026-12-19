@@ -25,7 +25,7 @@ That split buys you three things:
 
 - **50+ controls** — inputs, actions, overlays, data display, layout, feedback, navigation.
 - **Three presets** — `nova` (fully themed, dark-mode aware), `shade` (a shadcn-style
-  theme), and `material` (Material Design 3) — all from `@awdlab/jig-themes`.
+  theme), and `material` (Material Design 3) — all from `@awdlab/jig/themes`.
 - **Opt-in features** — toasts, snackbars, default icons, and automatic dark mode are each
   enabled by a `with*()` feature you pass to the provider. You only ship what you use.
 

@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { paginatorControlTemplate } from '@awdlab/jig-themes/templates/paginator';
+import { paginatorControlTemplate } from '@awdlab/jig/themes/templates/paginator';
 import { themeClasses } from '../utils/theme.js';
 import { JigHarness } from '../harness.js';
 import { JigItemViewHarness } from './item-view.js';

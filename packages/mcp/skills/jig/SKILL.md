@@ -32,6 +32,16 @@ use its tools as the source of truth.
 
 - **Signals, not decorators** — controls use `input()` / `model()` / `output()`.
   Bind values two-way with the signal model, e.g. `[(value)]="mySignal"`.
+- **Planner is its own subpath** — the calendar planner (`jig-planner`,
+  `jig-planner-header`) comes from `@awdlab/jig/planner`, its styles from
+  `@awdlab/jig/themes/nova/planner`: add them with `nova.with(novaPlanner)`. It
+  never changes your items; apply the `itemMoved` / `itemResized` /
+  `rangeSelected` events yourself. Look it up with `get_control` (`planner`) and
+  the `planner-*` concepts.
+- **Editor and chart are their own subpaths too** — `jig-editor` (Tiptap) comes from
+  `@awdlab/jig/editor` with `nova.with(novaEditor)`, `jig-chart` (Chart.js) from `@awdlab/jig/chart`
+  with `nova.with(novaChart)`. Look them up with `get_control` (`editor`, `chart`) and the
+  `editor-*` / `chart-*` concepts.
 - **Field chrome** — wrap form controls (`jig-select`, `input[jigInput]`,
   `input[jigNumberInput]`, …) in `jig-input-field` for label/hint/error.
 - **The id lives on the control** — `id` on a `jigInput`, `inputId` on every

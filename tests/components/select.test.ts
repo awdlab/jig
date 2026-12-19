@@ -1,5 +1,5 @@
 import { JigSelectHarness } from '@awdlab/jig-playwright';
-import test, { expect } from '@playwright/test';
+import test, { expect, type Page } from '@playwright/test';
 
 import { exampleData } from '../helper/data';
 import { expectNoA11yViolations } from '../helper/axe';
@@ -822,4 +822,264 @@ test('a projected editable input keeps its own id', async ({ page }) => {
   });
 
   await expect(page.getByRole('combobox', { name: 'City' })).toHaveAttribute('id', 'city');
+});
+
+const FALSY_OPTIONS = [
+  { label: 'Empty', value: '' },
+  { label: 'Zero', value: 0 },
+  { label: 'Alpha', value: 'a' },
+  { label: 'Beta', value: 'b' },
+];
+
+test.describe('falsy option values', () => {
+  for (const [value, label] of [
+    ['', 'Empty'],
+    [0, 'Zero'],
+  ] as const) {
+    test(`single: the option with value ${JSON.stringify(value)} is displayed and selected`, async ({
+      page,
+    }) => {
+      await loadComponent(
+        page,
+        {
+          template: `<jig-select [options]="inputs().options" [value]="inputs().value" />`,
+          imports: ['select'],
+        },
+        { inputs: { options: FALSY_OPTIONS, value } }
+      );
+
+      const select = new JigSelectHarness(page.locator('jig-select').first());
+      await select.expectSelectedItemText(label);
+      await select.open();
+      await expect(select.listBox.itemSelected).toHaveCount(1);
+      await expect(select.listBox.itemSelected).toHaveText(label);
+      await expect(select.listBox.item.filter({ hasText: label })).toHaveAttribute(
+        'aria-selected',
+        'true'
+      );
+    });
+  }
+
+  test('multiple: options with value "" and 0 are displayed and selected', async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `<jig-select [multiple]="true" [options]="inputs().options" [value]="inputs().value" />`,
+        imports: ['select'],
+      },
+      { inputs: { options: FALSY_OPTIONS, value: ['', 0] } }
+    );
+
+    const select = new JigSelectHarness(page.locator('jig-select').first());
+    await expect(select.combobox).toContainText('Empty');
+    await expect(select.combobox).toContainText('Zero');
+    await select.open();
+    await expect(select.listBox.itemSelected).toHaveCount(2);
+  });
+});
+
+test.describe('multiple with an unknown value', () => {
+  const template = `
+    <jig-select
+      [multiple]="true"
+      [options]="inputs().options"
+      [value]="inputs().value"
+      (valueChange)="output('value', $event)" />`;
+
+  test('does not throw, skips the unknown value and keeps it in the model', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const handle = await loadComponent(
+      page,
+      { template, imports: ['select'] },
+      { inputs: { options: FALSY_OPTIONS, value: ['a', 'gone'] } }
+    );
+
+    const select = new JigSelectHarness(page.locator('jig-select').first());
+    await expect(select.combobox).toContainText('Alpha');
+    await expect(select.combobox).not.toContainText('gone');
+
+    await select.open();
+    await expect(select.listBox.itemSelected).toHaveCount(1);
+    await select.clickItemByText('Beta', false);
+
+    expect((await handle.getOutputLog())['value']?.at(-1)).toEqual(['gone', 'a', 'b']);
+    expect(errors).toEqual([]);
+  });
+
+  test('renders an empty selection when every value is unknown', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await loadComponent(
+      page,
+      { template, imports: ['select'] },
+      { inputs: { options: FALSY_OPTIONS, value: ['gone'] } }
+    );
+
+    const select = new JigSelectHarness(page.locator('jig-select').first());
+    await select.open();
+    await expect(select.listBox.itemSelected).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('popup position', () => {
+  const SHORT = ['Alpha', 'Bravo', 'Charlie', 'Delta'];
+  const LONG = Array.from({ length: 200 }, (_, i) => `Option ${i + 1}`);
+
+  async function openSelect(
+    page: Page,
+    opts: { width?: number; height: number; top: number; options: string[]; css?: string }
+  ) {
+    const width = opts.width ?? 1280;
+    await page.setViewportSize({ width, height: opts.height });
+    await loadComponent(
+      page,
+      {
+        template: `
+          <div style="padding: ${opts.top}px 0 0 ${width > 600 ? 400 : 20}px">
+            <jig-input-field style="width: 240px;"><jig-select [options]="inputs().options" /></jig-input-field>
+          </div>`,
+        imports: ['select', 'inputField'],
+      },
+      { inputs: { options: opts.options } }
+    );
+    if (opts.css) {
+      await page.addStyleTag({ content: opts.css });
+    }
+    const select = new JigSelectHarness(page.locator('jig-select').first());
+    const field = (await page.locator('jig-input-field').boundingBox())!;
+    await select.open();
+    const popup = (await select.dropdown.popover.boundingBox())!;
+    return { select, field, popup };
+  }
+
+  for (const height of [800, 600]) {
+    test(`opens under its field in a ${height}px viewport and is as tall as its content`, async ({
+      page,
+    }) => {
+      const { field, popup } = await openSelect(page, { height, top: 150, options: SHORT });
+      const fieldBottom = field.y + field.height;
+      expect(popup.y).toBeGreaterThanOrEqual(fieldBottom - 2);
+      expect(popup.y).toBeLessThanOrEqual(fieldBottom + 12);
+      expect(Math.abs(popup.x - field.x)).toBeLessThanOrEqual(4);
+      // The select's minimum height is 250px; the room around it must not stretch it further.
+      expect(popup.height).toBeLessThanOrEqual(260);
+    });
+  }
+
+  test('flips above a field near the bottom and stays next to it', async ({ page }) => {
+    const { field, popup } = await openSelect(page, { height: 800, top: 560, options: SHORT });
+    expect(popup.y + popup.height).toBeLessThanOrEqual(field.y + 2);
+    expect(popup.y + popup.height).toBeGreaterThanOrEqual(field.y - 12);
+    expect(popup.height).toBeLessThanOrEqual(260);
+  });
+
+  test('a long list is capped by the room below and scrolls', async ({ page }) => {
+    const { select, field, popup } = await openSelect(page, {
+      height: 600,
+      top: 150,
+      options: LONG,
+    });
+    expect(popup.y).toBeGreaterThanOrEqual(field.y + field.height - 2);
+    expect(popup.y + popup.height).toBeLessThanOrEqual(600);
+    expect(popup.height).toBeGreaterThan(250);
+    const listBox = select.listBox.locator;
+    expect(await listBox.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  });
+
+  test('padded popup content does not push the popup away from its field', async ({ page }) => {
+    const { field, popup } = await openSelect(page, {
+      height: 800,
+      top: 150,
+      options: SHORT,
+      css: '[popover] > * { padding-block: 16px !important; }',
+    });
+    expect(popup.y).toBeGreaterThanOrEqual(field.y + field.height - 2);
+    expect(popup.y).toBeLessThanOrEqual(field.y + field.height + 12);
+    expect(Math.abs(popup.x - field.x)).toBeLessThanOrEqual(4);
+  });
+
+  // Padding and border on the popup add to its height, so a list sized to the room must still fit it.
+  for (const [width, height] of [
+    [1280, 800],
+    [1280, 600],
+    [375, 667],
+  ]) {
+    test(`a long list with a padded popup stays attached in ${width}x${height}`, async ({
+      page,
+    }) => {
+      const long = Array.from({ length: 419 }, (_, i) => `Option ${i + 1}`);
+      const { field, popup } = await openSelect(page, {
+        width,
+        height,
+        top: Math.round(height / 2) - 60,
+        options: long,
+        css: '[popover] { padding-block: 4px !important; box-sizing: content-box !important; }',
+      });
+      const fieldBottom = field.y + field.height;
+      const below = Math.abs(popup.y - fieldBottom) <= 12;
+      const above = Math.abs(popup.y + popup.height - field.y) <= 12;
+      expect(below || above, 'adjacent to the field, below or above').toBe(true);
+      expect(popup.y).toBeGreaterThanOrEqual(0);
+      expect(popup.y + popup.height).toBeLessThanOrEqual(height);
+      expect(Math.abs(popup.x - field.x)).toBeLessThanOrEqual(6);
+    });
+  }
+
+  // In a dialog the field sits mid-viewport: the list flips above it and its content must scroll, not overflow.
+  for (const [count, width, height, filler] of [
+    [419, 1280, 600, 120],
+    [419, 1280, 600, 240],
+    [419, 375, 667, 120],
+    [60, 1280, 600, 240],
+    [60, 375, 667, 240],
+  ]) {
+    test(`a ${count} option list in a dialog scrolls inside the room in ${width}x${height} (${filler}px above)`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await loadComponent(
+        page,
+        {
+          template: `
+            <jig-dialog title="Dialog" [open]="true" [modal]="true" [size]="{ width: '420px', maxWidth: '95vw' }">
+              <div style="height: ${filler}px"></div>
+              <jig-input-field><jig-select [options]="inputs().options" /></jig-input-field>
+              <div style="height: 30px"></div>
+            </jig-dialog>`,
+          imports: ['dialog', 'select', 'inputField'],
+        },
+        { inputs: { options: Array.from({ length: count }, (_, i) => `Option ${i + 1}`) } }
+      );
+      const select = new JigSelectHarness(page.locator('jig-select').first());
+      const field = (await page.locator('jig-input-field').boundingBox())!;
+      await select.open();
+      // The popup keeps moving until its size has settled.
+      await expect
+        .poll(async () => (await select.dropdown.popover.boundingBox())!.height)
+        .toBeGreaterThan(0);
+      await page.waitForTimeout(300);
+      const popup = (await select.dropdown.popover.boundingBox())!;
+      const below = Math.abs(popup.y - (field.y + field.height)) <= 14;
+      const above = Math.abs(popup.y + popup.height - field.y) <= 14;
+      expect(below || above, 'adjacent to the field, below or above').toBe(true);
+      expect(popup.y).toBeGreaterThanOrEqual(0);
+      expect(popup.y + popup.height).toBeLessThanOrEqual(height);
+      expect(Math.abs(popup.x - field.x)).toBeLessThanOrEqual(6);
+      const content = await select.dropdown.popover.evaluate(el => {
+        const first = el.firstElementChild as HTMLElement;
+        const list = el.querySelector('jig-list-box') as HTMLElement;
+        return {
+          contentHeight: first.getBoundingClientRect().height,
+          wrapperHeight: el.getBoundingClientRect().height,
+          scrolls: list.scrollHeight > list.clientHeight,
+        };
+      });
+      expect(content.scrolls, 'the list scrolls inside the popup').toBe(true);
+      expect(content.contentHeight, 'content stays inside the popup').toBeLessThanOrEqual(
+        content.wrapperHeight + 1
+      );
+    });
+  }
 });

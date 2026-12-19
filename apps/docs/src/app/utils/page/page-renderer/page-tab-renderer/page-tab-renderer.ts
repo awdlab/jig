@@ -1,8 +1,10 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, effect, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { JigBreadcrumb } from '@awdlab/jig/breadcrumb';
+import { JigMessage } from '@awdlab/jig/message';
+import { JigTag } from '@awdlab/jig/tag';
 import { JigTab, JigTabs } from '@awdlab/jig/tabs';
 import { filter } from 'rxjs';
 
@@ -29,6 +31,9 @@ import type { BreadcrumbItem } from '@awdlab/jig/breadcrumb';
     NgComponentOutlet,
     JigBreadcrumb,
     JigDocsSourceLink,
+    JigTag,
+    JigMessage,
+    RouterLink,
   ],
   host: {
     class: 'min-w-0 w-full h-full flex flex-col pt-[5.5rem]',
@@ -41,6 +46,7 @@ export class JigDocsPageTabRenderer {
   private readonly _breadcrumb = inject(BreadcrumbService);
   protected readonly tab = this._activatedRoute.snapshot.data['tab'] as JigDocsTab | undefined;
   protected readonly page = this._activatedRoute.snapshot.data['page'] as JigDocsTabPage;
+  protected readonly beta = this._activatedRoute.snapshot.data['beta'] === true;
 
   private _first = true;
 
@@ -73,15 +79,15 @@ export class JigDocsPageTabRenderer {
   protected readonly breadcrumbItems = computed<BreadcrumbItem[]>(() => {
     return [
       {
-        id: this.tab ? safeRoutePath(this.tab.title) : 'all',
+        id: this.tab ? `tab-${safeRoutePath(this.tab.title)}` : 'all',
         label: this.tab ? this.tab.title : 'All Components',
       },
       {
-        id: safeRoutePath(this.page.title),
+        id: `page-${safeRoutePath(this.page.title)}`,
         label: this.page.title,
       },
       {
-        id: this.activeTab(),
+        id: `view-${this.activeTab()}`,
         label: this.activeTab(),
       },
     ];
@@ -123,11 +129,21 @@ export class JigDocsPageTabRenderer {
         return;
       }
       const tab = this.page.tabs.find(x => x.title === activeTab);
-      void this._router.navigate([
+      const target = this._router.createUrlTree([
         this.tab ? safeRoutePath(this.tab.title) : '',
         safeRoutePath(this.page.title),
         ...(tab?.default ? [] : [safeRoutePath(activeTab)]),
       ]);
+      // Already there, e.g. via a link with a fragment that navigating again would drop.
+      const exact = {
+        paths: 'exact',
+        queryParams: 'ignored',
+        fragment: 'ignored',
+        matrixParams: 'ignored',
+      } as const;
+      if (!this._router.isActive(target, exact)) {
+        void this._router.navigateByUrl(target);
+      }
     });
   }
 }

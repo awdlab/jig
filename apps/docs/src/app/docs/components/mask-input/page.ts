@@ -39,6 +39,17 @@ export const MaskInputPage: JigDocsPage = {
         'Accessible description of an editable segment; the name, min, and max placeholders are filled with the segment name and its allowed range.',
       optionSeparator:
         'Separator inserted between allowed options when listing them; the surrounding spaces are significant.',
+      segment: {
+        day: 'Accessible name of the day segment in date masks.',
+        month: 'Accessible name of the month segment in date masks.',
+        year: 'Accessible name of the year segment in date masks.',
+        hour24: 'Accessible name of the hour segment in 24-hour time masks.',
+        hour12: 'Accessible name of the hour segment in 12-hour time masks.',
+        minute: 'Accessible name of the minute segment in time masks.',
+        second: 'Accessible name of the second segment in time masks.',
+        period: 'Accessible name of the AM/PM segment in 12-hour time masks.',
+        fractionalSecond: 'Accessible name of the millisecond segment in time masks.',
+      },
     }),
   ],
 };

@@ -13,23 +13,32 @@ import {
 import { notifyDirectionChanged, Platform, ThemeService } from '@awdlab/jig/api/ng';
 import { JigColorPicker } from '@awdlab/jig/color-picker';
 import { JigSelectButton } from '@awdlab/jig/select-button';
-import { createTheme, createThemePart } from '@awdlab/jig-themes/api';
-import { nova } from '@awdlab/jig-themes/nova';
+import { createTheme, createThemePart } from '@awdlab/jig/themes/api';
+import { nova } from '@awdlab/jig/themes/nova';
+import { novaChart } from '@awdlab/jig/themes/nova/chart';
+import { novaEditor } from '@awdlab/jig/themes/nova/editor';
+import { novaPlanner } from '@awdlab/jig/themes/nova/planner';
 import {
   colorsTemplate as novaColorsTemplate,
   coral,
   novaColorValues,
-} from '@awdlab/jig-themes/nova/base';
-import { createShadeColorPart, shade } from '@awdlab/jig-themes/shade';
-import { zinc } from '@awdlab/jig-themes/shade/base';
-import { material } from '@awdlab/jig-themes/material';
+} from '@awdlab/jig/themes/nova/base';
+import { createShadeColorPart, shade } from '@awdlab/jig/themes/shade';
+import { shadeChart } from '@awdlab/jig/themes/shade/chart';
+import { shadeEditor } from '@awdlab/jig/themes/shade/editor';
+import { shadePlanner } from '@awdlab/jig/themes/shade/planner';
+import { zinc } from '@awdlab/jig/themes/shade/base';
+import { material } from '@awdlab/jig/themes/material';
+import { materialChart } from '@awdlab/jig/themes/material/chart';
+import { materialEditor } from '@awdlab/jig/themes/material/editor';
+import { materialPlanner } from '@awdlab/jig/themes/material/planner';
 import {
   colorsTemplate as materialColorsTemplate,
   material as materialColorPart,
   materialColorValues,
-} from '@awdlab/jig-themes/material/base';
+} from '@awdlab/jig/themes/material/base';
 
-import type { Theme } from '@awdlab/jig-themes';
+import type { Theme } from '@awdlab/jig/themes';
 
 export type ThemeOptionId = 'nova' | 'shade' | 'material';
 
@@ -114,7 +123,7 @@ const THEME_OPTIONS: readonly ThemeOption[] = [
   },
 ];
 
-function buildNovaTheme(hex: string | null, surfaceHex: string | null): Theme {
+function buildNovaBaseTheme(hex: string | null, surfaceHex: string | null): Theme {
   if (hex == null && surfaceHex == null) {
     return nova;
   }
@@ -132,7 +141,7 @@ function buildNovaTheme(hex: string | null, surfaceHex: string | null): Theme {
   );
 }
 
-function buildMaterialTheme(hex: string | null, surfaceHex: string | null): Theme {
+function buildMaterialBaseTheme(hex: string | null, surfaceHex: string | null): Theme {
   if (hex == null && surfaceHex == null) {
     return material;
   }
@@ -149,7 +158,7 @@ function buildMaterialTheme(hex: string | null, surfaceHex: string | null): Them
   );
 }
 
-function buildShadeTheme(hex: string | null): Theme {
+function buildShadeBaseTheme(hex: string | null): Theme {
   if (hex == null) {
     return shade;
   }
@@ -158,6 +167,23 @@ function buildShadeTheme(hex: string | null): Theme {
     shade.parts.map(part => (part === zinc ? createShadeColorPart(hex) : part)),
     shade.meta
   );
+}
+
+// The docs also render the planner, the editor and the chart, so every theme carries their parts.
+function buildNovaTheme(hex: string | null, surfaceHex: string | null): Theme {
+  return buildNovaBaseTheme(hex, surfaceHex).with(novaPlanner, novaEditor, novaChart);
+}
+
+function buildMaterialTheme(hex: string | null, surfaceHex: string | null): Theme {
+  return buildMaterialBaseTheme(hex, surfaceHex).with(
+    materialPlanner,
+    materialEditor,
+    materialChart
+  );
+}
+
+function buildShadeTheme(hex: string | null): Theme {
+  return buildShadeBaseTheme(hex).with(shadePlanner, shadeEditor, shadeChart);
 }
 
 /** Nova is the default when nothing valid is stored. */

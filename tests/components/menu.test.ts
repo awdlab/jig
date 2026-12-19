@@ -278,3 +278,53 @@ test('popover menu focuses its first item on open', async ({ page }) => {
   await page.locator('button').first().click();
   await expect(rootMenu(page).getItemByLabel('Item 1')).toBeFocused();
 });
+
+const TOGGLE_TEMPLATE = `
+  <button #anchor (click)="menu.toggle()">Toggle Menu</button>
+  <jig-menu #menu [popover]="true" [anchor]="anchor" [items]="inputs().items" />
+`;
+
+test('toggle() from the trigger button opens, closes and reopens the menu', async ({ page }) => {
+  await loadComponent(
+    page,
+    { template: TOGGLE_TEMPLATE, imports: ['menu'] },
+    { inputs: { items: ITEMS } }
+  );
+
+  const anchor = page.locator('button').first();
+  const menu = rootMenu(page);
+
+  await anchor.click();
+  await menu.expectOpened();
+  await expect(anchor).toHaveAttribute('aria-expanded', 'true');
+
+  await anchor.click();
+  await menu.expectOpened(false);
+  await expect(anchor).toHaveAttribute('aria-expanded', 'false');
+
+  await anchor.click();
+  await menu.expectOpened();
+});
+
+test('toggle() works from the keyboard', async ({ page }) => {
+  await loadComponent(
+    page,
+    { template: TOGGLE_TEMPLATE, imports: ['menu'] },
+    { inputs: { items: ITEMS } }
+  );
+
+  const anchor = page.locator('button').first();
+  const menu = rootMenu(page);
+
+  await anchor.focus();
+  await page.keyboard.press('Enter');
+  await menu.expectOpened();
+  await expect(menu.getItemByLabel('Item 1')).toBeFocused();
+
+  await page.keyboard.press('Escape');
+  await menu.expectOpened(false);
+
+  await anchor.focus();
+  await page.keyboard.press('Space');
+  await menu.expectOpened();
+});

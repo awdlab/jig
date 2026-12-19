@@ -345,6 +345,26 @@ test('clicking the OUTER input-field padding around a calendar selects the neare
   }
 });
 
+test('an inline calendar inside an input field keeps its own clicks', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-input-field><jig-calendar [inline]="true" [value]="inputs().value" (valueChange)="output('value', $event)" /></jig-input-field>`,
+      imports: ['inputField', 'calendar'],
+    },
+    { inputs: { value: new Date(2025, 7, 18, 12, 0, 0) } }
+  );
+
+  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+  await calendar.selectDay(20);
+  await calendar.expectDate('2025', 'August', '20');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  await expect(calendar.daySelected).toBeFocused();
+  await calendar.nextButton.click();
+  await calendar.currentMonth.expectSelectedItemText('September');
+  expect((await handle.getOutputLog())['value']).toEqual([new Date(2025, 7, 20, 12, 0, 0)]);
+});
+
 test('first day of week', async ({ page }, testInfo) => {
   await page.clock.setFixedTime(new Date('2025-08-18T12:13:14'));
 
@@ -667,7 +687,9 @@ for (const { name, attributes, value } of [
     await mask.press('Backspace');
     await page.getByRole('button', { name: 'elsewhere' }).focus();
 
-    await expect(page.locator('jig-calendar jig-mask-input').first()).not.toContainText('Y');
+    await expect
+      .poll(async () => (await mask.sections.allInnerTexts()).join(''))
+      .not.toContain('Y');
     // A write-back would arrive after the text; give it the chance to.
     await page.waitForTimeout(300);
     expect(await handle.getOutputLog()).toEqual({});

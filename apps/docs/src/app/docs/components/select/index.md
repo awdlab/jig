@@ -51,14 +51,25 @@ A checkbox indicator is shown per option by default in this mode (`checkbox`
 defaults to `multiple`), and the selected set can be rendered with a
 `#selectedItems` template.
 
+A value without a matching option (for example the id of an item that is not loaded yet) is
+not displayed, but it stays in the value: selecting or deselecting other options keeps it.
+
 {{ demo: Demo_Select_Multiple }}
+
+### Footer
+
+A `#footer` template (or `templateFooter`) is shown below the options inside the dropdown,
+for an action that is not an option, such as "Add tag…". It is no option: it is not
+selectable and gets no checkbox. Call `hide()` on the select to close the dropdown from it.
+
+{{ demo: Demo_Select_Footer }}
 
 ### Custom Templates
 
 Every visual part is overridable via projected templates (or the matching
 `template*` inputs): `#item` for options in the list, `#selectedItem` /
 `#selectedItems` for the collapsed field display, `#group` for group headers,
-and `#noItems` for the empty state.
+`#noItems` for the empty state, and `#footer` for content below the options.
 
 {{ demo: Demo_Select_Templates }}
 

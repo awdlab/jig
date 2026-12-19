@@ -42,6 +42,9 @@
         (valueChange)="onSelect($event)"
         (itemClicked)="onItemClicked($event)"
       />
+      <div [ptInt]="this" [ptClass]="'footer'">
+        <ng-content select="[dropdownFooter]" />
+      </div>
     </div>
   </ng-template>
 </jig-popover>

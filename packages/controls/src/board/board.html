@@ -1,0 +1,199 @@
+<div [ptInt]="this" [ptClass]="'sr-only'" aria-live="polite" aria-atomic="true">
+  {{ announcement() }}
+</div>
+@if (!readonly()) {
+  <span [ptInt]="this" [ptClass]="'sr-only'" [id]="instructionsId">
+    {{ i18n['board_instructions']() }}
+  </span>
+  @if (columnsMovable()) {
+    <span [ptInt]="this" [ptClass]="'sr-only'" [id]="columnInstructionsId">
+      {{ i18n['board_columnInstructions']() }}
+    </span>
+  }
+}
+@for (column of columns(); track column.id) {
+  @if (columnIndicator()?.beforeId === column.id) {
+    <div
+      [ptInt]="this"
+      [ptClass]="'drop-indicator'"
+      data-drop-indicator
+      aria-hidden="true"
+      data-kind="column"
+    ></div>
+  }
+  <section
+    [ptInt]="this"
+    [ptClass]="'column'"
+    role="group"
+    [attr.aria-label]="column.title"
+    [attr.data-column-id]="column.id"
+    [attr.data-over-limit]="overLimit(column) ? '' : null"
+    [attr.data-drop-target]="cardIndicator()?.columnId === column.id ? '' : null"
+    [attr.data-dragging]="!columnGrabbed() && movingColumn()?.id === column.id ? '' : null"
+    [attr.data-grabbed]="columnGrabbed() && movingColumn()?.id === column.id ? '' : null"
+  >
+    <div
+      [ptInt]="this"
+      [ptClass]="'column-header'"
+      [attr.data-movable]="columnsMovable() && !readonly() ? '' : null"
+      (pointerdown)="onColumnPointerDown($event, column)"
+    >
+      @if (columnsMovable() && !readonly()) {
+        <button
+          [ptInt]="this"
+          [ptClass]="'column-handle'"
+          type="button"
+          [attr.data-column-handle]="column.id"
+          [attr.aria-label]="i18n['board_columnMove']({ title: column.title })"
+          [attr.aria-describedby]="columnInstructionsId"
+          [attr.aria-pressed]="columnGrabbed() && movingColumn()?.id === column.id"
+          (keydown)="onColumnHandleKeydown($event, column)"
+          (focusout)="onColumnHandleFocusOut(column)"
+        >
+          <jig-icon
+            [ptInt]="this"
+            [ptClass]="'column-handle-icon'"
+            [icon]="iconColumnMove()"
+            [defaultIcon]="'board-column-move'"
+          />
+        </button>
+      }
+      <ng-container
+        *ngTemplateOutlet="
+          columnHeaderTemplate();
+          context: { $implicit: column, count: count(column) }
+        "
+      />
+    </div>
+    <div [ptInt]="this" [ptClass]="'column-body'" role="list" data-column-body>
+      @for (card of visibleCards(column); track card.id) {
+        @if (cardIndicator()?.columnId === column.id && cardIndicator()?.beforeId === card.id) {
+          <div
+            [ptInt]="this"
+            [ptClass]="'drop-indicator'"
+            data-drop-indicator
+            aria-hidden="true"
+            data-kind="card"
+          ></div>
+        }
+        <div
+          [ptInt]="this"
+          [ptClass]="'card'"
+          role="listitem"
+          tabindex="0"
+          [attr.aria-describedby]="readonly() ? null : instructionsId"
+          [attr.data-card-id]="card.id"
+          [attr.data-dragging]="dragging() && movingCard()?.id === card.id ? '' : null"
+          [attr.data-grabbed]="grabbed() && movingCard()?.id === card.id ? '' : null"
+          (pointerdown)="onCardPointerDown($event, card)"
+          (click)="onCardClick($event, card)"
+          (keydown)="onCardKeydown($event, card)"
+          (focusout)="onCardFocusOut(card)"
+        >
+          <ng-container *ngTemplateOutlet="cardTemplate(); context: { $implicit: card }" />
+        </div>
+      }
+      @if (cardIndicator()?.columnId === column.id && cardIndicator()?.beforeId === null) {
+        <div
+          [ptInt]="this"
+          [ptClass]="'drop-indicator'"
+          data-drop-indicator
+          aria-hidden="true"
+          data-kind="card"
+        ></div>
+      }
+    </div>
+    @if (hiddenCount(column); as hidden) {
+      <button
+        jigButton
+        kind="text"
+        type="button"
+        [ptInt]="this"
+        [ptClass]="'show-more'"
+        data-show-more
+        (click)="showMore(column)"
+      >
+        {{ showMoreText(hidden) }}
+      </button>
+    }
+    @if (columnFooterTemplate(); as footer) {
+      <div [ptInt]="this" [ptClass]="'column-footer'">
+        <ng-container
+          *ngTemplateOutlet="footer; context: { $implicit: column, count: count(column) }"
+        />
+      </div>
+    }
+    @if (showAddCard() && !readonly()) {
+      <button
+        [ptInt]="this"
+        [ptClass]="'add-card'"
+        type="button"
+        data-add-card
+        (click)="cardAddRequested.emit({ columnId: column.id })"
+      >
+        {{ i18n['board_addCard']() }}
+      </button>
+    }
+  </section>
+}
+@if (columnIndicator() && columnIndicator()?.beforeId === null) {
+  <div
+    [ptInt]="this"
+    [ptClass]="'drop-indicator'"
+    data-drop-indicator
+    aria-hidden="true"
+    data-kind="column"
+  ></div>
+}
+@if (showAddColumn() && !readonly()) {
+  <button
+    [ptInt]="this"
+    [ptClass]="'add-column'"
+    type="button"
+    data-add-column
+    (click)="columnAddRequested.emit()"
+  >
+    {{ i18n['board_addColumn']() }}
+  </button>
+}
+@if (ghost(); as g) {
+  <div
+    [ptInt]="this"
+    [ptClass]="'ghost'"
+    aria-hidden="true"
+    inert
+    [attr.data-kind]="movingColumn() ? 'column' : 'card'"
+    [style.position]="'fixed'"
+    [style.left.px]="g.x"
+    [style.top.px]="g.y"
+    [style.width.px]="g.width"
+    [style.margin]="0"
+    [style.pointer-events]="'none'"
+  >
+    @if (movingCard(); as card) {
+      <ng-container *ngTemplateOutlet="cardTemplate(); context: { $implicit: card }" />
+    } @else if (movingColumn(); as column) {
+      <ng-container
+        *ngTemplateOutlet="
+          columnHeaderTemplate();
+          context: { $implicit: column, count: count(column) }
+        "
+      />
+    }
+  </div>
+}
+
+<ng-template #defaultCardTemplate [jigTemplate]="templateTypes.card" let-card>
+  {{ card.title ?? card.id }}
+</ng-template>
+<ng-template
+  #defaultColumnHeaderTemplate
+  [jigTemplate]="templateTypes.column"
+  let-column
+  let-count="count"
+>
+  <span [ptInt]="this" [ptClass]="'column-title'">{{ column.title }}</span>
+  <span [ptInt]="this" [ptClass]="'column-count'">
+    {{ column.limit === undefined ? count : count + ' / ' + column.limit }}
+  </span>
+</ng-template>

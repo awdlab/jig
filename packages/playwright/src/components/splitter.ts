@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { splitterControlTemplate } from '@awdlab/jig-themes/templates/splitter';
+import { splitterControlTemplate } from '@awdlab/jig/themes/templates/splitter';
 import { themeClasses } from '../utils/theme.js';
 import { JigHarness } from '../harness.js';
 

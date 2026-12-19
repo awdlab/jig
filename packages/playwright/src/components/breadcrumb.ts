@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { breadcrumbControlTemplate } from '@awdlab/jig-themes/templates/breadcrumb';
+import { breadcrumbControlTemplate } from '@awdlab/jig/themes/templates/breadcrumb';
 import { JigItemViewHarness } from './item-view.js';
 import { JigMenuHarness } from './menu.js';
 import { JigHarness } from '../harness.js';

@@ -1,6 +1,6 @@
 import { type Locator, expect } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { otpControlTemplate } from '@awdlab/jig-themes/templates/otp';
+import { otpControlTemplate } from '@awdlab/jig/themes/templates/otp';
 import { JigHarness } from '../harness.js';
 
 /**

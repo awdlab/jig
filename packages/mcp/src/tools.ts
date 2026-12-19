@@ -18,8 +18,9 @@ export function registerTools(server: McpServer, pack: KnowledgePack): void {
     {
       title: 'List jig controls',
       description:
-        'List every @awdlab/jig control and directive with its selector and a ' +
-        'one-line summary. Call this first to discover what exists before asking for details.',
+        'List every @awdlab/jig control and directive, and the @awdlab/jig/planner, ' +
+        '@awdlab/jig/editor and @awdlab/jig/chart components, with their selector and a one-line summary. Call this first to discover ' +
+        'what exists before asking for details.',
       inputSchema: {},
     },
     async () => {

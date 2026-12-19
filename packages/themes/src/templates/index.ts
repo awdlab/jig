@@ -1,4 +1,5 @@
-export type ThemeTemplate = {
+/** Every control's theme template by control name; packages add their own controls by augmenting this interface. */
+export interface ThemeTemplate {
   accordion: Awaited<typeof import('./accordion/index.js')>['accordionControlTemplate'];
   accordionPanel: Awaited<
     typeof import('./accordion-panel/index.js')
@@ -9,10 +10,12 @@ export type ThemeTemplate = {
   avatar: Awaited<typeof import('./avatar/index.js')>['avatarControlTemplate'];
   avatarGroup: Awaited<typeof import('./avatar/index.js')>['avatarGroupControlTemplate'];
   badge: Awaited<typeof import('./badge/index.js')>['badgeControlTemplate'];
+  board: Awaited<typeof import('./board/index.js')>['boardControlTemplate'];
   breadcrumb: Awaited<typeof import('./breadcrumb/index.js')>['breadcrumbControlTemplate'];
   button: Awaited<typeof import('./button/index.js')>['buttonControlTemplate'];
   buttonGroup: Awaited<typeof import('./button-group/index.js')>['buttonGroupControlTemplate'];
   calendar: Awaited<typeof import('./calendar/index.js')>['calendarControlTemplate'];
+  chart: Awaited<typeof import('./chart/index.js')>['chartControlTemplate'];
   checkbox: Awaited<typeof import('./checkbox/index.js')>['checkboxControlTemplate'];
   chip: Awaited<typeof import('./chip/index.js')>['chipControlTemplate'];
   colorPicker: Awaited<typeof import('./color-picker/index.js')>['colorPickerControlTemplate'];
@@ -26,6 +29,7 @@ export type ThemeTemplate = {
     typeof import('./filter-builder/index.js')
   >['filterBuilderControlTemplate'];
   editInplace: Awaited<typeof import('./edit-inplace/index.js')>['editInplaceControlTemplate'];
+  editor: Awaited<typeof import('./editor/index.js')>['editorControlTemplate'];
   global: Awaited<typeof import('./global/index.js')>['globalControlTemplate'];
   hint: Awaited<typeof import('./hint/index.js')>['hintControlTemplate'];
   icon: Awaited<typeof import('./icon/index.js')>['iconControlTemplate'];
@@ -43,7 +47,14 @@ export type ThemeTemplate = {
   otp: Awaited<typeof import('./otp/index.js')>['otpControlTemplate'];
   paginator: Awaited<typeof import('./paginator/index.js')>['paginatorControlTemplate'];
   popover: Awaited<typeof import('./popover/index.js')>['popoverControlTemplate'];
+  planner: Awaited<typeof import('./planner/index.js')>['plannerControlTemplate'];
+  plannerHeader: Awaited<
+    typeof import('./planner-header/index.js')
+  >['plannerHeaderControlTemplate'];
   progress: Awaited<typeof import('./progress/index.js')>['progressControlTemplate'];
+  recurrenceInput: Awaited<
+    typeof import('./recurrence-input/index.js')
+  >['recurrenceInputControlTemplate'];
   radioGroup: Awaited<typeof import('./radio-group/index.js')>['radioGroupControlTemplate'];
   radio: Awaited<typeof import('./radio/index.js')>['radioControlTemplate'];
   rating: Awaited<typeof import('./rating/index.js')>['ratingControlTemplate'];
@@ -72,6 +83,6 @@ export type ThemeTemplate = {
   tooltip: Awaited<typeof import('./tooltip/index.js')>['tooltipControlTemplate'];
   tree: Awaited<typeof import('./tree/index.js')>['treeControlTemplate'];
   upload: Awaited<typeof import('./upload/index.js')>['uploadControlTemplate'];
-};
+}
 
 export type ControlName = keyof ThemeTemplate;

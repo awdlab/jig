@@ -1,0 +1,80 @@
+<ng-template #toolbarBlock let-outlet>
+  @if (toolbarTemplate(); as template) {
+    <ng-container *ngTemplateOutlet="template; context: toolbarContext()" />
+  } @else if (tools().length) {
+    <jig-toolbar
+      [ptInt]="this"
+      [ptDep]="'toolbar'"
+      [overflow]="toolbarOverflow()"
+      [attr.data-detached]="outlet ? '' : null"
+      [attr.aria-label]="i18n['editor_toolbar']()"
+    >
+      <jig-toolbar-region>
+        @for (tool of tools(); track $index) {
+          <ng-template #item let-item>
+            @if (tool === '|') {
+              @if (!item.overflowed) {
+                <span [ptInt]="this" [ptClass]="'separator'" aria-hidden="true"></span>
+              }
+            } @else {
+              @let name = toolName(tool);
+              <button
+                jigButton
+                type="button"
+                color="surface"
+                [ptInt]="this"
+                [ptDep]="'tool'"
+                kind="icon"
+                jigButtonInline
+                [attr.aria-pressed]="definitions[tool].active ? active(tool) : null"
+                [attr.aria-label]="name"
+                [jigTooltip]="name"
+                [disabled]="!enabled(tool)"
+                (mousedown)="$event.preventDefault()"
+                (click)="run(tool, item.overflowed ? undefined : $event)"
+              >
+                <jig-icon [icon]="definitions[tool].icon" />
+              </button>
+            }
+          </ng-template>
+        }
+      </jig-toolbar-region>
+    </jig-toolbar>
+  }
+</ng-template>
+@if (!detached()) {
+  <ng-container *ngTemplateOutlet="toolbarBlock; context: { $implicit: false }" />
+}
+<div #content [ptInt]="this" [ptClass]="'content'"></div>
+<jig-popover
+  [ptInt]="this"
+  [ptDep]="'link-popover'"
+  [anchor]="linkAnchor()"
+  [options]="{ placement: 'bottom-start' }"
+  [(open)]="linkOpen"
+>
+  <div [ptInt]="this" [ptClass]="'link-form'">
+    <jig-input-field [ptInt]="this" [ptDep]="'link-field'">
+      <input
+        #linkInput
+        jigInput
+        type="url"
+        [jigAutofocus]="linkOpen()"
+        [attr.aria-label]="i18n['editor_linkAddress']()"
+        (keydown.enter)="applyLink(linkInput.value); $event.preventDefault()"
+        (keydown.escape)="closeLinkForm(); $event.preventDefault()"
+      />
+    </jig-input-field>
+    <button jigButton type="button" (click)="applyLink(linkInput.value)">
+      {{ i18n['editor_linkApply']() }}
+    </button>
+    <button jigButton type="button" kind="text" color="surface" (click)="removeLink()">
+      {{ i18n['editor_linkRemove']() }}
+    </button>
+  </div>
+</jig-popover>
+@if (footerTemplate(); as template) {
+  <div [ptInt]="this" [ptClass]="'footer'">
+    <ng-container *ngTemplateOutlet="template; context: footerContext()" />
+  </div>
+}

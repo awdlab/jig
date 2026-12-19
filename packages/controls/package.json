@@ -33,8 +33,9 @@
     "api-docs:generate": "tsx ../../tools/api-docs-gen.ts"
   },
   "dependencies": {
-    "@iconify/types": "^2.0.0",
     "@awdlab/jig-custom-types": "workspace:*",
+    "@awdlab/jig-themes": "workspace:*",
+    "@iconify/types": "^2.0.0",
     "tslib": "^2.8.1"
   },
   "peerDependencies": {
@@ -46,12 +47,35 @@
     "@angular/router": "catalog:",
     "@floating-ui/dom": "^1.8.0",
     "@iconify/icons-tabler": "^1.0.0",
-    "@awdlab/jig-themes": "workspace:*",
     "@ngneers/signal-translate": "^22.0.0",
-    "rxjs": "~7.8.0"
+    "@tiptap/core": "^3.0.0",
+    "@tiptap/extensions": "^3.0.0",
+    "@tiptap/pm": "^3.0.0",
+    "@tiptap/starter-kit": "^3.0.0",
+    "chart.js": "^4.4.0",
+    "rxjs": "~7.8.0",
+    "temporal-polyfill": "*"
   },
   "peerDependenciesMeta": {
     "@iconify/icons-tabler": {
+      "optional": true
+    },
+    "@tiptap/core": {
+      "optional": true
+    },
+    "@tiptap/extensions": {
+      "optional": true
+    },
+    "@tiptap/pm": {
+      "optional": true
+    },
+    "@tiptap/starter-kit": {
+      "optional": true
+    },
+    "chart.js": {
+      "optional": true
+    },
+    "temporal-polyfill": {
       "optional": true
     }
   },
@@ -60,7 +84,13 @@
     "@angular/cli": "catalog:",
     "@angular/compiler-cli": "catalog:",
     "@iconify/icons-tabler": "^1.2.95",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extensions": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "chart.js": "^4.6.3",
     "ng-packagr": "^22.2.4",
+    "temporal-polyfill": "^1.0.9",
     "typescript": "catalog:",
     "vitest": "^5.0.5"
   },

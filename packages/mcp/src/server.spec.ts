@@ -164,6 +164,58 @@ describe('theming tools', () => {
   });
 });
 
+describe('planner', () => {
+  it('get_control serves the planner from its own package', async () => {
+    const text = callText(
+      await client.callTool({ name: 'get_control', arguments: { name: 'planner' } })
+    );
+    expect(text).toContain('jig-planner');
+    expect(text).toContain('@awdlab/jig/planner');
+    expect(text).toContain('itemMoved');
+  });
+
+  it('lists the planner components', async () => {
+    const text = callText(await client.callTool({ name: 'list_controls', arguments: {} }));
+    expect(text).toContain('JigPlannerHeader');
+  });
+
+  it('serves the planner guides as concepts', () => {
+    expect(pack.concepts.map(c => c.slug)).toEqual(expect.arrayContaining(['planner-theming']));
+  });
+
+  it('scaffolds a planner theme part from the core templates', async () => {
+    const text = callText(
+      await client.callTool({ name: 'scaffold_theme_part', arguments: { name: 'planner' } })
+    );
+    expect(text).toContain("from '@awdlab/jig/themes/templates/planner'");
+  });
+});
+
+describe('editor and chart', () => {
+  it('get_control serves each from its own subpath', async () => {
+    for (const name of ['editor', 'chart']) {
+      const text = callText(await client.callTool({ name: 'get_control', arguments: { name } }));
+      expect(text).toContain(`jig-${name}`);
+      expect(text).toContain(`@awdlab/jig/${name}`);
+    }
+  });
+
+  it('serves their guides as concepts', () => {
+    expect(pack.concepts.map(c => c.slug)).toEqual(
+      expect.arrayContaining(['editor-theming', 'chart-theming'])
+    );
+  });
+
+  it('scaffolds their theme parts from the core templates', async () => {
+    for (const name of ['editor', 'chart']) {
+      const text = callText(
+        await client.callTool({ name: 'scaffold_theme_part', arguments: { name } })
+      );
+      expect(text).toContain(`from '@awdlab/jig/themes/templates/${name}'`);
+    }
+  });
+});
+
 describe('migration tools', () => {
   it('list_migration_sources lists the seeded libraries', async () => {
     const text = callText(await client.callTool({ name: 'list_migration_sources', arguments: {} }));

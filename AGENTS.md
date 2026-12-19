@@ -86,9 +86,15 @@ Directive docs pages (autofocus, defer, drag, errors, label, movable, resizable,
 
 Demos are named `jig-demo-{folder}-{file}` / `Demo_{Folder}_{File}` (the docs derive the source path from the class name); helper components are `Demo_{Folder}_{File}_{Part}`. Demos not tied to one control live in `demos/_shared/{folder}/`.
 
+Controls whose API may still change drastically are marked beta with `beta: true` on their docs page (`JigDocsPage`) or sidebar group (`JigDocsGroup`); the docs then show a Beta tag and notice.
+
+Controls that need setup beyond `@awdlab/jig` (theme parts added with `theme.with(...)`, optional peers) are marked `addon: { peer? }` on their `JigDocsPage`; the docs then show an Add-on tag and a notice linking to the `### Setup` section, which follows Basic Usage in `index.md`.
+
 New controls must be registered in `packages/themes/src/templates/index.ts` (`ThemeTemplate`), each theme's `index.ts`, and `apps/docs/src/app/docs/components/index.ts` (`COMPONENT_GROUPS`).
 
 `number-input` reuses `inputControlTemplate` (`ThemeTemplate.numberInput`), so it has no theme part of its own; `spin-buttons` is its sub-part and is documented on the number-input page (Spin Buttons API tab), not on its own docs page.
+
+The complex controls (planner, editor, chart) are controls in `packages/controls/src/{name}`, shipped as `@awdlab/jig/{name}`; their third-party libraries are optional peers of `@awdlab/jig`. Their theme template and parts sit in the regular theme folders (`templates/{name}`, `base/{name}`, `{theme}/{name}`), but the themes' `index.ts` leaves them out: each theme part file exports a list (`novaPlanner`, `shadeEditor`, …) that apps add with `theme.with(...)`, and the shared CSS builder lives in `base/{name}/theme-css.ts`. Their docs are regular component pages marked `addon` (see above), with a Theming tab as `theming.md` next to `index.md`; the MCP pack serves those tabs as `{name}-{tab}` concepts. A new one also needs its name in `PACKAGES` in `packages/mcp/scripts/build-pack.ts` and `COMPLEX_CONTROLS` in `tools/api-docs-gen.ts`.
 
 Always check **all** parts when making changes to a control — a rename or new input affects templates, themes, tests, docs, and demos.
 
@@ -113,6 +119,8 @@ Always check **all** parts when making changes to a control — a rename or new 
 
 - The dev server does NOT recompile when a globally `@use`d SCSS partial (e.g. `src/styles/global.scss`) changes — the watcher misses it. To force a rebuild + reload, save the app's `styles.scss` entry (which `@use`s those partials). (Component-template/TS edits hot-reload normally; this caveat is specific to global SCSS partials.)
 
+- Docs pages: no code block that repeats a `{{ demo }}` — demos show their own source. Keep only snippets that add something the demo lacks (setup, config, an API the demo doesn't use).
+
 - PR descriptions: lead with a short summary readable in under a minute — the most important points at a glance. Add deeper detail below only if genuinely needed.
 
 - Don't run the full Playwright suite (`pnpm test`) — it takes several minutes. Run the specific test files most likely to catch the change, and leave the full run to CI.
@@ -120,5 +128,9 @@ Always check **all** parts when making changes to a control — a rename or new 
 - Verify a build by its exit code, not by grepping its output: the Angular builder prints `X [ERROR] TS…` with ANSI codes in between, so patterns like `error TS` or `ERROR]` silently match nothing and a failing build reads as clean.
 
 - Every PR needs a changeset, including docs-only ones — the `changeset-check` workflow fails without a `.changeset/*.md` file in the diff. For changes that publish nothing (docs app, tooling, CI), add an **empty** changeset: no package lines between the `---` fences, then the author/email/timestamp comments and a bold one-line summary, ending with "No published package changes."
+
+- A changeset that bumps `@awdlab/jig-themes` or `@awdlab/jig-custom-types` must also bump `@awdlab/jig` (CI checks it with `tools/check-changesets.ts`); consumers only get theme releases through a jig release.
+
+- In a cloud session with limited resources, don't run the tests (unit or e2e) — compiling, builds and screenshots are fine; the user runs the tests on their dev machine.
 
 ## Imported Claude Cowork project instructions

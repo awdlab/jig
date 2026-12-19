@@ -2,6 +2,7 @@ export * from './module';
 export * from './table-td';
 export * from './table-row-model';
 export * from './table-filterable-column';
+export * from './table-filterable-column-templates';
 export * from './table-group-header-row';
 export * from './table-th';
 export * from './table-head-tr';

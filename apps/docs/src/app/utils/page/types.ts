@@ -36,6 +36,13 @@ export type JigDocsPage = {
    * header. Defaults to the route slug; set it only when the two differ.
    */
   source?: string;
+  /** Marks the control as beta: its API may still change drastically before it is stable. */
+  beta?: boolean;
+  /**
+   * Marks an add-on control: it needs setup beyond `@awdlab/jig`, such as theme parts and
+   * optional peers, described on its Setup tab. `peer` names the third-party library it wraps.
+   */
+  addon?: { peer?: string };
 } & (SinglePage | Tabs | ComponentPage);
 
 /**
@@ -45,6 +52,8 @@ export type JigDocsPage = {
  */
 export type JigDocsGroup = {
   title: string;
+  /** Marks every page of the group as beta (see {@link JigDocsPage.beta}). */
+  beta?: boolean;
   pages: JigDocsPage[];
 };
 

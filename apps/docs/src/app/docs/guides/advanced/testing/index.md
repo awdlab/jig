@@ -68,7 +68,7 @@ visibility alone lets a following Escape keypress get lost.
 
 ```ts
 import { JIG_CLASSES, themeClasses } from '@awdlab/jig-playwright';
-import { tagControlTemplate } from '@awdlab/jig-themes/templates/tag';
+import { tagControlTemplate } from '@awdlab/jig/themes/templates/tag';
 
 page.locator(JIG_CLASSES.button.root);
 page.locator(themeClasses(tagControlTemplate).label);
@@ -89,7 +89,7 @@ theme preset, or controls throw:
 ```ts
 import { TestBed } from '@angular/core/testing';
 import { provideJigControls } from '@awdlab/jig/api/ng';
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 
 TestBed.configureTestingModule({
   providers: [provideJigControls({ theme: { preset: nova }, disableAnimations: true })],

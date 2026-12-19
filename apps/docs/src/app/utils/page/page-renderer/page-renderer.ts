@@ -1,6 +1,8 @@
 import { Component, effect, inject, computed, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { JigBreadcrumb } from '@awdlab/jig/breadcrumb';
+import { JigMessage } from '@awdlab/jig/message';
+import { JigTag } from '@awdlab/jig/tag';
 import { notNullish } from '@awdlab/jig/utils';
 
 import { JigDocsPageSection } from './section/section';
@@ -17,7 +19,7 @@ import type { BreadcrumbItem } from '@awdlab/jig/breadcrumb';
 @Component({
   selector: 'jig-docs-page-renderer',
   templateUrl: 'page-renderer.html',
-  imports: [JigDocsPageSection, JigDocsToc, JigBreadcrumb, JigDocsSourceLink],
+  imports: [JigDocsPageSection, JigDocsToc, JigBreadcrumb, JigDocsSourceLink, JigTag, JigMessage],
   host: {
     class: 'min-w-0 w-full h-full flex flex-col pt-[5.5rem]',
   },
@@ -29,6 +31,7 @@ export class JigDocsPageRenderer {
 
   protected readonly tab = this._activatedRoute.snapshot.data['tab'] as JigDocsTab | undefined;
   protected readonly page = this._activatedRoute.snapshot.data['page'] as JigDocsSinglePage;
+  protected readonly beta = this._activatedRoute.snapshot.data['beta'] === true;
 
   /** Content headings for the "on this page" rail, emitted by the section. */
   protected readonly headings = signal<TocEntry[]>([]);
@@ -37,12 +40,12 @@ export class JigDocsPageRenderer {
     return [
       this.tab?.title
         ? {
-            id: this.tab ? safeRoutePath(this.tab.title) : 'all',
+            id: `tab-${safeRoutePath(this.tab.title)}`,
             label: this.tab.title,
           }
         : null,
       {
-        id: safeRoutePath(this.page.title),
+        id: `page-${safeRoutePath(this.page.title)}`,
         label: this.page.title,
       },
     ].filter(notNullish);

@@ -28,7 +28,8 @@ import type { Anchor, Openable, PopoverCloseBy } from '@awdlab/jig/api/ng';
  * or leave it out for a content-sized list anchored to a slim trigger.
  *
  * Content marked `dropdownHeader` is projected above the list — that is how
- * `jig-select` puts its filter field inside the popover.
+ * `jig-select` puts its filter field inside the popover — and content marked
+ * `dropdownFooter` below it, such as `jig-select`'s footer template.
  *
  * @category control
  */

@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { filterBarControlTemplate } from '@awdlab/jig-themes/templates/filter-bar';
+import { filterBarControlTemplate } from '@awdlab/jig/themes/templates/filter-bar';
 import { themeClasses } from '../utils/theme.js';
 import { JigBadgeHarness } from './badge.js';
 import { JigChipHarness } from './chip.js';

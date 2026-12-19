@@ -72,7 +72,7 @@ export function kindsColorsSection(control: PackControl, pack: KnowledgePack): s
     `type. The built-in themes offer:\n\n${lines.join('\n')}\n\n` +
     `If the app uses a **custom theme**, read that theme's \`createTheme({ …, kinds, colors })\` ` +
     `or the app's \`JigCustomTypes\` interface (\`CustomKind\` / \`CustomColor\` from ` +
-    `\`@awdlab/jig-custom-types\`) for the allowed values. See get_theme_options.\n`
+    `\`@awdlab/jig/custom-types\`) for the allowed values. See get_theme_options.\n`
   );
 }
 
@@ -308,6 +308,7 @@ export function themePartMarkdown(part: ThemePart): string {
   return (
     `# Theme anatomy: ${part.name}\n\n` +
     `**Scope:** \`${part.scope}\`\n\n` +
+    `**Template:** \`${part.templateImport}\`\n\n` +
     `## Own class names (target with \`c()\`)\n\n${classes}\n\n` +
     `## Dependencies (target with \`d()\`)\n\n${deps}\n`
   );
@@ -319,8 +320,8 @@ export function scaffoldThemePart(part: ThemePart): string {
   const stubs = part.classNames.map(c => `      \${c('${c}')} {\n      }`).join('\n');
   return (
     `\`\`\`ts\n` +
-    `import { createThemePart, css } from '@awdlab/jig-themes/api';\n` +
-    `import { ${camel}ControlTemplate } from '@awdlab/jig-themes/templates/${part.name}';\n\n` +
+    `import { createThemePart, css } from '@awdlab/jig/themes/api';\n` +
+    `import { ${camel}ControlTemplate } from '${part.templateImport}';\n\n` +
     `export const ${camel}Styles = createThemePart({\n` +
     `  controlTemplate: ${camel}ControlTemplate,\n` +
     `  dependencies: [],\n` +

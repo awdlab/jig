@@ -3,7 +3,7 @@ import { injectThemeColors } from '@awdlab/jig/api/ng';
 import { JigButton } from '@awdlab/jig/button';
 import { injectToastCreator } from '@awdlab/jig/toast';
 
-import type { CustomColor } from '@awdlab/jig-custom-types';
+import type { CustomColor } from '@awdlab/jig/custom-types';
 
 @Component({
   imports: [JigButton],

@@ -120,7 +120,7 @@ import { withDefaultIcons } from '@awdlab/jig/default-icons';
 import { withSnackbars } from '@awdlab/jig/snackbar';
 import { withToasts } from '@awdlab/jig/toast';
 import { provideJigErrorsMessages } from '@awdlab/jig/errors';
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 
 export const appConfig: ApplicationConfig = {
   providers: [

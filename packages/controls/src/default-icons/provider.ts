@@ -11,9 +11,11 @@ import tablerCircleCheck from '@iconify/icons-tabler/circle-check.js';
 import tablerDots from '@iconify/icons-tabler/dots.js';
 import tablerFilter from '@iconify/icons-tabler/filter.js';
 import tablerFilterFilled from '@iconify/icons-tabler/filter-filled.js';
+import tablerGripVertical from '@iconify/icons-tabler/grip-vertical.js';
 import tablerInfoCircle from '@iconify/icons-tabler/info-circle.js';
 import tablerMinus from '@iconify/icons-tabler/minus.js';
 import tablerRefresh from '@iconify/icons-tabler/refresh.js';
+import tablerRepeat from '@iconify/icons-tabler/repeat.js';
 import tablerSearch from '@iconify/icons-tabler/search.js';
 import tablerSortAscending from '@iconify/icons-tabler/sort-ascending.js';
 import tablerSortDescending from '@iconify/icons-tabler/sort-descending.js';
@@ -31,6 +33,7 @@ const JIG_DEFAULT_ICON_REGISTRY: JigIconRegistry = {
   'accordion-expand': { icon: tablerChevronDown, scale: 1.71 },
   'breadcrumb-separator': { icon: tablerChevronRight, scale: 1.71 },
   'breadcrumb-overflow': { icon: tablerDots, scale: 1.33 },
+  'board-column-move': { icon: tablerGripVertical, scale: 1.33 },
   'calendar-trigger': { icon: tablerCalendar, scale: 1.14 },
   'calendar-previous-month': { icon: tablerChevronLeft, scale: 1.71 },
   'calendar-next-month': { icon: tablerChevronRight, scale: 1.71 },
@@ -54,6 +57,7 @@ const JIG_DEFAULT_ICON_REGISTRY: JigIconRegistry = {
   'paginator-next': { icon: tablerChevronRight, scale: 1.71 },
   'rating-full': { icon: tablerStarFilled, scale: 1.14 },
   'rating-empty': { icon: tablerStar, scale: 1.14 },
+  'recurrence-trigger': { icon: tablerRepeat, scale: 1.14 },
   search: { icon: tablerSearch, scale: 1.2 },
   'sort-neutral': { icon: tablerArrowsSort, scale: 1.2 },
   'sort-ascending': { icon: tablerSortAscending, scale: 1.26 },

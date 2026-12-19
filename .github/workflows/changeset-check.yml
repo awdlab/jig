@@ -20,3 +20,10 @@ jobs:
             echo "::error::No changeset found. Please add a changeset with: pnpm changeset"
             exit 1
           fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.3
+      - name: Check changesets bump @awdlab/jig with its theme packages
+        run: |
+          files=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- '.changeset/*.md')
+          if [ -n "$files" ]; then node tools/check-changesets.ts $files; fi

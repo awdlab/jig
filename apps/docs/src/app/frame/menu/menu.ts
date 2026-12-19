@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { JigTemplate, templateTypesFn } from '@awdlab/jig/api/ng';
 import { JigDrawer } from '@awdlab/jig/drawer';
 import { JigSelectButton } from '@awdlab/jig/select-button';
+import { JigTag } from '@awdlab/jig/tag';
 
 import { ALL_DOCS_TABS } from '../../docs';
 import { AppLocation } from '../../utils/app-location';
@@ -16,10 +17,13 @@ import type { JigPassthrough } from '@awdlab/jig/base';
 type MenuLink = {
   title: string;
   link: string;
+  beta?: boolean;
+  addon?: boolean;
 };
 
 type MenuGroup = {
   title: string;
+  beta?: boolean;
   items: MenuLink[];
 };
 
@@ -40,6 +44,7 @@ type MenuTab = {
     JigTemplate,
     JigDrawer,
     JigSelectButton,
+    JigTag,
     JigDocsTopbarActions,
   ],
   host: { class: 'h-full min-h-0' },
@@ -63,8 +68,11 @@ export class JigDocsMenu {
     const base = `/${safeRoutePath(tab.title)}`;
     const groups = tab.groups.map(group => ({
       title: group.title,
+      beta: group.beta,
       items: group.pages.map(page => ({
         title: page.title,
+        beta: page.beta,
+        addon: !!page.addon,
         link: `${base}/${safeRoutePath(page.title)}`,
       })),
     }));

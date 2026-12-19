@@ -11,15 +11,15 @@ import type { Route, Routes } from '@angular/router';
  * Builds the leaf route for a single page. Groups are visual-only, so every
  * page routes directly under its {@link JigDocsTab} — `/{tab}/{page}`.
  */
-function getPageRoute(page: JigDocsPage, tab: JigDocsTab): Route {
+function getPageRoute(page: JigDocsPage, tab: JigDocsTab, beta: boolean): Route {
   if (page.kind === 'tabs') {
     return {
       path: safeRoutePath(page.title),
-      data: { page, tab },
+      data: { page, tab, beta },
       component: JigDocsPageTabRenderer,
       children: page.tabs.map(t => ({
         path: t.default ? '' : safeRoutePath(t.title),
-        data: { page, tab },
+        data: { page, tab, beta },
         component: JigDocsPageTabRenderer, // Dummy: handled by parent, never used
       })),
     };
@@ -27,7 +27,7 @@ function getPageRoute(page: JigDocsPage, tab: JigDocsTab): Route {
     return {
       path: safeRoutePath(page.title),
       component: JigDocsPageRenderer,
-      data: { page, tab },
+      data: { page, tab, beta },
     };
   } else if (page.kind === 'component') {
     // A page that renders itself — used where the content is not markdown
@@ -35,7 +35,7 @@ function getPageRoute(page: JigDocsPage, tab: JigDocsTab): Route {
     return {
       path: safeRoutePath(page.title),
       component: page.component,
-      data: { page, tab },
+      data: { page, tab, beta },
     };
   }
   throw new Error(`Unroutable page kind: ${(page as { kind: string }).kind}`);
@@ -47,7 +47,9 @@ function getTabRoutes(tabs: JigDocsTab[]): Routes {
     return <Route>{
       path: safeRoutePath(tab.title),
       children: [
-        ...pages.map(page => getPageRoute(page, tab)),
+        ...tab.groups.flatMap(group =>
+          group.pages.map(page => getPageRoute(page, tab, !!(group.beta || page.beta)))
+        ),
         {
           path: '',
           pathMatch: 'full',

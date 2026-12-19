@@ -1,6 +1,6 @@
 import { type Locator, expect } from '@playwright/test';
-import { radioControlTemplate } from '@awdlab/jig-themes/templates/radio';
-import { radioGroupControlTemplate } from '@awdlab/jig-themes/templates/radio-group';
+import { radioControlTemplate } from '@awdlab/jig/themes/templates/radio';
+import { radioGroupControlTemplate } from '@awdlab/jig/themes/templates/radio-group';
 import { themeClasses } from '../utils/theme.js';
 import { JigHarness } from '../harness.js';
 

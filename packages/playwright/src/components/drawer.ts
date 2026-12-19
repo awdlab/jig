@@ -1,5 +1,5 @@
 import { expect, type Locator } from '@playwright/test';
-import { drawerControlTemplate } from '@awdlab/jig-themes/templates/drawer';
+import { drawerControlTemplate } from '@awdlab/jig/themes/templates/drawer';
 import { themeClasses } from '../utils/theme.js';
 import { JigHarness } from '../harness.js';
 

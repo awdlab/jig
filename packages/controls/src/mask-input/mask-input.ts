@@ -29,6 +29,8 @@ import {
   typeIntoSection,
 } from './helper';
 
+import { isDateTimeSegment } from './masks-date-time';
+
 import type { MaskInputCfg } from './types';
 
 /**
@@ -49,6 +51,13 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
     invalid: () => this.invalidState(),
   });
   protected readonly i18n = inject(I18n).translations;
+
+  /**
+   * Space-separated ids of elements that describe the control, such as a `jig-hint`'s `controlId`.
+   * Set as `aria-describedby` on the focusable proxy input.
+   * @default null
+   */
+  public readonly describedBy = input<string | null>(null);
 
   /**
    * The mask to apply to the input. Can be a predefined mask key or a custom mask configuration.
@@ -145,9 +154,14 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
     return f.kind === 'number' ? f.max : f.values.length - 1;
   }
 
-  /** Accessible name for a section's `role="spinbutton"` — the field's name. */
+  /** Accessible name for a section's `role="spinbutton"`. */
   protected sectionName(ord: number): string {
-    return this._fields()[ord]?.name ?? '';
+    return this._label(this._fields()[ord]?.name ?? '');
+  }
+
+  /** Translated label for date/time segment names; custom names are used as-is. */
+  private _label(name: string): string {
+    return isDateTimeSegment(name) ? this.i18n[`maskInput_segment_${name}`]() : name;
   }
 
   protected sectionValueText(ord: number): string {
@@ -185,7 +199,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
       text:
         field.kind === 'number'
           ? this.i18n['maskInput_segmentRange']({
-              name: field.name,
+              name: this._label(field.name),
               min: field.min,
               max: field.max,
             })
@@ -370,7 +384,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
         const newValues = [...this.values()];
         newValues[ord] = newVal;
         this.values.set(newValues);
-        this.liveAnnouncement.set(`${f.name}: ${newVal}`);
+        this.liveAnnouncement.set(`${this._label(f.name)}: ${newVal}`);
         break;
       }
       // ArrowLeft/Right/Home/End are handled by the roving group — do not preventDefault

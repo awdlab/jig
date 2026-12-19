@@ -1,4 +1,4 @@
-import { progressControlTemplate } from '@awdlab/jig-themes/templates/progress';
+import { progressControlTemplate } from '@awdlab/jig/themes/templates/progress';
 import { themeClasses } from '../utils/theme.js';
 import { expect, type Locator } from '@playwright/test';
 import { JigHarness } from '../harness.js';

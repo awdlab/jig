@@ -1,4 +1,5 @@
 import {
+  ApplicationRef,
   Component,
   ComponentRef,
   effect,
@@ -25,6 +26,7 @@ export class App {
 
   constructor() {
     const viewContainerRef = inject(ViewContainerRef);
+    const appRef = inject(ApplicationRef);
 
     effect(() => {
       const template = this._win.template();
@@ -51,7 +53,8 @@ export class App {
       // inputs signal changes; the effect below handles later updates.
       untracked(() => this.setInputs(component));
       this._testComponentRef.set(component);
-      (window as any).__jig_test_wrapper.ready = true;
+      // Stable means pending tasks such as the translation load are done, so the first layout is final.
+      void appRef.whenStable().then(() => ((window as any).__jig_test_wrapper.ready = true));
     });
     effect(() => {
       this.setInputs();
@@ -70,9 +73,9 @@ export class App {
         const keys = Object.keys(val);
         if (keys.length === 1 && isEval(keys[0])) {
           console.log('Converting eval input', val[keys[0]]);
-          // Intentional: the test harness evaluates test-supplied input expressions.
+          // Indirect eval runs in global scope, so bundled names (a polyfill's `Temporal`) cannot shadow globals.
           // eslint-disable-next-line no-eval
-          return eval(val[keys[0]]);
+          return (0, eval)(val[keys[0]]);
         }
       }
       return val;

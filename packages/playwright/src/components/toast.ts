@@ -1,4 +1,4 @@
-import { toastControlTemplate } from '@awdlab/jig-themes/templates/toast';
+import { toastControlTemplate } from '@awdlab/jig/themes/templates/toast';
 import { themeClasses } from '../utils/theme.js';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { JigHarness } from '../harness.js';

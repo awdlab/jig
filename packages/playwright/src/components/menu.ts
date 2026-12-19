@@ -1,6 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { menuControlTemplate } from '@awdlab/jig-themes/templates/menu';
+import { menuControlTemplate } from '@awdlab/jig/themes/templates/menu';
 import { JigPopoverHarness } from './popover.js';
 import { JigHarness } from '../harness.js';
 

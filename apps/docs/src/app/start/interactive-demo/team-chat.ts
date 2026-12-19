@@ -22,7 +22,7 @@ import tablerPin from '@iconify/icons-tabler/pin.js';
 import tablerSearch from '@iconify/icons-tabler/search.js';
 import tablerSend from '@iconify/icons-tabler/send.js';
 import tablerTrash from '@iconify/icons-tabler/trash.js';
-import type { Openable } from '@awdlab/jig/api/ng';
+import { JigTemplate, type Openable } from '@awdlab/jig/api/ng';
 import { JigAvatar, JigAvatarGroup } from '@awdlab/jig/avatar';
 import { JigBadge } from '@awdlab/jig/badge';
 import { JigButton } from '@awdlab/jig/button';
@@ -67,6 +67,7 @@ import {
     JigInputField,
     JigListBox,
     JigMenu,
+    JigTemplate,
     JigPopover,
     JigProgress,
     JigSplitterModule,

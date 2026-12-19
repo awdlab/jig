@@ -1,6 +1,6 @@
 import { type Locator, expect } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { tabsControlTemplate } from '@awdlab/jig-themes/templates/tabs';
+import { tabsControlTemplate } from '@awdlab/jig/themes/templates/tabs';
 import { JigHarness } from '../harness.js';
 
 export class JigTabsHarness extends JigHarness {

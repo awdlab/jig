@@ -1,6 +1,6 @@
 import { type Locator, expect } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { switchControlTemplate } from '@awdlab/jig-themes/templates/switch';
+import { switchControlTemplate } from '@awdlab/jig/themes/templates/switch';
 import { JigHarness } from '../harness.js';
 
 export class JigSwitchHarness extends JigHarness {

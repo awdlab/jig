@@ -144,6 +144,11 @@ export const buttonStyles = createThemePart({
           border-radius: 2px;
         }
       }
+
+      /* The surface slot's base is the page background, so a surface link takes the text color. */
+      ${c('kind-link')}${c('color-surface')} {
+        color: ${v('color.foreground')};
+      }
     `,
   },
 });

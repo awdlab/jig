@@ -1,5 +1,5 @@
 import { type Locator, expect } from '@playwright/test';
-import { calendarControlTemplate } from '@awdlab/jig-themes/templates/calendar';
+import { calendarControlTemplate } from '@awdlab/jig/themes/templates/calendar';
 import { themeClasses } from '../utils/theme.js';
 import { JigSelectHarness } from './select.js';
 import type { WeekDay } from '@awdlab/jig/calendar';

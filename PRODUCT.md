@@ -24,8 +24,8 @@ web
 ## Operating Context
 
 - Evaluated and learned through the docs site **jig.awdlab.dev** (`apps/docs`): startpage, guides, and a page per control with live demos, API table, A11y tab and playground.
-- Installed via `pnpm add @awdlab/jig @awdlab/jig-themes`; configured with `provideJigControls({ theme: { preset } })`; each control imported from its own subpath.
-- Companion packages: `@awdlab/jig-themes` (engine + presets), `@awdlab/jig-custom-types`, `@awdlab/jig-mcp` (MCP server exposing docs/API to coding agents), `@awdlab/jig-playwright` (test harnesses).
+- Installed via `pnpm add @awdlab/jig`; configured with `provideJigControls({ theme: { preset } })`; each control imported from its own subpath.
+- Themes and type contracts ship inside `@awdlab/jig` (`@awdlab/jig/themes/*`, `@awdlab/jig/custom-types`), backed by the framework-free `@awdlab/jig-themes` and `@awdlab/jig-custom-types`. Companion packages: `@awdlab/jig-mcp` (MCP server exposing docs/API to coding agents), `@awdlab/jig-playwright` (test harnesses).
 
 ## Capabilities and Constraints
 

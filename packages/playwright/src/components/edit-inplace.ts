@@ -1,6 +1,6 @@
 import { type Locator, expect } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { editInplaceControlTemplate } from '@awdlab/jig-themes/templates/edit-inplace';
+import { editInplaceControlTemplate } from '@awdlab/jig/themes/templates/edit-inplace';
 import { JigInplaceHarness } from './inplace.js';
 import { JigHarness } from '../harness.js';
 

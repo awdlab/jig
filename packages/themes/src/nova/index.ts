@@ -5,6 +5,7 @@ import { accordionPanelStyles } from '@awdlab/jig-themes/nova/accordion-panel';
 import { movableStyles, resizableStyles, scrollShadowStyles } from '@awdlab/jig-themes/nova/api';
 import { avatarGroupStyles, avatarStyles } from '@awdlab/jig-themes/nova/avatar';
 import { badgeStyles } from '@awdlab/jig-themes/nova/badge';
+import { boardStyles } from '@awdlab/jig-themes/nova/board';
 import {
   animation,
   backdrop,
@@ -49,6 +50,7 @@ import { progressStyles } from '@awdlab/jig-themes/nova/progress';
 import { radioStyles } from '@awdlab/jig-themes/nova/radio';
 import { radioGroupStyles } from '@awdlab/jig-themes/nova/radio-group';
 import { ratingStyles } from '@awdlab/jig-themes/nova/rating';
+import { recurrenceInputStyles } from '@awdlab/jig-themes/nova/recurrence-input';
 import { scrollerStyles } from '@awdlab/jig-themes/nova/scroller';
 import { selectStyles } from '@awdlab/jig-themes/nova/select';
 import { selectButtonStyles } from '@awdlab/jig-themes/nova/select-button';
@@ -107,6 +109,7 @@ export const nova = createTheme(
     avatarStyles,
     backdrop,
     badgeStyles,
+    boardStyles,
     breadcrumbStyles,
     buttonGroupStyles,
     buttonStyles,
@@ -145,6 +148,7 @@ export const nova = createTheme(
     radioGroupStyles,
     radioStyles,
     ratingStyles,
+    recurrenceInputStyles,
     resizableStyles,
     ring,
     scrollerStyles,

@@ -32,6 +32,7 @@ import { JigPaginator } from '@awdlab/jig/paginator';
 import { JigPopover } from '@awdlab/jig/popover';
 import { JigProgress } from '@awdlab/jig/progress';
 import { JigRadio, JigRadioGroup } from '@awdlab/jig/radio';
+import { JigRecurrenceInput } from '@awdlab/jig/recurrence-input';
 import { JigSelect } from '@awdlab/jig/select';
 import { JigSelectButton } from '@awdlab/jig/select-button';
 import { JigSlider } from '@awdlab/jig/slider';
@@ -53,6 +54,7 @@ import { exampleData } from '../utils/sample-data/data';
 import { JigDocsThemePicker } from '../utils/theme-picker/theme-picker';
 
 import type { JigTreeItem } from '@awdlab/jig/api';
+import type { RecurrenceRule } from '@awdlab/jig/recurrence-input';
 
 /**
  * Unlinked overview page (`/_gallery`) rendering every visual control with
@@ -96,6 +98,7 @@ import type { JigTreeItem } from '@awdlab/jig/api';
     JigProgress,
     JigRadio,
     JigRadioGroup,
+    JigRecurrenceInput,
     JigSelect,
     JigSelectButton,
     JigSlider,
@@ -210,6 +213,10 @@ export class JigDocsGallery {
   protected readonly progressValue = signal(70);
   protected readonly radioValue = signal('medium');
   protected readonly editValue = signal('Double-click to edit');
+  protected readonly recurrenceValue = signal<RecurrenceRule | null>({
+    start: Temporal.Now.plainDateISO(),
+    freq: 'weekly',
+  });
   protected readonly calendarValue = signal<Date | null>(new Date());
   protected readonly checkboxValue = signal(true);
   protected readonly switchValue = signal(true);

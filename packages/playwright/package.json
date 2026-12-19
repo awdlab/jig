@@ -42,7 +42,6 @@
   },
   "peerDependencies": {
     "@awdlab/jig": "workspace:*",
-    "@awdlab/jig-themes": "workspace:*",
     "@playwright/test": ">=1.55.0"
   },
   "devDependencies": {

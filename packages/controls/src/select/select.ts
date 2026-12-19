@@ -187,6 +187,8 @@ export class JigSelect<
   public override readonly empty = computed(() => {
     const v = this.value();
     if (Array.isArray(v)) return v.length === 0;
+    if (v === '' && !this.editable())
+      return !this._flatOptions().some(option => option.value === v);
     return v == null || v === '';
   });
 
@@ -205,7 +207,7 @@ export class JigSelect<
   });
   protected readonly valueArray = computed(() => {
     const v = this.value();
-    return Array.isArray(v) ? v : v ? [v] : [];
+    return Array.isArray(v) ? v : v == null ? [] : [v];
   });
 
   protected readonly appliedFilter: Signal<FilterConfig<JigItem> | boolean> = computed(
@@ -214,18 +216,24 @@ export class JigSelect<
 
   private readonly _flatOptions = computed(() => mapToItems(this.options()));
 
+  /** The options matching the value; values without an option are left out of the display. */
   protected readonly selectedItems = computed(() => {
-    if (this.editable()) {
-      return [this._flatOptions().find(option => option.label === this.value())];
-    } else {
-      return this.valueArray().map(value =>
-        this._flatOptions().find(option => option.value === value)
-      );
-    }
+    const options = this._flatOptions();
+    const items = this.editable()
+      ? [options.find(option => option.label === this.value())]
+      : this.valueArray().map(value => options.find(option => option.value === value));
+    return items.filter(item => item !== undefined);
   });
   protected readonly selectedItemsValues = computed(() =>
-    this.selectedItems().map(item => item?.value)
+    this.selectedItems().map(item => item.value)
   );
+  /** Values of a multiple select that have no option; they stay in the model untouched. */
+  private readonly _unknownValues = computed(() => {
+    const options = this._flatOptions();
+    return this.multiple()
+      ? this.valueArray().filter(value => !options.some(option => option.value === value))
+      : [];
+  });
 
   constructor() {
     super();
@@ -366,7 +374,10 @@ export class JigSelect<
         this.value.set(maybeCallback(item.label) as ValueType<V, Editable, Multiple>);
       }
     } else {
-      const v = value as ValueType<V, Editable, Multiple>;
+      let v = value as ValueType<V, Editable, Multiple>;
+      if (Array.isArray(v)) {
+        v = [...this._unknownValues(), ...v] as ValueType<V, Editable, Multiple>;
+      }
       if (this.value() !== v) {
         this.value.set(v);
       }

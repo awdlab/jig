@@ -242,3 +242,57 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('list stays inside the popover border', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <div class="page-center">
+          <button #trigger type="button" jigButton (click)="dd.toggle()">A wide trigger button</button>
+          <jig-dropdown-list
+            #dd
+            [anchor]="trigger"
+            label="Fitted"
+            [items]="inputs().items"
+            [popoverOptions]="{ sizeConstraints: { width: 1, maxWidth: 1, maxHeight: '160px' } }"
+          />
+        </div>
+      `,
+      imports: ['button', 'dropdownList'],
+    },
+    {
+      inputs: {
+        items: Array.from({ length: 20 }, (_, i) => ({ label: `Item ${i}`, value: i })),
+      },
+    }
+  );
+
+  // Drop the test wrapper's global border-box reset: apps without one must fit too.
+  await page.evaluate(() => {
+    for (const sheet of Array.from(document.styleSheets)) {
+      for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+        const rule = sheet.cssRules[i];
+        if (rule instanceof CSSStyleRule && rule.selectorText.startsWith('*')) sheet.deleteRule(i);
+      }
+    }
+  });
+  const dropdown = new JigDropdownListHarness(page.locator('jig-dropdown-list'));
+  await page.locator('button').click();
+  await dropdown.expectOpened();
+
+  const frame = await dropdown.popover.locator(':scope > *').first().elementHandle();
+  const fit = await dropdown.listBox.locator.evaluate((list, frame) => {
+    const f = frame!.getBoundingClientRect();
+    const fs = getComputedStyle(frame!);
+    const l = list.getBoundingClientRect();
+    return {
+      right: f.right - parseFloat(fs.borderRightWidth) - l.right,
+      bottom: f.bottom - parseFloat(fs.borderBottomWidth) - l.bottom,
+      background: getComputedStyle(list).backgroundColor,
+    };
+  }, frame);
+  expect(fit.right).toBeGreaterThanOrEqual(-0.5);
+  expect(fit.bottom).toBeGreaterThanOrEqual(-0.5);
+  expect(fit.background).toBe('rgba(0, 0, 0, 0)');
+});

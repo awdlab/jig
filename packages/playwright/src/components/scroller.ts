@@ -1,6 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { scrollerControlTemplate } from '@awdlab/jig-themes/templates/scroller';
+import { scrollerControlTemplate } from '@awdlab/jig/themes/templates/scroller';
 import { JigHarness } from '../harness.js';
 
 export class JigScrollerHarness extends JigHarness {

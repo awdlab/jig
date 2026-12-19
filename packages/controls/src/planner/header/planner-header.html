@@ -1,0 +1,58 @@
+<div [ptInt]="this" [ptClass]="'navigation'">
+  <button
+    jigButton
+    [kind]="'secondary'"
+    [ptInt]="this"
+    [ptDep]="'today'"
+    (click)="planner().goToToday()"
+  >
+    {{ i18n['planner_today']() }}
+  </button>
+  <button
+    jigButton
+    [kind]="'icon'"
+    [ptInt]="this"
+    [ptDep]="'previous'"
+    [attr.aria-label]="i18n['planner_previous']()"
+    (click)="planner().step(-1)"
+  >
+    @if (iconPrevious(); as icon) {
+      <jig-icon [icon]="icon" />
+    } @else {
+      <jig-icon [defaultIcon]="'calendar-previous-month'" />
+    }
+  </button>
+  <button
+    jigButton
+    [kind]="'icon'"
+    [ptInt]="this"
+    [ptDep]="'next'"
+    [attr.aria-label]="i18n['planner_next']()"
+    (click)="planner().step(1)"
+  >
+    @if (iconNext(); as icon) {
+      <jig-icon [icon]="icon" />
+    } @else {
+      <jig-icon [defaultIcon]="'calendar-next-month'" />
+    }
+  </button>
+</div>
+<h2 [ptInt]="this" [ptClass]="'title'" aria-live="polite">
+  @if (titleTemplate(); as template) {
+    <ng-container *ngTemplateOutlet="template; context: titleContext()" />
+  } @else {
+    {{ planner().title() }}
+  }
+</h2>
+@if (viewOptions().length > 1) {
+  <div [ptInt]="this" [ptClass]="'views'">
+    <jig-select-button
+      [ptInt]="this"
+      [ptDep]="'view-switch'"
+      [options]="viewOptions()"
+      [value]="planner().view()"
+      (valueChange)="selectView($event)"
+      [label]="i18n['planner_viewSwitch']()"
+    />
+  </div>
+}

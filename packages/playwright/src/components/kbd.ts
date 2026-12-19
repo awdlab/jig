@@ -1,4 +1,4 @@
-import { kbdControlTemplate } from '@awdlab/jig-themes/templates/kbd';
+import { kbdControlTemplate } from '@awdlab/jig/themes/templates/kbd';
 import { expect, type Locator } from '@playwright/test';
 
 import { themeClasses } from '../utils/theme.js';

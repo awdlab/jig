@@ -2,6 +2,7 @@
      component only supplies ranked items for the current query. `filter` is off
      because `items` is already the result of matching. -->
 <jig-command
+  #command
   [(open)]="open"
   [(filterText)]="query"
   [filter]="false"
@@ -11,8 +12,8 @@
   [label]="'Search the documentation'"
   [size]="{ width: '42rem', maxWidth: '94vw', maxHeight: '70vh' }"
 >
-  <ng-template #item let-item>
-    @let detail = details()[item?.value];
+  <ng-template #item let-item [jigTemplate]="command.templateTypes.item">
+    @let detail = item ? details()[item.value] : undefined;
     <span class="flex min-w-0 flex-col gap-0.5">
       <span class="flex flex-wrap items-baseline gap-x-2">
         <span class="truncate">{{ item?.label }}</span>

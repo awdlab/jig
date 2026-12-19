@@ -1,4 +1,4 @@
-import { messageControlTemplate } from '@awdlab/jig-themes/templates/message';
+import { messageControlTemplate } from '@awdlab/jig/themes/templates/message';
 import { themeClasses } from '../utils/theme.js';
 import { expect, type Locator } from '@playwright/test';
 import { JigHarness } from '../harness.js';

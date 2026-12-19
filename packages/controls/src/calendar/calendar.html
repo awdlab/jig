@@ -17,6 +17,7 @@
       [inputId]="inputId()"
       [label]="label()"
       [labelledBy]="labelledBy()"
+      [describedBy]="describedBy()"
       [mask]="maskCfg()"
       [invalid]="invalidState()"
       [invalidOn]="'immediate'"
@@ -52,6 +53,7 @@
     [attr.id]="inline() ? inputId() : null"
     [attr.aria-label]="inline() ? label() : null"
     [attr.aria-labelledby]="inline() ? labelledBy() : null"
+    [attr.aria-describedby]="inline() ? describedBy() : null"
   >
     <jig-calendar-days
       [component]="this"

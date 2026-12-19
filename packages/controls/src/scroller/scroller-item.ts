@@ -55,7 +55,7 @@ export class JigScrollerItem implements AfterViewInit {
         return;
       }
       const stickyField = scroller.fieldSticky() as unknown as string | null;
-      const isSticky = !!stickyField && stickyField in item ? !!item[stickyField] : false;
+      const isSticky = !!stickyField && !!item[stickyField];
 
       const stickyClass = scroller['theme'].class('item-sticky');
       if (prevStickyClass && prevStickyClass !== stickyClass) {

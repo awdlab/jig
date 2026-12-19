@@ -1,14 +1,13 @@
 ### Install
 
-@awdlab/jig and its theme package are installed together:
+One package holds the controls and their themes:
 
 ```bash
-pnpm add @awdlab/jig @awdlab/jig-themes
+pnpm add @awdlab/jig
 ```
 
-Both are separate packages — the controls hold behavior, the themes hold styling.
-Installing only `@awdlab/jig` will leave every control unstyled and throw at runtime
-if no theme preset is provided.
+The controls hold behavior, the themes under `@awdlab/jig/themes/*` hold styling. Without a
+theme preset every control stays unstyled and throws at runtime.
 
 ### Peer dependencies
 
@@ -22,6 +21,16 @@ The library targets **Angular 22+** and expects these peers in your app:
 `@iconify/icons-tabler` is an **optional** peer. It's only pulled in by the
 [`withDefaultIcons()`](/guides/icons) feature — if you supply your own icon set with
 `withCustomIcons()`, you don't need it.
+
+The add-on controls, marked **Add-on** in the components menu, need their libraries only when
+you import them. Their styles are not part of a theme's main import either: add them with
+`nova.with(novaPlanner, novaEditor, novaChart)`, as each control's Setup section shows.
+
+| Import                                             | Optional peers                                                                                     |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [`@awdlab/jig/planner`](/components/planner#setup) | `temporal-polyfill` (browsers without native Temporal)                                             |
+| [`@awdlab/jig/editor`](/components/editor#setup)   | `@tiptap/core`, `@tiptap/extensions`, `@tiptap/pm`, `@tiptap/starter-kit`, `@iconify/icons-tabler` |
+| [`@awdlab/jig/chart`](/components/chart#setup)     | `chart.js`                                                                                         |
 
 Most likely you have to add these to your app and are already using the others:
 
@@ -44,7 +53,7 @@ import { provideJigControls, withAutoColorScheme } from '@awdlab/jig/api/ng';
 import { withDefaultIcons } from '@awdlab/jig/default-icons';
 import { withToasts } from '@awdlab/jig/toast';
 import { withSnackbars } from '@awdlab/jig/snackbar';
-import { nova } from '@awdlab/jig-themes/nova';
+import { nova } from '@awdlab/jig/themes/nova';
 
 export const appConfig: ApplicationConfig = {
   providers: [

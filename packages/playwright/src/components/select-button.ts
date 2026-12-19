@@ -1,6 +1,6 @@
 import { type Locator, expect } from '@playwright/test';
 import { themeClasses } from '../utils/theme.js';
-import { selectButtonControlTemplate } from '@awdlab/jig-themes/templates/select-button';
+import { selectButtonControlTemplate } from '@awdlab/jig/themes/templates/select-button';
 import { JigToggleButtonHarness } from './toggle-button.js';
 import { JigHarness } from '../harness.js';
 
