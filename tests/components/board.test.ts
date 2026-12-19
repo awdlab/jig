@@ -295,7 +295,7 @@ test('a column with shown hides cards behind a show more button', async ({ page 
 
   await expect(column.cards).toHaveCount(1);
   await column.expectCount('3 / 2');
-  await expect(column.showMoreButton).toHaveText('Show 2 more');
+  await expect(column.showMoreButton).toHaveText('Show more');
   await expectNoA11yViolations(page);
 
   await column.showMoreButton.click();

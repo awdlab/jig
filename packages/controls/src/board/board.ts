@@ -315,7 +315,7 @@ export class JigBoard extends BoardTemplates {
   protected showMoreText(hidden: number): string {
     const label = this.showMoreLabel();
     if (typeof label === 'function') return label(hidden);
-    return label ?? this.i18n['board_showMore']({ count: hidden });
+    return label ?? this.i18n['board_showMore']();
   }
 
   /** Reveals the next cards; focus moves to the first of them once the button disappears. */

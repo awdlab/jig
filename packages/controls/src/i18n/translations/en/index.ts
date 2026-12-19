@@ -156,7 +156,7 @@ export const en = {
     columnMoved: 'Column {{ title }}: position {{ position }} of {{ total }}.',
     columnDropped: 'Column {{ title }} dropped at position {{ position }} of {{ total }}.',
     columnCancelled: 'Move of column {{ title }} cancelled.',
-    showMore: 'Show {{ count }} more',
+    showMore: 'Show more',
   },
   breadcrumb: {
     label: 'Breadcrumb',

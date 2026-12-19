@@ -48,8 +48,7 @@ export const BoardPage: JigDocsPage = {
       columnDropped:
         'Announcement when a column is dropped. Receives `title`, `position` and `total`.',
       columnCancelled: 'Announcement when a column move is cancelled. Receives `title`.',
-      showMore:
-        'Label of the button that reveals hidden cards of a column with `shown`. Receives `count`, the number of hidden cards.',
+      showMore: 'Label of the button that reveals hidden cards of a column with `shown`.',
     }),
   ],
 };

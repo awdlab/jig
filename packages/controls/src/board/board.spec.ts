@@ -562,7 +562,7 @@ describe('jig-board', () => {
       const { shownIds, button, column } = capped();
       expect(shownIds()).toEqual(['x0', 'x1']);
       expect(button()?.tagName).toBe('BUTTON');
-      expect(button()?.textContent?.trim()).toBe('Show 3 more');
+      expect(button()?.textContent?.trim()).toBe('Show more');
       expect(column('done').firstElementChild?.textContent).toMatch(/Done\s+5/);
     });
 
