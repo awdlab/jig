@@ -6,6 +6,10 @@ export interface BoardColumn {
   title: string;
   /** Optional soft card limit, never enforced by the model helpers. */
   limit?: number;
+  /** Number of cards shown at first; the rest sit behind a "Show more" button. Unset shows every card. */
+  shown?: number;
+  /** Number of cards each "Show more" click reveals. Defaults to {@link shown}. */
+  showMoreStep?: number;
 }
 
 /** A card of a board. The array order of cards within a column is their display order. */

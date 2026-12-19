@@ -66,7 +66,7 @@
       />
     </div>
     <div [ptInt]="this" [ptClass]="'column-body'" role="list" data-column-body>
-      @for (card of cardsByColumn().get(column.id) ?? []; track card.id) {
+      @for (card of visibleCards(column); track card.id) {
         @if (cardIndicator()?.columnId === column.id && cardIndicator()?.beforeId === card.id) {
           <div
             [ptInt]="this"
@@ -103,6 +103,19 @@
         ></div>
       }
     </div>
+    @if (hiddenCount(column); as hidden) {
+      <button
+        jigButton
+        kind="text"
+        type="button"
+        [ptInt]="this"
+        [ptClass]="'show-more'"
+        data-show-more
+        (click)="showMore(column)"
+      >
+        {{ showMoreText(hidden) }}
+      </button>
+    }
     @if (columnFooterTemplate(); as footer) {
       <div [ptInt]="this" [ptClass]="'column-footer'">
         <ng-container

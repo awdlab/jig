@@ -33,6 +33,7 @@ const CARDS: BoardCard[] = [
       addCardEnabled
       addColumnEnabled
       [columnsMovable]="columnsMovable()"
+      [showMoreLabel]="showMoreLabel()"
       (cardMoved)="moves.push($event)"
       (cardClicked)="clicks.push($event.card.id)"
       (columnMoved)="columnMoves.push($event)"
@@ -44,6 +45,7 @@ class Host {
   public cards = signal(CARDS);
   public readonly = signal(false);
   public columnsMovable = signal(false);
+  public showMoreLabel = signal<string | ((hidden: number) => string) | undefined>(undefined);
   public moves: BoardCardMove[] = [];
   public clicks: string[] = [];
   public columnMoves: BoardColumnMove[] = [];
@@ -520,6 +522,118 @@ describe('jig-board', () => {
       pointer(document, 'pointerup', 20, 5);
       ctx.fixture.detectChanges();
       expect(ctx.host.columnMoves).toEqual([{ column: COLUMNS[1], index: 0 }]);
+    });
+  });
+
+  describe('shown cap', () => {
+    beforeEach(async () => {
+      const i18n = TestBed.inject(I18n);
+      await vi.waitFor(() =>
+        expect(i18n.translations._unsafe['board_showMore']()).not.toBe('board_showMore')
+      );
+    });
+
+    const DONE = Array.from({ length: 5 }, (_, i) => ({
+      id: `x${i}`,
+      columnId: 'done',
+      title: `X${i}`,
+    }));
+
+    function capped(done: Partial<BoardColumn> = { shown: 2 }) {
+      const ctx = setup();
+      ctx.host.columns.set([COLUMNS[0]!, COLUMNS[1]!, { ...COLUMNS[2]!, ...done }]);
+      ctx.host.cards.set([...CARDS, ...DONE]);
+      ctx.fixture.detectChanges();
+      const shownIds = () =>
+        Array.from(ctx.column('done').querySelectorAll<HTMLElement>('[data-card-id]')).map(
+          el => el.dataset['cardId']
+        );
+      const button = () => ctx.column('done').querySelector<HTMLButtonElement>('[data-show-more]');
+      return { ...ctx, shownIds, button };
+    }
+
+    it('unset shown renders every card and no button', () => {
+      const { shownIds, button } = capped({});
+      expect(shownIds()).toEqual(['x0', 'x1', 'x2', 'x3', 'x4']);
+      expect(button()).toBeNull();
+    });
+
+    it('caps the cards, keeps the full count and labels the hidden ones', () => {
+      const { shownIds, button, column } = capped();
+      expect(shownIds()).toEqual(['x0', 'x1']);
+      expect(button()?.tagName).toBe('BUTTON');
+      expect(button()?.textContent?.trim()).toBe('Show 3 more');
+      expect(column('done').firstElementChild?.textContent).toMatch(/Done\s+5/);
+    });
+
+    it('showMoreLabel overrides the translation', () => {
+      const { fixture, host, button } = capped();
+      host.showMoreLabel.set(hidden => `${hidden} hidden`);
+      fixture.detectChanges();
+      expect(button()?.textContent?.trim()).toBe('3 hidden');
+    });
+
+    it('show more reveals showMoreStep cards, then all and moves focus', async () => {
+      const { fixture, shownIds, button, card } = capped({ shown: 2, showMoreStep: 2 });
+      button()!.focus();
+      button()!.click();
+      fixture.detectChanges();
+      expect(shownIds()).toEqual(['x0', 'x1', 'x2', 'x3']);
+      expect(document.activeElement).toBe(button());
+      button()!.click();
+      await fixture.whenStable();
+      expect(shownIds()).toEqual(['x0', 'x1', 'x2', 'x3', 'x4']);
+      expect(button()).toBeNull();
+      expect(document.activeElement).toBe(card('x4'));
+    });
+
+    it('keeps the shown count when the cards change and resets when shown changes', () => {
+      const { fixture, host, shownIds, button } = capped();
+      button()!.click();
+      fixture.detectChanges();
+      expect(shownIds()).toEqual(['x0', 'x1', 'x2', 'x3']);
+      host.cards.set([...host.cards()]);
+      fixture.detectChanges();
+      expect(shownIds()).toEqual(['x0', 'x1', 'x2', 'x3']);
+      host.columns.set([COLUMNS[0]!, COLUMNS[1]!, { ...COLUMNS[2]!, shown: 1 }]);
+      fixture.detectChanges();
+      expect(shownIds()).toEqual(['x0']);
+    });
+
+    it('a pointer drop below the shown cards gets the index before the hidden ones', () => {
+      const ctx = capped();
+      rect(ctx.card('x0'), 0, 20);
+      rect(ctx.card('x1'), 20, 20);
+      drag(ctx, 'a', 'done', 100);
+      expect(ctx.host.moves).toEqual([{ card: CARDS[0], toColumnId: 'done', index: 2 }]);
+      expect(ctx.column('done').querySelector('[data-drop-indicator]')).toBeNull();
+    });
+
+    it('shows the drop indicator after the last shown card', () => {
+      const ctx = capped();
+      rect(ctx.card('x0'), 0, 20);
+      rect(ctx.card('x1'), 20, 20);
+      document.elementFromPoint = () => ctx.column('done');
+      pointer(ctx.card('a'), 'pointerdown', 0, 0);
+      pointer(document, 'pointermove', 20, 100);
+      ctx.fixture.detectChanges();
+      const body = ctx.column('done').querySelector('[data-column-body]')!;
+      expect(body.lastElementChild?.hasAttribute('data-drop-indicator')).toBe(true);
+      pointer(document, 'pointerup', 20, 100);
+    });
+
+    it('keyboard moves stop after the shown cards and the dropped card stays shown', () => {
+      const { fixture, host, card, press, shownIds } = capped();
+      card('d').focus();
+      press(card('d'), ' ');
+      press(card('d'), 'ArrowRight');
+      press(card('d'), 'ArrowRight');
+      for (let i = 0; i < 5; i++) press(card('d'), 'ArrowDown');
+      press(card('d'), 'Enter');
+      expect(host.moves).toEqual([{ card: CARDS[3], toColumnId: 'done', index: 2 }]);
+      host.cards.set(applyBoardMove(host.cards(), host.moves[0]!));
+      fixture.detectChanges();
+      expect(shownIds()).toEqual(['x0', 'x1', 'd']);
     });
   });
 });

@@ -57,6 +57,9 @@ export const boardStyles = createThemePart({
         min-height: 3rem;
         overflow-y: auto;
       }
+      ${c('show-more')} {
+        flex: none;
+      }
       ${c('card')} {
         display: block;
         margin-block-end: var(--board-gap);

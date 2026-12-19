@@ -158,6 +158,8 @@ export class JigBoardColumnHarness extends JigHarness {
   public readonly body: Locator;
   public readonly cards: Locator;
   public readonly addCardButton: Locator;
+  /** The "Show more" button, shown while a column with `shown` hides cards. */
+  public readonly showMoreButton: Locator;
 
   constructor(
     public board: JigBoardHarness,
@@ -171,6 +173,7 @@ export class JigBoardColumnHarness extends JigHarness {
     this.body = this.locator.locator(this.classes['column-body']);
     this.cards = this.locator.locator('[data-card-id]');
     this.addCardButton = this.locator.locator('[data-add-card]');
+    this.showMoreButton = this.locator.locator('[data-show-more]');
   }
 
   public getCardByIndex(index: number): JigBoardCardHarness {

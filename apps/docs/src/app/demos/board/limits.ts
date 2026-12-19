@@ -19,7 +19,7 @@ export class Demo_Board_Limits {
   protected readonly columns: BoardColumn[] = [
     { id: 'todo', title: 'To do' },
     { id: 'doing', title: 'In progress', limit: 2 },
-    { id: 'done', title: 'Done' },
+    { id: 'done', title: 'Done', shown: 2 },
   ];
 
   protected readonly cards = signal<BoardCard[]>([
@@ -28,5 +28,10 @@ export class Demo_Board_Limits {
     { id: '3', columnId: 'doing', title: 'Build the control' },
     { id: '4', columnId: 'doing', title: 'Add keyboard support' },
     { id: '5', columnId: 'doing', title: 'Write the docs' },
+    { id: '6', columnId: 'done', title: 'Set up the repo' },
+    { id: '7', columnId: 'done', title: 'Pick a theme' },
+    { id: '8', columnId: 'done', title: 'Draft the API' },
+    { id: '9', columnId: 'done', title: 'Sketch the layout' },
+    { id: '10', columnId: 'done', title: 'Collect feedback' },
   ]);
 }

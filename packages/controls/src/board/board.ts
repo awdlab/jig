@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import { inlineArrowStep, isRtl, JigTemplate } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
+import { JigButton } from '@awdlab/jig/button';
 import { JigIcon } from '@awdlab/jig/icon';
 import { I18n } from '@awdlab/jig/i18n';
 import { boardControlTemplate } from '@awdlab/jig-themes/templates/board';
@@ -86,7 +87,7 @@ const edgeStep = (pos: number, start: number, end: number): number => {
 @Component({
   selector: 'jig-board',
   templateUrl: './board.html',
-  imports: [NgTemplateOutlet, JigTemplate, JigPt, JigIcon],
+  imports: [NgTemplateOutlet, JigTemplate, JigPt, JigIcon, JigButton],
   providers: [provideSelf(JigBoard)],
   host: {
     '[attr.data-dragging]':
@@ -130,6 +131,11 @@ export class JigBoard extends BoardTemplates {
    * Set a custom icon for the column move handle.
    */
   public readonly iconColumnMove = input<IconType>();
+  /**
+   * Label of the button that reveals hidden cards of a column with `shown` set; a function gets the
+   * number of hidden cards. Defaults to the `board.showMore` translation.
+   */
+  public readonly showMoreLabel = input<string | ((hidden: number) => string)>();
 
   /**
    * A card was dropped at a new position; drops at the original position emit nothing.
@@ -181,6 +187,8 @@ export class JigBoard extends BoardTemplates {
   private _endListeners: (() => void) | null = null;
   private _refocusId: string | null = null;
   private _refocusColumnId: string | null = null;
+  /** Cards shown per capped column, kept only while the column's `shown` stays the same. */
+  private readonly _shownCounts = signal(new Map<string, { shown: number; count: number }>());
 
   protected readonly cardsByColumn = computed(() => {
     const map = new Map<string, BoardCard[]>();
@@ -197,7 +205,7 @@ export class JigBoard extends BoardTemplates {
     const target = this.cardTarget();
     const card = this.movingCard();
     if (!target || !card) return null;
-    const rest = this.rest(target.columnId, card);
+    const rest = this.shownRest(target.columnId, card);
     return { columnId: target.columnId, beforeId: rest[target.index]?.id ?? null };
   });
 
@@ -282,6 +290,41 @@ export class JigBoard extends BoardTemplates {
 
   protected count(column: BoardColumn): number {
     return this.cardsByColumn().get(column.id)?.length ?? 0;
+  }
+
+  private shownCount(column: BoardColumn): number {
+    if (column.shown === undefined) return Infinity;
+    const state = this._shownCounts().get(column.id);
+    return state?.shown === column.shown ? state.count : column.shown;
+  }
+
+  private setShownCount(column: BoardColumn, count: number): void {
+    const shown = column.shown;
+    if (shown === undefined) return;
+    this._shownCounts.update(map => new Map(map).set(column.id, { shown, count }));
+  }
+
+  protected visibleCards(column: BoardColumn): BoardCard[] {
+    return (this.cardsByColumn().get(column.id) ?? []).slice(0, this.shownCount(column));
+  }
+
+  protected hiddenCount(column: BoardColumn): number {
+    return Math.max(0, this.count(column) - this.shownCount(column));
+  }
+
+  protected showMoreText(hidden: number): string {
+    const label = this.showMoreLabel();
+    if (typeof label === 'function') return label(hidden);
+    return label ?? this.i18n['board_showMore']({ count: hidden });
+  }
+
+  /** Reveals the next cards; focus moves to the first of them once the button disappears. */
+  protected showMore(column: BoardColumn): void {
+    const count = this.shownCount(column);
+    const step = Math.max(1, column.showMoreStep ?? column.shown ?? 1);
+    this.setShownCount(column, count + step);
+    const first = this.cardsByColumn().get(column.id)?.[count];
+    if (first && !this.hiddenCount(column)) this.focusCard(first.id);
   }
 
   protected onCardPointerDown(event: PointerEvent, card: BoardCard): void {
@@ -448,7 +491,7 @@ export class JigBoard extends BoardTemplates {
       case 'ArrowUp':
       case 'ArrowDown': {
         event.preventDefault();
-        const max = this.rest(target.columnId, card).length;
+        const max = this.shownRest(target.columnId, card).length;
         const step = event.key === 'ArrowUp' ? -1 : 1;
         this.preview({ ...target, index: Math.max(0, Math.min(max, target.index + step)) });
         return;
@@ -458,7 +501,7 @@ export class JigBoard extends BoardTemplates {
         event.preventDefault();
         const next = columns[col + inlineArrowStep(event.currentTarget as Element, event.key)];
         if (!next) return;
-        const max = this.rest(next.id, card).length;
+        const max = this.shownRest(next.id, card).length;
         this.preview({ columnId: next.id, index: Math.min(max, target.index) });
         return;
       }
@@ -538,6 +581,12 @@ export class JigBoard extends BoardTemplates {
     return (this.cardsByColumn().get(columnId) ?? []).filter(c => c.id !== card.id);
   }
 
+  /** Shown cards of a column without the given card; hidden cards all come after them. */
+  private shownRest(columnId: string, card: BoardCard): BoardCard[] {
+    const column = this.columns().find(c => c.id === columnId);
+    return (column ? this.visibleCards(column) : []).filter(c => c.id !== card.id);
+  }
+
   private origin(card: BoardCard): CardTarget {
     const index = (this.cardsByColumn().get(card.columnId) ?? []).findIndex(c => c.id === card.id);
     return { columnId: card.columnId, index: Math.max(0, index) };
@@ -549,6 +598,10 @@ export class JigBoard extends BoardTemplates {
     const from = this.origin(card);
     if (from.columnId === target.columnId && from.index === target.index) return;
     this._refocusId = refocus ? card.id : null;
+    const column = this.columns().find(c => c.id === target.columnId);
+    if (column && target.index >= this.shownCount(column)) {
+      this.setShownCount(column, target.index + 1);
+    }
     this.cardMoved.emit({ card, toColumnId: target.columnId, index: target.index });
   }
 

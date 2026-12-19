@@ -9,6 +9,7 @@ import { createControlTemplate } from '@awdlab/jig-themes/api';
  * - `column-handle-icon` — its icon (`board-column-move` by default).
  * - `column-title`, `column-count` — title and `count` or `count / limit` of the default header template.
  * - `column-body` — the card list of a column (`data-column-body`); it is the vertical scroller and auto-scrolls while dragging, so give it `overflow-y: auto`.
+ * - `show-more` — the `jigButton` below the cards of a column with `shown` set while cards are hidden; carries `data-show-more`.
  * - `column-footer` — wraps the optional footer template.
  * - `card` — one focusable card. Data attributes: `data-card-id`, `data-dragging` (source of a pointer drag), `data-grabbed` (picked up by keyboard).
  * - `drop-indicator` — the insertion marker (`data-drop-indicator`); `data-kind="card"` sits between cards, `data-kind="column"` between columns.
@@ -27,6 +28,7 @@ export const boardControlTemplate = createControlTemplate({
     'column-title',
     'column-count',
     'column-body',
+    'show-more',
     'column-footer',
     'card',
     'drop-indicator',

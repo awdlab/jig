@@ -19,8 +19,10 @@ All exported from `@awdlab/jig/board`. They return new arrays and never mutate t
 | `columnId`  | `string` | Id of the column the card lives in.                |
 | `title`     | `string` | Optional title shown by the default card template. |
 
-| `BoardColumn` | Type     | Description                                                       |
-| ------------- | -------- | ----------------------------------------------------------------- |
-| `id`          | `string` | Unique id of the column.                                          |
-| `title`       | `string` | Title shown in the column header.                                 |
-| `limit`       | `number` | Optional soft card limit, shown in the header and never enforced. |
+| `BoardColumn`  | Type     | Description                                                                        |
+| -------------- | -------- | ---------------------------------------------------------------------------------- |
+| `id`           | `string` | Unique id of the column.                                                           |
+| `title`        | `string` | Title shown in the column header.                                                  |
+| `limit`        | `number` | Optional soft card limit, shown in the header and never enforced.                  |
+| `shown`        | `number` | Optional number of cards shown at first; the rest sit behind a "Show more" button. |
+| `showMoreStep` | `number` | Number of cards each "Show more" click reveals; defaults to `shown`.               |

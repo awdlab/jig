@@ -156,6 +156,7 @@ export const de = {
     columnMoved: 'Spalte {{ title }}: Position {{ position }} von {{ total }}.',
     columnDropped: 'Spalte {{ title }} an Position {{ position }} von {{ total }} abgelegt.',
     columnCancelled: 'Verschieben der Spalte {{ title }} abgebrochen.',
+    showMore: '{{ count }} weitere anzeigen',
   },
   breadcrumb: {
     label: 'Navigationspfad',

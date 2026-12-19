@@ -288,6 +288,25 @@ test('wheel over a card scrolls the board sideways', async ({ page }) => {
   await expect.poll(() => board.locator.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
 });
 
+test('a column with shown hides cards behind a show more button', async ({ page }) => {
+  const columns = [COLUMNS[0], { ...COLUMNS[1], shown: 1, showMoreStep: 1 }, COLUMNS[2]];
+  const { board } = await prepareTest(page, { columns });
+  const column = board.getColumnByIndex(1);
+
+  await expect(column.cards).toHaveCount(1);
+  await column.expectCount('3 / 2');
+  await expect(column.showMoreButton).toHaveText('Show 2 more');
+  await expectNoA11yViolations(page);
+
+  await column.showMoreButton.click();
+  await expect(column.cards).toHaveCount(2);
+  await expect(column.showMoreButton).toBeFocused();
+  await column.showMoreButton.click();
+  await expect(column.cards).toHaveCount(3);
+  await expect(column.showMoreButton).toHaveCount(0);
+  await expect(column.cards.nth(2)).toBeFocused();
+});
+
 test('accessibility (axe)', async ({ page }) => {
   await prepareTest(page, { addCardEnabled: true });
   await expectNoA11yViolations(page);
