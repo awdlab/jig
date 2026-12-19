@@ -10,12 +10,10 @@ import type { JigItem } from '@awdlab/jig/api';
   selector: 'jig-demo-select-footer',
   template: `
     <jig-input-field>
-      <jig-select #select [multiple]="true" [options]="options()" [(value)]="value">
+      <jig-select [multiple]="true" [options]="options()" [(value)]="value">
         <ng-template #footer>
           <div class="p-1">
-            <button jigButton kind="text" class="w-full" (click)="add(); select.hide()">
-              Add tag…
-            </button>
+            <button jigButton kind="text" class="w-full" (click)="add()">Add tag…</button>
           </div>
         </ng-template>
       </jig-select>
