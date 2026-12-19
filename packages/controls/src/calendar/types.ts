@@ -27,6 +27,9 @@ export const WEEK_DAYS = [
 
 export type WeekDay = (typeof WEEK_DAYS)[number];
 
+/** Days the calendar refuses: a list compared by day, or a predicate that returns `true` for a disabled day. */
+export type CalendarDisabledDates = readonly Date[] | ((date: Date) => boolean) | null;
+
 export type DayModel = {
   date: number;
   /**
@@ -41,7 +44,7 @@ export type DayTemplateType = {
     selected: boolean;
     today: boolean;
     fromOtherMonth: boolean;
-    /** Whether the day lies outside the calendar's min/max bounds and cannot be selected. */
+    /** Whether the day lies outside the calendar's min/max bounds or is in its `disabledDates`, so it cannot be selected. */
     disabled: boolean;
   };
 };

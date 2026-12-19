@@ -572,6 +572,52 @@ test('typing a date outside min / max clamps it to the bound', async ({ page }) 
   expect(log.filter(Boolean)).toHaveLength(2);
 });
 
+test('disabledDates disable single days, and the arrow keys skip them', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-calendar [inline]="true" [disabledDates]="inputs().disabledDates" [value]="inputs().value" (valueChange)="output('value', $event)" />`,
+      imports: ['calendar'],
+    },
+    {
+      inputs: {
+        disabledDates: [new Date(2025, 7, 19, 12, 0, 0), new Date(2025, 7, 20, 12, 0, 0)],
+        value: new Date(2025, 7, 18, 12, 0, 0),
+      },
+    }
+  );
+
+  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+  await expect(calendar.daySameMonth.and(calendar.dayDisabled)).toHaveCount(2);
+  await expect(calendar.daySameMonth.nth(18)).toHaveAttribute('aria-disabled', 'true');
+
+  await calendar.daySameMonth.nth(18).click({ force: true });
+  expect((await handle.getOutputLog())['value']).toBeUndefined();
+
+  await calendar.daySameMonth.nth(17).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(calendar.daySameMonth.nth(20)).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(calendar.daySameMonth.nth(17)).toBeFocused();
+});
+
+test('typing a disabled date rejects it', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-calendar [format]="'MM/dd/yyyy'" [disabledDates]="inputs().disabledDates" (valueChange)="output('value', $event)" />`,
+      imports: ['calendar'],
+    },
+    { inputs: { disabledDates: [new Date(2025, 7, 19, 12, 0, 0)] } }
+  );
+
+  const mask = new JigMaskInputHarness(page.locator('jig-calendar jig-mask-input').first());
+  await mask.focus();
+  await mask.pressSequentially('08192025');
+  await mask.expectText('MM/DD/YYYY');
+  expect(((await handle.getOutputLog())['value'] ?? []).filter(Boolean)).toEqual([]);
+});
+
 for (const { name, attributes, expected } of [
   { name: 'a date', attributes: '', expected: new Date(2025, 7, 20, 0, 0, 0, 0) },
   { name: 'a time', attributes: '[showTime]="true"', expected: new Date(2025, 7, 20, 12, 13) },

@@ -24,12 +24,18 @@ import { JigSelect } from '@awdlab/jig/select';
 import { JigError, throwExp } from '@awdlab/jig/utils';
 import { calendarControlTemplate } from '@awdlab/jig-themes/templates/calendar';
 
-import { clampToBounds, isWithinBounds } from './bounds';
+import { clampToBounds, isSelectable } from './bounds';
 import { CalendarTemplates } from './calendar-templates';
 import { JigCalendarDays } from './days/days';
 import { formatDate, parseDate } from './formatter';
 import { JigCalendarTime } from './time/time';
-import { type DayModel, type Month, MONTHS, type WeekDay } from './types';
+import {
+  type CalendarDisabledDates,
+  type DayModel,
+  type Month,
+  MONTHS,
+  type WeekDay,
+} from './types';
 
 import type { JigItem } from '@awdlab/jig/api';
 
@@ -119,6 +125,12 @@ export class JigCalendar extends CalendarTemplates {
   public readonly max = input<Date | null, Date | null | undefined>(null, {
     transform: v => v ?? null,
   });
+  /**
+   * Days that cannot be selected on top of {@link min} / {@link max}: a list compared by day, or a predicate returning `true` for a disabled day.
+   * A predicate runs for every rendered day cell on each change, so keep it cheap and pass a stable reference.
+   * @default null
+   */
+  public readonly disabledDates = input<CalendarDisabledDates>(null);
 
   private readonly _popover = viewChild<JigPopover>(JigPopover);
   private readonly _mask = viewChild(JigMaskInput);
@@ -237,7 +249,7 @@ export class JigCalendar extends CalendarTemplates {
     const newValue = new Date(this.value() ?? this.defaultTime());
     // All at once: month by month, a 31st would overflow into the next one.
     newValue.setFullYear(this.year(), this.month() + day.monthOffset, day.date);
-    if (isWithinBounds(newValue, this.min(), this.max())) {
+    if (isSelectable(newValue, this.min(), this.max(), this.disabledDates())) {
       this.value.set(newValue);
     }
   }
@@ -396,6 +408,10 @@ export class JigCalendar extends CalendarTemplates {
       date.setSeconds(this.value()?.getSeconds() ?? 0);
     } else if (!this.showSeconds()) {
       date.setSeconds(this.value()?.getSeconds() ?? 0);
+    }
+    if (!isSelectable(date, this.min(), this.max(), this.disabledDates())) {
+      this._mask()?.value.set(this.valueStr());
+      return;
     }
     // Skip if unchanged — prevents an echo loop when our own valueStr→input
     // write re-emits a (complete) valueChange for the value we just set.
