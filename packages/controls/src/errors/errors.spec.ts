@@ -381,6 +381,24 @@ class FieldAutoInvalidHost {
   control = new FormControl('', { nonNullable: true, validators: [Validators.required] });
 }
 
+@Component({
+  imports: [ReactiveFormsModule, JigInput, JigHint, JigErrors],
+  template: `
+    <input
+      jigInput
+      [formControl]="control"
+      aria-describedby="other"
+      jigErrors
+      [jigErrorsHint]="linked() ? hint : undefined"
+    />
+    <jig-hint #hint />
+  `,
+})
+class DescribedByHost {
+  control = new FormControl('', Validators.required);
+  linked = signal(true);
+}
+
 beforeEach(() => {
   // I18n seeds from `<html lang>`, which a language switch in an earlier test wrote.
   document.documentElement.lang = '';
@@ -453,6 +471,20 @@ describe('jigErrors', () => {
       expect(errors.message()).toBe('Email is required');
       expect(hint.classList).not.toContain('jig-hint-root-collapsed');
       expect(hint.textContent).toContain('Email is required');
+    });
+
+    it('links the hint to the control via aria-describedby, keeping existing ids', async () => {
+      const fixture = TestBed.createComponent(DescribedByHost);
+      await flush(fixture);
+
+      const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+      const hint = fixture.nativeElement.querySelector('jig-hint') as HTMLElement;
+      expect(hint.id).toBeTruthy();
+      expect(input.getAttribute('aria-describedby')).toBe(`other ${hint.id}`);
+
+      fixture.componentInstance.linked.set(false);
+      await flush(fixture);
+      expect(input.getAttribute('aria-describedby')).toBe('other');
     });
 
     it('exposes multiple errors', async () => {

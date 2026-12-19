@@ -40,9 +40,10 @@ a [`<label jigFor>`](/components/label), the control's `label`, or `labelledBy`.
 failure of [4.1.2](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html)
 no matter how correct its role is.
 
-**Descriptions.** Nothing wires `aria-describedby` for you. Point a field at
-its hint's `controlId` so help text and validation messages are announced with
-the field — see [Errors](/components/errors).
+**Descriptions.** `jigErrors` adds its hint's `controlId` to the field's
+`aria-describedby`, so validation messages are announced with the field — see
+[Errors](/components/errors). For plain help text, point the field at the
+hint's `controlId` yourself.
 
 **Error announcement.** Hints swap text without a live region. That is right
 for a message that appears on blur, and wrong for one that appears on submit or
