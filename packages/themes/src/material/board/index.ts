@@ -99,7 +99,6 @@ export const boardStyles = createThemePart({
       }
       ${c('column-body')} {
         padding: 3px ${v('size.padding.md')} ${v('size.padding.sm')};
-        overscroll-behavior: contain;
       }
       ${c('column-footer')} {
         padding: 0 ${v('size.padding.md')} ${v('size.padding.md')};

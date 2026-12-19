@@ -40,7 +40,7 @@ async function prepareTest(page: Page, inputs: InputsType = {}) {
     { inputs: { columns: COLUMNS, cards: CARDS, ...inputs } }
   );
   const board = new JigBoardHarness(page.locator('jig-board'));
-  await board.expectColumnCount(COLUMNS.length);
+  await board.expectColumnCount((inputs['columns'] ?? COLUMNS).length);
   return { handle, board };
 }
 
@@ -275,6 +275,17 @@ test('column body scrolls vertically and the host horizontally', async ({ page }
   expect(await body.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
   expect(await body.evaluate(el => getComputedStyle(el).overflowY)).toBe('auto');
   expect(await board.locator.evaluate(el => getComputedStyle(el).overflowX)).toBe('auto');
+});
+
+test('wheel over a card scrolls the board sideways', async ({ page }) => {
+  const columns = [...COLUMNS, { id: 'review', title: 'Review' }, { id: 'later', title: 'Later' }];
+  const { board } = await prepareTest(page, { columns });
+  expect(await board.locator.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+
+  await board.getCardByIndex(0, 0).locator.hover();
+  await page.mouse.wheel(200, 0);
+
+  await expect.poll(() => board.locator.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
 });
 
 test('accessibility (axe)', async ({ page }) => {
