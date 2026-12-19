@@ -1,0 +1,37 @@
+@if (isNative()) {
+  <input
+    jigInput
+    type="time"
+    [id]="inputId()"
+    [attr.step]="showSeconds() ? 1 : null"
+    [attr.min]="minTime()"
+    [attr.max]="maxTime()"
+    [attr.aria-label]="label()"
+    [attr.aria-labelledby]="labelledBy()"
+    [attr.aria-describedby]="describedBy()"
+    [value]="value() ?? ''"
+    (valueChange)="nativeChange($event)"
+    [invalid]="invalidState()"
+    [invalidOn]="'immediate'"
+    [required]="requiredState()"
+    [disabled]="disabled()"
+    [readOnly]="readonly()"
+    (touch)="markTouched()"
+  />
+} @else {
+  <jig-mask-input
+    [inputId]="inputId()"
+    [label]="label()"
+    [labelledBy]="labelledBy()"
+    [describedBy]="describedBy()"
+    [mask]="mask()"
+    [value]="maskText()"
+    (valueChange)="maskChange($event)"
+    [invalid]="invalidState()"
+    [invalidOn]="'immediate'"
+    [required]="requiredState()"
+    [disabled]="disabled()"
+    [readonly]="readonly()"
+    (touch)="blurred()"
+  />
+}

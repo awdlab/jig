@@ -73,6 +73,7 @@ export interface ThemeTemplate {
   tabs: Awaited<typeof import('./tabs/index.js')>['tabsControlTemplate'];
   table: Awaited<typeof import('./table/index.js')>['tableControlTemplate'];
   tag: Awaited<typeof import('./tag/index.js')>['tagControlTemplate'];
+  timeInput: Awaited<typeof import('./input/index.js')>['inputControlTemplate'];
   tagInput: Awaited<typeof import('./tag-input/index.js')>['tagInputControlTemplate'];
   toast: Awaited<typeof import('./toast/index.js')>['toastControlTemplate'];
   toggleButton: Awaited<typeof import('./toggle-button/index.js')>['toggleButtonControlTemplate'];

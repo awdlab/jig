@@ -89,3 +89,26 @@ describe('Platform.isCompactViewport', () => {
     expect(platform.isCompactViewport()).toBe(false);
   });
 });
+
+describe('Platform.isTouchDeviceAfterRender', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('stays false until the first render, then follows isTouchDevice', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((q: string) => ({
+        matches: q.includes('max-width'),
+        media: q,
+        addEventListener() {},
+        removeEventListener() {},
+      }))
+    );
+    const platform = TestBed.configureTestingModule({ providers: [Platform] }).inject(Platform);
+    expect(platform.isTouchDevice()).toBe(true);
+    expect(platform.isTouchDeviceAfterRender()).toBe(false);
+    TestBed.tick();
+    expect(platform.isTouchDeviceAfterRender()).toBe(true);
+  });
+});
