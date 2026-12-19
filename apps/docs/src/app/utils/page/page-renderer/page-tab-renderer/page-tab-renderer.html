@@ -24,7 +24,7 @@
       @if (page.addon; as addon) {
         <jig-message class="mb-4" color="info">
           Add-on: it needs its theme parts{{ addon.peer ? ' and ' + addon.peer : '' }} before it
-          renders, see <a class="underline" routerLink="setup">Setup</a>.
+          renders, see <a class="underline" routerLink="." fragment="setup">Setup</a>.
         </jig-message>
       }
 

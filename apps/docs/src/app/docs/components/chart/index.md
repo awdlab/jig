@@ -1,7 +1,6 @@
 `jig-chart` draws any [Chart.js](https://www.chartjs.org) chart in the colours and fonts of
 your theme, follows dark mode and gives screen readers the same data as a table. `type`,
-`data` and `options` are Chart.js's own, so everything Chart.js accepts works. Chart.js loads
-on first use.
+`data` and `options` are Chart.js's own, so everything Chart.js accepts works.
 
 ### Basic Usage
 
@@ -11,6 +10,30 @@ every theme without any setup. The chart fills the width of its host and is `18r
 change the height with `--jig-chart-height`.
 
 {{ demo: Demo_Chart_Base }}
+
+### Setup
+
+The chart wraps Chart.js, and its styles are not part of a theme's main import. Chart.js
+(MIT licensed) is an optional peer dependency, so you choose its version and apps without a
+chart never install it; the chart imports it lazily, the first time one renders.
+
+```bash
+pnpm add chart.js
+```
+
+Add the styles to your theme with `with`; each built-in theme has its own list,
+`novaChart`, `shadeChart` or `materialChart`. With several add-on controls, add them in one
+call: `nova.with(novaPlanner, novaEditor, novaChart)`.
+
+```ts
+import { provideJigControls } from '@awdlab/jig/api/ng';
+import { nova } from '@awdlab/jig/themes/nova';
+import { novaChart } from '@awdlab/jig/themes/nova/chart';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideJigControls({ theme: { preset: nova.with(novaChart) } })],
+};
+```
 
 ### Chart types
 

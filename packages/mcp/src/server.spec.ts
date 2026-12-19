@@ -180,9 +180,7 @@ describe('planner', () => {
   });
 
   it('serves the planner guides as concepts', () => {
-    expect(pack.concepts.map(c => c.slug)).toEqual(
-      expect.arrayContaining(['planner-setup', 'planner-item-types', 'planner-editing'])
-    );
+    expect(pack.concepts.map(c => c.slug)).toEqual(expect.arrayContaining(['planner-theming']));
   });
 
   it('scaffolds a planner theme part from the core templates', async () => {
@@ -204,7 +202,7 @@ describe('editor and chart', () => {
 
   it('serves their guides as concepts', () => {
     expect(pack.concepts.map(c => c.slug)).toEqual(
-      expect.arrayContaining(['editor-setup', 'editor-toolbar', 'chart-setup', 'chart-theming'])
+      expect.arrayContaining(['editor-theming', 'chart-theming'])
     );
   });
 

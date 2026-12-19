@@ -1,6 +1,6 @@
 The editor is styled by jig's theme system, like every jig control. Its parts live in
 `@awdlab/jig/themes/nova/editor`, `.../shade/editor` and `.../material/editor`; the
-[Setup](/components/editor/setup) tab adds them to your theme.
+[Setup](/components/editor#setup) section adds them to your theme.
 
 ### Your own parts
 

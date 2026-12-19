@@ -49,9 +49,9 @@ const PACKAGES = ['planner', 'editor', 'chart'].map(name => ({
 /** Classes whose usage is documented on another page's tab, relative to the components docs. */
 const USAGE_PAGES: Record<string, string> = {
   'planner-header': 'planner/index.md',
-  'planner-item-type': 'planner/item-types.md',
-  'planner-decoration': 'planner/features.md',
-  'editor-toolbar': 'editor/toolbar.md',
+  'planner-item-type': 'planner/index.md',
+  'planner-decoration': 'planner/index.md',
+  'editor-toolbar': 'editor/index.md',
 };
 const AUTHORED = resolve(HERE, '../authored');
 const OUT = resolve(HERE, '../data/knowledge-pack.json');
@@ -298,7 +298,7 @@ function buildConcepts(): PackConcept[] {
   }
 
   walk(GUIDES, []);
-  // The extra tabs of the complex controls (setup, theming, guides) are concepts `<name>-<tab>`.
+  // The extra tabs of the complex controls, such as theming, are concepts `<name>-<tab>`.
   for (const { name } of PACKAGES) {
     for (const file of readdirSync(join(COMPONENTS, name))) {
       if (!file.endsWith('.md') || CONTROL_TABS.has(file)) continue;

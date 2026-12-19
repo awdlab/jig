@@ -6,7 +6,7 @@ mode is toggled or the theme's colour is changed.
 ### Your own parts
 
 Add parts after the theme's list to change the look; a part replaces the theme's part of the
-same scope. The [Setup](/components/chart/setup) tab adds the built-in parts.
+same scope. The [Setup](/components/chart#setup) section adds the built-in parts.
 
 ```ts
 provideJigControls({ theme: { preset: nova.with(novaChart, myChartStyles) } });

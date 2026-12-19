@@ -24,13 +24,13 @@ The library targets **Angular 22+** and expects these peers in your app:
 
 The add-on controls, marked **Add-on** in the components menu, need their libraries only when
 you import them. Their styles are not part of a theme's main import either: add them with
-`nova.with(novaPlanner, novaEditor, novaChart)`, as each control's Setup tab shows.
+`nova.with(novaPlanner, novaEditor, novaChart)`, as each control's Setup section shows.
 
 | Import                                             | Optional peers                                                                                     |
 | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [`@awdlab/jig/planner`](/components/planner/setup) | `temporal-polyfill` (browsers without native Temporal)                                             |
-| [`@awdlab/jig/editor`](/components/editor/setup)   | `@tiptap/core`, `@tiptap/extensions`, `@tiptap/pm`, `@tiptap/starter-kit`, `@iconify/icons-tabler` |
-| [`@awdlab/jig/chart`](/components/chart/setup)     | `chart.js`                                                                                         |
+| [`@awdlab/jig/planner`](/components/planner#setup) | `temporal-polyfill` (browsers without native Temporal)                                             |
+| [`@awdlab/jig/editor`](/components/editor#setup)   | `@tiptap/core`, `@tiptap/extensions`, `@tiptap/pm`, `@tiptap/starter-kit`, `@iconify/icons-tabler` |
+| [`@awdlab/jig/chart`](/components/chart#setup)     | `chart.js`                                                                                         |
 
 Most likely you have to add these to your app and are already using the others:
 

@@ -129,11 +129,21 @@ export class JigDocsPageTabRenderer {
         return;
       }
       const tab = this.page.tabs.find(x => x.title === activeTab);
-      void this._router.navigate([
+      const target = this._router.createUrlTree([
         this.tab ? safeRoutePath(this.tab.title) : '',
         safeRoutePath(this.page.title),
         ...(tab?.default ? [] : [safeRoutePath(activeTab)]),
       ]);
+      // Already there, e.g. via a link with a fragment that navigating again would drop.
+      const exact = {
+        paths: 'exact',
+        queryParams: 'ignored',
+        fragment: 'ignored',
+        matrixParams: 'ignored',
+      } as const;
+      if (!this._router.isActive(target, exact)) {
+        void this._router.navigateByUrl(target);
+      }
     });
   }
 }

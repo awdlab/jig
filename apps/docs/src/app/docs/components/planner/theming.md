@@ -1,6 +1,6 @@
 The planner is styled by jig's theme system, like every jig control. Its parts live in
 `@awdlab/jig/themes/nova/planner`, `.../shade/planner` and `.../material/planner`; the
-[Setup](/components/planner/setup) tab adds them to your theme.
+[Setup](/components/planner#setup) section adds them to your theme.
 
 ### Your own parts
 

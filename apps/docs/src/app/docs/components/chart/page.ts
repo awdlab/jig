@@ -28,7 +28,6 @@ export const ChartPage: JigDocsPage = {
         Demo_Chart_Events,
       ],
     },
-    { kind: 'single', title: 'Setup', mdFile: 'components/chart/setup.md' },
     {
       kind: 'single',
       title: 'Theming',
