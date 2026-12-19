@@ -67,6 +67,24 @@ side open.
 
 {{ demo: Demo_Calendar_Bounds }}
 
+### Disabled dates
+
+`disabledDates` excludes single days such as weekends, public holidays or dates
+already booked. Pass a list of dates, compared by day (`[disabledDates]="holidays"`),
+or a predicate that returns `true` for a disabled day. It composes with
+`min` / `max`: a day is selectable only if it is in range and not disabled.
+Disabled days render with `aria-disabled`, ignore clicks, and the arrow keys
+skip over them. A typed disabled date is rejected and the input falls back to
+the value still set.
+A native picker cannot grey out single days, so it still offers them, but
+picking one is rejected the same way.
+
+The predicate runs for every rendered day cell whenever the grid changes, so
+keep it cheap and pass a stable reference (a field, not an inline arrow
+function in the template).
+
+{{ demo: Demo_Calendar_DisabledDates }}
+
 ### States
 
 Each field pairs `jig-calendar` with `jig-input-field` to show the `readonly`,

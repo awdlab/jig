@@ -17,6 +17,7 @@ import { JigIcon } from '@awdlab/jig/icon';
 import { calendarControlTemplate } from '@awdlab/jig-themes/templates/calendar';
 
 import {
+  type CalendarDisabledDates,
   type DayModel,
   type DayTemplateType,
   type Month,
@@ -28,7 +29,7 @@ import {
   type WeekDayTemplateType,
   type YearTemplateType,
 } from '../types';
-import { isWithinBounds } from '../bounds';
+import { isDisabledDate, isSelectable } from '../bounds';
 
 import type { ControlTemplateInfo } from '@awdlab/jig/api/ng';
 import { inlineArrowStep } from '@awdlab/jig/api/ng';
@@ -67,6 +68,8 @@ export class JigCalendarDays {
   public readonly min = input.required<Date | null>();
   /** The latest selectable date, or `null` for no upper bound. */
   public readonly max = input.required<Date | null>();
+  /** Days that cannot be selected on top of the min/max bounds. */
+  public readonly disabledDates = input.required<CalendarDisabledDates>();
   /** Template that renders each day cell. */
   public readonly templateDay = input.required<TemplateRef<DayTemplateType>>();
   /** Template that renders each weekday header cell. */
@@ -176,6 +179,11 @@ export class JigCalendarDays {
     if (val && val.getMonth() === this.month() && val.getFullYear() === this.year()) {
       return val.getDate();
     }
+    for (let date = 1; date <= this._daysInMonth(); date++) {
+      if (!this.isDisabled({ date, monthOffset: 0 })) {
+        return date;
+      }
+    }
     return 1;
   });
 
@@ -201,9 +209,9 @@ export class JigCalendarDays {
     });
   }
 
-  /** Whether the given day cell lies outside the min/max bounds. */
+  /** Whether the given day cell cannot be selected. */
   protected isDisabled(day: DayModel): boolean {
-    return !isWithinBounds(this._dateOf(day), this.min(), this.max());
+    return !isSelectable(this._dateOf(day), this.min(), this.max(), this.disabledDates());
   }
 
   /** Whether the given day cell holds the currently selected value. */
@@ -238,62 +246,45 @@ export class JigCalendarDays {
     this.yearSelected.emit(year);
   }
 
-  protected dayKeydown(event: KeyboardEvent, day: HTMLButtonElement) {
-    if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(event.key)) {
-      event.preventDefault();
-
-      const getCurrentMonthButtons = () => {
-        return this._dayButton()
-          .map(ref => ref.nativeElement)
-          .filter(x => !x.classList.contains(this.theme().class('day-other-month')));
-      };
-
-      const allDayButtons = getCurrentMonthButtons();
-      const index = allDayButtons.indexOf(day);
-      const daysInMonth = this._daysInMonth();
-      // The day grid runs along the inline axis, so RTL reverses which key advances.
-      const inline = inlineArrowStep(day, event.key);
-      if (inline === 1) {
-        if (index < daysInMonth - 1) {
-          allDayButtons[index + 1]?.focus();
-        } else {
-          this.next();
-          setTimeout(() => {
-            getCurrentMonthButtons()[0]?.focus();
-          });
-        }
-      } else if (inline === -1) {
-        if (index > 0) {
-          allDayButtons[index - 1]?.focus();
-        } else {
-          this.prev();
-          setTimeout(() => {
-            const buttons = getCurrentMonthButtons();
-            buttons[buttons.length - 1]?.focus();
-          });
-        }
-      } else if (event.key === 'ArrowDown') {
-        if (index < daysInMonth - 7) {
-          allDayButtons[index + 7]?.focus();
-        } else {
-          this.next();
-          const nextIndex = (index + 7) % daysInMonth;
-          setTimeout(() => {
-            getCurrentMonthButtons()[nextIndex]?.focus();
-          });
-        }
-      } else if (event.key === 'ArrowUp') {
-        if (index >= 7) {
-          allDayButtons[index - 7]?.focus();
-        } else {
-          this.prev();
-          setTimeout(() => {
-            const buttons = getCurrentMonthButtons();
-            const targetIndex = Math.min(buttons.length - 7 + index, buttons.length - 1);
-            buttons[targetIndex]?.focus();
-          });
-        }
+  protected dayKeydown(event: KeyboardEvent, day: DayModel, button: HTMLButtonElement) {
+    // The day grid runs along the inline axis, so RTL reverses which key advances.
+    const step =
+      inlineArrowStep(button, event.key) ||
+      (event.key === 'ArrowDown' ? 7 : event.key === 'ArrowUp' ? -7 : 0);
+    if (!step) {
+      return;
+    }
+    event.preventDefault();
+    const target = this._dateOf(day);
+    // Capped so a predicate that disables every day leaves focus where it is.
+    for (let i = 0; i < 366; i++) {
+      target.setDate(target.getDate() + step);
+      if (!isDisabledDate(target, this.disabledDates())) {
+        this._focusDate(target);
+        return;
       }
+    }
+  }
+
+  /** Pages to the month of `date` and focuses its day button. */
+  private _focusDate(date: Date) {
+    const months = (date.getFullYear() - this.year()) * 12 + date.getMonth() - this.month();
+    for (let i = 0; i < Math.abs(months); i++) {
+      if (months > 0) {
+        this.next();
+      } else {
+        this.prev();
+      }
+    }
+    const focus = () =>
+      this._dayButton()
+        .map(ref => ref.nativeElement)
+        .filter(x => !x.classList.contains(this.theme().class('day-other-month')))
+        [date.getDate() - 1]?.focus();
+    if (months) {
+      setTimeout(focus);
+    } else {
+      focus();
     }
   }
 }
