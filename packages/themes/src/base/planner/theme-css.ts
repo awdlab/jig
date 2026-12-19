@@ -378,7 +378,7 @@ export function plannerThemeCss(c: (name: PlannerClass) => string, t: PlannerThe
     ${c('item')} {
       background: var(--jig-planner-color);
       /* White or black text, whichever reads on the item color. */
-      color: oklch(from var(--jig-planner-color) clamp(0, (0.7 - l) * 1000, 1) 0 0);
+      color: oklch(from var(--jig-planner-color) clamp(0, (0.6 - l) * 1000, 1) 0 0);
       border-radius: ${t.radius};
       font-size: ${t.fontXs};
       line-height: 1.3;
