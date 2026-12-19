@@ -115,12 +115,12 @@ export class JigBoard extends BoardTemplates {
    * Shows an add button below each column that emits {@link cardAddRequested}.
    * @default false
    */
-  public readonly addCardEnabled = input(false, { transform: booleanAttribute });
+  public readonly showAddCard = input(false, { transform: booleanAttribute });
   /**
    * Shows an add button after the last column that emits {@link columnAddRequested}.
    * @default false
    */
-  public readonly addColumnEnabled = input(false, { transform: booleanAttribute });
+  public readonly showAddColumn = input(false, { transform: booleanAttribute });
   /**
    * Lets columns be reordered, which emits {@link columnMoved}: by dragging the header, or with the
    * keyboard on the move handle each header then shows. Ignored while {@link readonly}.
@@ -135,7 +135,7 @@ export class JigBoard extends BoardTemplates {
    * Label of the button that reveals hidden cards of a column with `shown` set; a function gets the
    * number of hidden cards. Defaults to the `board.showMore` translation.
    */
-  public readonly showMoreLabel = input<string | ((hidden: number) => string)>();
+  public readonly labelShowMore = input<string | ((hidden: number) => string)>();
 
   /**
    * A card was dropped at a new position; drops at the original position emit nothing.
@@ -313,7 +313,7 @@ export class JigBoard extends BoardTemplates {
   }
 
   protected showMoreText(hidden: number): string {
-    const label = this.showMoreLabel();
+    const label = this.labelShowMore();
     if (typeof label === 'function') return label(hidden);
     return label ?? this.i18n['board_showMore']();
   }

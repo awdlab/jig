@@ -27,7 +27,7 @@ async function prepareTest(page: Page, inputs: InputsType = {}) {
       template: `
       <div style="width: 960px; padding: 8px">
         <jig-board style="height: 24rem" [columns]="inputs().columns" [cards]="inputs().cards"
-          [readonly]="inputs().readonly" [columnsMovable]="inputs().columnsMovable" [addCardEnabled]="inputs().addCardEnabled"
+          [readonly]="inputs().readonly" [columnsMovable]="inputs().columnsMovable" [showAddCard]="inputs().showAddCard"
           (cardMoved)="output('cardMoved', { cardId: $event.card.id, toColumnId: $event.toColumnId, index: $event.index })"
           (columnMoved)="output('columnMoved', { columnId: $event.column.id, index: $event.index })"
           (cardClicked)="output('cardClicked', $event.card.id)"
@@ -189,7 +189,7 @@ test('clicking a checkbox inside a custom card emits no cardClicked', async ({ p
 });
 
 test('readonly', async ({ page }) => {
-  const { handle, board } = await prepareTest(page, { readonly: true, addCardEnabled: true });
+  const { handle, board } = await prepareTest(page, { readonly: true, showAddCard: true });
 
   await board.expectReadonly();
   await expect(board.locator.locator('[data-add-card]')).toHaveCount(0);
@@ -257,7 +257,7 @@ test('without columnsMovable a header drag emits nothing', async ({ page }) => {
 });
 
 test('add card button emits cardAddRequested', async ({ page }) => {
-  const { handle, board } = await prepareTest(page, { addCardEnabled: true });
+  const { handle, board } = await prepareTest(page, { showAddCard: true });
 
   await board.getColumnByIndex(2).addCardButton.click();
   await expectOutput(handle, 'cardAddRequested', ['done']);
@@ -308,14 +308,14 @@ test('a column with shown hides cards behind a show more button', async ({ page 
 });
 
 test('accessibility (axe)', async ({ page }) => {
-  await prepareTest(page, { addCardEnabled: true });
+  await prepareTest(page, { showAddCard: true });
   await expectNoA11yViolations(page);
 });
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`nova ${scheme} screenshot`, async ({ page }, testInfo) => {
     await page.emulateMedia({ colorScheme: scheme });
-    const { board } = await prepareTest(page, { addCardEnabled: true });
+    const { board } = await prepareTest(page, { showAddCard: true });
     if (scheme === 'dark') {
       await page.evaluate(() => document.documentElement.classList.add('dark'));
     }

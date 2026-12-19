@@ -14,7 +14,7 @@ import { createControlTemplate } from '@awdlab/jig-themes/api';
  * - `card` — one focusable card. Data attributes: `data-card-id`, `data-dragging` (source of a pointer drag), `data-grabbed` (picked up by keyboard).
  * - `drop-indicator` — the insertion marker (`data-drop-indicator`); `data-kind="card"` sits between cards, `data-kind="column"` between columns.
  * - `ghost` — the copy following the pointer; the control positions it `fixed` with `left`/`top`/`width` and `pointer-events: none`, the theme adds elevation and `z-index`. `data-kind="card|column"`.
- * - `add-card`, `add-column` — the add buttons shown by `addCardEnabled` / `addColumnEnabled`.
+ * - `add-card`, `add-column` — the add buttons shown by `showAddCard` / `showAddColumn`.
  * - `sr-only` — the visually hidden live region and keyboard instructions.
  */
 export const boardControlTemplate = createControlTemplate({

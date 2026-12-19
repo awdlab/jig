@@ -30,10 +30,10 @@ const CARDS: BoardCard[] = [
       [columns]="columns()"
       [cards]="cards()"
       [readonly]="readonly()"
-      addCardEnabled
-      addColumnEnabled
+      showAddCard
+      showAddColumn
       [columnsMovable]="columnsMovable()"
-      [showMoreLabel]="showMoreLabel()"
+      [labelShowMore]="labelShowMore()"
       (cardMoved)="moves.push($event)"
       (cardClicked)="clicks.push($event.card.id)"
       (columnMoved)="columnMoves.push($event)"
@@ -45,7 +45,7 @@ class Host {
   public cards = signal(CARDS);
   public readonly = signal(false);
   public columnsMovable = signal(false);
-  public showMoreLabel = signal<string | ((hidden: number) => string) | undefined>(undefined);
+  public labelShowMore = signal<string | ((hidden: number) => string) | undefined>(undefined);
   public moves: BoardCardMove[] = [];
   public clicks: string[] = [];
   public columnMoves: BoardColumnMove[] = [];
@@ -566,9 +566,9 @@ describe('jig-board', () => {
       expect(column('done').firstElementChild?.textContent).toMatch(/Done\s+5/);
     });
 
-    it('showMoreLabel overrides the translation', () => {
+    it('labelShowMore overrides the translation', () => {
       const { fixture, host, button } = capped();
-      host.showMoreLabel.set(hidden => `${hidden} hidden`);
+      host.labelShowMore.set(hidden => `${hidden} hidden`);
       fixture.detectChanges();
       expect(button()?.textContent?.trim()).toBe('3 hidden');
     });

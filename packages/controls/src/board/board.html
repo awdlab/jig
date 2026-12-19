@@ -123,7 +123,7 @@
         />
       </div>
     }
-    @if (addCardEnabled() && !readonly()) {
+    @if (showAddCard() && !readonly()) {
       <button
         [ptInt]="this"
         [ptClass]="'add-card'"
@@ -145,7 +145,7 @@
     data-kind="column"
   ></div>
 }
-@if (addColumnEnabled() && !readonly()) {
+@if (showAddColumn() && !readonly()) {
   <button
     [ptInt]="this"
     [ptClass]="'add-column'"

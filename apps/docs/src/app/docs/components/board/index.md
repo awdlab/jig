@@ -26,7 +26,7 @@ a hard limit by ignoring `cardMoved` in your handler.
 A column's `shown` caps how many cards it renders: the rest sit behind a "Show more" button
 that reveals `showMoreStep` more per click (`shown` when unset). The header and footer `count`
 stays the full total. Hidden cards always come after the shown ones, so `cardMoved`'s `index`
-still counts from the top of the column. Set `showMoreLabel` to change the button label.
+still counts from the top of the column. Set `labelShowMore` to change the button label.
 
 {{ demo: Demo_Board_Limits }}
 
