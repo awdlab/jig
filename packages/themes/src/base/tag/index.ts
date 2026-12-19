@@ -9,6 +9,8 @@ export const tagStyles = createThemePart({
       ${c('root')} {
         display: inline-flex;
         align-items: center;
+        flex-shrink: 0;
+        white-space: nowrap;
       }
 
       ${c('icon')} {

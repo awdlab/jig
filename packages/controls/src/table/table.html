@@ -146,7 +146,7 @@
         <tr [class]="theme.class('error-row')" role="row">
           <td [attr.colspan]="totalColumnCount()" role="gridcell">
             <span>{{ i18n['table_loadError']() }}</span>
-            <button jigButton [kind]="'text'" (click)="retryLoad()">
+            <button type="button" jigButton [kind]="'text'" (click)="retryLoad()">
               {{ i18n['table_retry']() }}
             </button>
           </td>

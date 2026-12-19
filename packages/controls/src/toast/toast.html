@@ -16,7 +16,13 @@
       {{ header() }}
     </span>
     @if (closable()) {
-      <button jigButton kind="icon" [attr.aria-label]="i18n['toast_close']()" (click)="close()">
+      <button
+        type="button"
+        jigButton
+        kind="icon"
+        [attr.aria-label]="i18n['toast_close']()"
+        (click)="close()"
+      >
         <jig-icon [defaultIcon]="'toast-close'" [icon]="iconClose()" [attr.aria-hidden]="true" />
       </button>
     }

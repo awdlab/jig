@@ -1695,3 +1695,57 @@ test('a column filter can be replaced by a custom template', async ({ page }) =>
   await page.getByTestId('design-only').click();
   await expect(getBodyRows(page)).toHaveCount(2);
 });
+
+test('cells and header cells added by @if keep their DOM column', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-table #table style="height: 400px" [rows]="inputs().rows" [fieldId]="'id'">
+          <ng-template #header>
+            <tr jigTableHeadTr>
+              <th [jigTableTh]="table.column('id')">ID</th>
+              @if (inputs().wide) {
+                <th [jigTableTh]="table.column('name')">Name</th>
+              }
+              <th [jigTableTh]="table.column('dept')">Dept</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-row [jigTemplate]="table.templateTypes.body">
+            <tr [jigTableBodyTr]="row">
+              <td jigTableTd>{{ row.data.id }}</td>
+              @if (inputs().wide) {
+                <td jigTableTd>{{ row.data.name }}</td>
+              }
+              <td jigTableTd>{{ row.data.dept }}</td>
+            </tr>
+          </ng-template>
+        </jig-table>
+      `,
+      imports: ['tableModule', 'template'],
+    },
+    { inputs: { rows: TABLE_ROWS.slice(0, 1), wide: false } }
+  );
+
+  const t = table(page);
+  await expect(t.headerCells.filter({ hasText: 'Dept' })).toHaveAttribute('aria-colindex', '2');
+  await expect(page.getByRole('gridcell', { name: 'Engineering' })).toHaveAttribute(
+    'aria-colindex',
+    '2'
+  );
+
+  await handle.setInputs({ wide: true });
+  await expect(t.headerCells.filter({ hasText: 'Name' })).toHaveAttribute('aria-colindex', '2');
+  await expect(t.headerCells.filter({ hasText: 'Dept' })).toHaveAttribute('aria-colindex', '3');
+  await expect(page.getByRole('gridcell', { name: 'Alice' })).toHaveAttribute('aria-colindex', '2');
+  await expect(page.getByRole('gridcell', { name: 'Engineering' })).toHaveAttribute(
+    'aria-colindex',
+    '3'
+  );
+
+  await handle.setInputs({ wide: false });
+  await expect(page.getByRole('gridcell', { name: 'Engineering' })).toHaveAttribute(
+    'aria-colindex',
+    '2'
+  );
+});

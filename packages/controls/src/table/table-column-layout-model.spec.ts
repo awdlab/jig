@@ -56,6 +56,19 @@ describe('TableColumnLayoutModel', () => {
     });
   });
 
+  it('orders a late-registered header cell by its DOM position', () => {
+    TestBed.runInInjectionContext(() => {
+      const { m } = new TestHarnessComponent().make();
+      const [a, b, c] = ['a', 'b', 'c'].map(cell) as [JigTableTh, JigTableTh, JigTableTh];
+      const row = document.createElement('tr');
+      row.append(a.element.nativeElement, b.element.nativeElement, c.element.nativeElement);
+      document.body.append(row);
+      [a, c, b].forEach(x => m.registerHeaderCell(x));
+      expect([...m.columnOrderMap().keys()]).toEqual(['a', 'b', 'c']);
+      row.remove();
+    });
+  });
+
   it('honors columnOrder, drops unknown keys, appends new columns', () => {
     TestBed.runInInjectionContext(() => {
       const { m } = new TestHarnessComponent().make(['c', 'zzz', 'a']);

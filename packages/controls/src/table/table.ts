@@ -784,6 +784,15 @@ export class JigTable<
     return this._columns.getStickyInfo(columnId);
   }
 
+  private readonly _bodyCellsVersion = signal(0);
+
+  /** Bumps whenever a body cell is attached or destroyed, so its siblings re-read their DOM index. */
+  public readonly bodyCellsVersion = this._bodyCellsVersion.asReadonly();
+
+  public notifyBodyCellsChanged(): void {
+    this._bodyCellsVersion.update(v => v + 1);
+  }
+
   public registerHeaderCell(cell: JigTableTh): void {
     this._columns.registerHeaderCell(cell);
   }
