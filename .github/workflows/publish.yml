@@ -41,6 +41,7 @@ name: Publish
 # under the `test` dist-tag (tools/publish-test.ts), so `npm i @awdlab/jig@test`
 # matches https://jig.awdtest.de. It lives here, not in deploy.yml, because npm's
 # trusted publisher is bound to this workflow file. No commit, tag or release.
+# Skipped for awesome-publish's own `chore: release` commit.
 #
 # Prod docs: a `latest` run deploys https://jig.awdlab.dev via deploy.yml once the
 # packages are out. To deploy prod without publishing, run deploy.yml by hand.
@@ -66,7 +67,8 @@ on:
 
 jobs:
   test-packages:
-    if: github.event_name == 'push'
+    # Skips the release commit the `publish` job pushes back to main.
+    if: github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'chore: release')
     runs-on: ubuntu-latest
     # Serialized so the `test` dist-tags of all packages always point at the same run.
     concurrency: test-packages
