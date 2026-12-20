@@ -10,7 +10,6 @@ import { JigDocsDeveloperExperienceSection } from './sections/developer-experien
 import { JigDocsFinalCtaSection } from './sections/final-cta-section';
 import { JigDocsHeroSection } from './sections/hero-section';
 import { JigDocsQuickStartSection } from './sections/quick-start-section';
-import { JigDocsSiteFooter } from './sections/site-footer';
 import { JigDocsThemingSection } from './sections/theming-section';
 import { JigDocsUnderTheHoodSection } from './sections/under-the-hood-section';
 
@@ -23,7 +22,7 @@ interface FeatureSection {
   selector: 'jig-docs-start',
   templateUrl: 'start.html',
   styleUrl: 'start.scss',
-  imports: [NgComponentOutlet, JigDocsHeroSection, JigDocsSiteFooter],
+  imports: [NgComponentOutlet, JigDocsHeroSection],
   host: { class: 'flex min-h-full flex-col' },
 })
 export class Start {
