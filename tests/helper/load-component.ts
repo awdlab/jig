@@ -49,8 +49,10 @@ export async function loadComponent(
       await test.step('Set inputs', async () => {
         await page.evaluate(
           ([param]) => {
-            const i = (window as any).__jig_test_wrapper.inputs as (val: InputsType) => void;
-            i(param);
+            const i = (window as any).__jig_test_wrapper.inputs as (
+              val: InputsType
+            ) => Promise<void>;
+            return i(param);
           },
           [inputs]
         );
