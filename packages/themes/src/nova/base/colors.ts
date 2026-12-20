@@ -192,26 +192,54 @@ function tonalRefs(
   return refs;
 }
 
-function getThemeColors(
-  isDark: boolean,
-  primaryShades: Record<string, string> = inkColor,
-  primaryRgb: Record<string, RGB> = inkColorRgb,
-  neutralShades: typeof greyColor = greyColor,
-  neutralRgb: typeof greyColorRgb = greyColorRgb
-) {
+/** The eight nova color families. */
+export type NovaColorFamily =
+  | 'primary'
+  | 'secondary'
+  | 'accent'
+  | 'error'
+  | 'warning'
+  | 'info'
+  | 'success'
+  | 'surface';
+
+/** Base hex color per family for {@link novaColorValues}; omitted or `null` keeps the built-in default. */
+export type NovaColorBases = Partial<Record<NovaColorFamily, string | null>>;
+
+type Palette = { shades: typeof greyColor; rgb: typeof greyColorRgb };
+
+const DEFAULT_PALETTES: Record<NovaColorFamily, Palette> = {
+  primary: { shades: inkColor, rgb: inkColorRgb },
+  secondary: { shades: mustardColor, rgb: mustardColorRgb },
+  accent: { shades: bubblegumColor, rgb: bubblegumColorRgb },
+  error: { shades: crimsonFlameColor, rgb: crimsonFlameColorRgb },
+  warning: { shades: solarMarigoldColor, rgb: solarMarigoldColorRgb },
+  info: { shades: electricSkyColor, rgb: electricSkyColorRgb },
+  success: { shades: forestVerdantColor, rgb: forestVerdantColorRgb },
+  surface: { shades: greyColor, rgb: greyColorRgb },
+};
+
+function resolvePalette(family: NovaColorFamily, hex: string | null | undefined): Palette {
+  return hex == null
+    ? DEFAULT_PALETTES[family]
+    : { shades: getColorPalette(hex), rgb: getColorPaletteRgb(hex) };
+}
+
+function getThemeColors(isDark: boolean, bases: NovaColorBases = {}) {
   const p = <T extends Record<string, unknown>>(palette: T): T =>
     isDark ? reversePalette(palette) : palette;
 
-  const grey = p(neutralShades);
-  const greyRgb = p(neutralRgb);
+  const source = (family: NovaColorFamily) => resolvePalette(family, bases[family]);
+  const neutral = source('surface');
+  const errorShades = p(source('error').shades);
+
+  const grey = p(neutral.shades);
+  const greyRgb = p(neutral.rgb);
   const backgroundRgb = greyRgb['25'];
   const textRgb = greyRgb['950'];
 
-  const palette = (
-    name: string,
-    shades: Record<string, string>,
-    shadesRgb: Record<string, RGB>
-  ) => {
+  const palette = (name: NovaColorFamily) => {
+    const { shades, rgb: shadesRgb } = source(name);
     const rgb = p(shadesRgb);
     return {
       ...p(shades),
@@ -221,14 +249,14 @@ function getThemeColors(
   };
 
   return {
-    primary: palette('primary', primaryShades, primaryRgb),
-    secondary: palette('secondary', mustardColor, mustardColorRgb),
-    accent: palette('accent', bubblegumColor, bubblegumColorRgb),
-    error: palette('error', crimsonFlameColor, crimsonFlameColorRgb),
-    warning: palette('warning', solarMarigoldColor, solarMarigoldColorRgb),
-    info: palette('info', electricSkyColor, electricSkyColorRgb),
-    success: palette('success', forestVerdantColor, forestVerdantColorRgb),
-    surface: palette('surface', neutralShades, neutralRgb),
+    primary: palette('primary'),
+    secondary: palette('secondary'),
+    accent: palette('accent'),
+    error: palette('error'),
+    warning: palette('warning'),
+    info: palette('info'),
+    success: palette('success'),
+    surface: palette('surface'),
     background: grey['25'],
     /* The palette reverses in dark mode, so a single level can't serve both: `100`
        is the right hairline on light but collapses into the background on dark. */
@@ -240,9 +268,9 @@ function getThemeColors(
       background: grey['200'],
     },
     invalid: {
-      text: p(crimsonFlameColor)['500'],
-      border: p(crimsonFlameColor)['300'],
-      background: p(crimsonFlameColor)['50'],
+      text: errorShades['500'],
+      border: errorShades['300'],
+      background: errorShades['50'],
     },
   };
 }
@@ -259,33 +287,35 @@ export const coral = createThemePart({
 });
 
 /**
- * Full nova color-token values for a given primary base color — the same output
- * that backs the built-in {@link coral} part, but with the primary palette
- * swapped. Includes the computed `*-contrast` and tonal `*-on-*` refs, so a
- * custom-primary theme built from this behaves identically to the default (e.g.
- * neutral `surface` buttons keep their correct auto-contrast text). Pass `null`
- * for the built-in ink default.
+ * Full nova color-token values with any color family recolored from a base hex — the same
+ * output that backs the built-in {@link coral} part, including the computed `*-contrast` and
+ * tonal `*-on-*` refs, so auto-contrast keeps working on custom colors.
  *
- * Consumers that let users pick a primary color at runtime should build their
- * color part from this rather than re-deriving palette values, which drops the
- * contrast refs and breaks auto-contrast on custom colors.
+ * Only the hue/saturation of each base matter; the lightness ramp is fixed. `surface` also
+ * recolors the `background`/`border`/`text`/`disabled` tokens, and `error` the `invalid` ones.
  *
- * `surfaceHex` recolors the neutral family (the `surface` palette plus the
- * `background`/`border`/`text`/`disabled` tokens all derived from it), so
- * picking a neutral tints the whole chrome cohesively. Only the hue/saturation
- * of the passed color matter — the lightness ramp is fixed. Pass `null` for the
- * built-in slate default.
+ * @example novaColorValues({ primary: '#ff0052', secondary: '#ffbe30' }, isDark)
  */
+export function novaColorValues(
+  bases: NovaColorBases,
+  isDark: boolean
+): ReturnType<typeof getThemeColors>;
+/** Positional form: recolors only `primary` and `surface` (`null` keeps the default). */
 export function novaColorValues(
   primaryHex: string | null,
   isDark: boolean,
+  surfaceHex?: string | null
+): ReturnType<typeof getThemeColors>;
+export function novaColorValues(
+  basesOrPrimary: NovaColorBases | string | null,
+  isDark: boolean,
   surfaceHex: string | null = null
 ) {
-  const primaryShades = primaryHex == null ? inkColor : getColorPalette(primaryHex);
-  const primaryRgb = primaryHex == null ? inkColorRgb : getColorPaletteRgb(primaryHex);
-  const neutralShades = surfaceHex == null ? greyColor : getColorPalette(surfaceHex);
-  const neutralRgb = surfaceHex == null ? greyColorRgb : getColorPaletteRgb(surfaceHex);
-  return getThemeColors(isDark, primaryShades, primaryRgb, neutralShades, neutralRgb);
+  const bases =
+    basesOrPrimary != null && typeof basesOrPrimary === 'object'
+      ? basesOrPrimary
+      : { primary: basesOrPrimary, surface: surfaceHex };
+  return getThemeColors(isDark, bases);
 }
 
 type ThemePaletteColor =

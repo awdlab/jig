@@ -32,6 +32,29 @@ export const myTheme = createTheme(
 The same pattern replaces any single control's visual part — swap the part whose `scope`
 matches the control.
 
+### Recolor nova from brand colors
+
+You rarely write the color values by hand. `novaColorValues` builds the full set from a
+base hex per family — the eleven-tone ramps plus the `-contrast` and tonal `-on-` companions,
+each computed for its own family. Omit a family to keep its built-in color:
+
+```ts
+import { createThemePart } from '@awdlab/jig/themes';
+import { colorsTemplate, novaColorValues } from '@awdlab/jig/themes/nova/base';
+
+const colorPart = createThemePart({
+  scope: 'color',
+  variables: [colorsTemplate],
+  root: { values: novaColorValues({ primary: '#ff0052', secondary: '#ffa01e' }, false) },
+  dark: { values: novaColorValues({ primary: '#ff0052', secondary: '#ffbe30' }, true) },
+});
+```
+
+The families are `primary`, `secondary`, `accent`, `error`, `warning`, `info`, `success` and
+`surface`. Only the hue and saturation of each base count; the lightness ramp is fixed.
+`surface` also tints `background`, `border`, `text` and the `disabled` tokens, and `error`
+drives the `invalid` tokens. Swap the part into the preset as shown above.
+
 ### The anatomy of a part
 
 Each control part is created with `createThemePart({ controlTemplate, base, dependencies,
