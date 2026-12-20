@@ -1,5 +1,6 @@
-import { Component, DOCUMENT, afterNextRender, inject, signal } from '@angular/core';
+import { Component, afterNextRender, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { legalClient } from '@awdlab/account/legal';
 
 @Component({
   selector: 'jig-docs-site-footer',
@@ -46,23 +47,20 @@ import { RouterLink } from '@angular/router';
           >
             npm
           </a>
-          <a [href]="account() + '/impressum'" class="no-underline hover:underline">Impressum</a>
-          <a [href]="account() + '/privacy'" class="no-underline hover:underline">Privacy</a>
+          @for (link of legalLinks(); track link.label) {
+            <a [href]="link.href" class="no-underline hover:underline">{{ link.label }}</a>
+          }
         </nav>
       </footer>
     </div>
   `,
 })
 export class JigDocsSiteFooter {
-  private readonly document = inject(DOCUMENT);
-  protected readonly account = signal('https://account.awdlab.dev');
+  protected readonly legalLinks = signal<{ label: string; href: string }[]>([]);
 
   constructor() {
-    afterNextRender(() => {
-      const parent = this.document.location.hostname.split('.').slice(1).join('.');
-      if (parent === 'awdlab.dev' || parent === 'awdtest.de') {
-        this.account.set(`https://account.${parent}`);
-      }
+    afterNextRender(async () => {
+      this.legalLinks.set(await legalClient().links());
     });
   }
 }

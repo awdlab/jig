@@ -38,6 +38,7 @@ ignoredBuiltDependencies:
 
 minimumReleaseAgeExclude:
   - awesome-publish@0.0.10
+  - '@awdlab/account@0.3.0'
 
 onlyBuiltDependencies:
   - esbuild
