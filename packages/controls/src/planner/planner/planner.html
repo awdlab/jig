@@ -247,8 +247,7 @@
                 [attr.aria-current]="header.today ? 'date' : null"
                 (click)="onDayClick(header.date, $event)"
               >
-                <span [class]="theme.class('day-header-weekday')">{{ header.weekday }}</span
-                >&ngsp;
+                <span [class]="theme.class('day-header-weekday')">{{ header.weekday }}</span>&ngsp;
                 <span [class]="theme.class('day-header-date')">{{ header.dayNumber }}</span>
                 <span [class]="theme.class('sr-only')">, {{ header.label }}</span>
               </button>
@@ -536,8 +535,7 @@
       }
     } @else {
       @if (start && (placement === 'chip' || placement === 'point')) {
-        <span [class]="theme.class('item-time')">{{ start }}</span
-        >&ngsp;
+        <span [class]="theme.class('item-time')">{{ start }}</span>&ngsp;
       }
       <span [class]="theme.class('item-title')">{{
         item.title || i18n['planner_untitled']()
@@ -579,8 +577,7 @@
     } @else {
       <ng-container *ngTemplateOutlet="check"></ng-container>
       @if (start && (placement === 'chip' || placement === 'point')) {
-        <span [class]="theme.class('item-time')">{{ start }}</span
-        >&ngsp;
+        <span [class]="theme.class('item-time')">{{ start }}</span>&ngsp;
       }
       <span [class]="theme.class('item-title')">{{
         item.title || i18n['planner_untitled']()

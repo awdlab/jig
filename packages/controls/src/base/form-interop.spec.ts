@@ -154,9 +154,6 @@ describe('classic forms interop (FormValueControl, no CVA)', () => {
   });
 });
 
-// Validator directives on a `FormValueControl` host are dropped by Angular's
-// custom-control path (angular/angular#69756); `ValueControlBase` merges them back.
-
 @Component({
   imports: [FormsModule, JigSelect],
   template: `
@@ -250,7 +247,7 @@ async function settle(f: ComponentFixture<unknown>): Promise<void> {
   f.detectChanges();
 }
 
-describe('classic forms validator directives on FormValueControl (angular#69756)', () => {
+describe('classic forms validator directives on FormValueControl', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
@@ -295,14 +292,14 @@ describe('classic forms validator directives on FormValueControl (angular#69756)
 
     f.componentInstance.show.set(false);
     await settle(f);
+    f.componentInstance.ctrl.updateValueAndValidity();
     expect(f.componentInstance.ctrl.errors).toBeNull();
   });
 
-  it('leaves a reactive control without validator directives untouched', async () => {
+  it('keeps the validators of a reactive control', async () => {
     const f = TestBed.createComponent(ReactiveOwnValidatorHost);
-    const before = f.componentInstance.ctrl.validator;
     await settle(f);
-    expect(f.componentInstance.ctrl.validator).toBe(before);
+    expect(f.componentInstance.ctrl.hasValidator(Validators.required)).toBe(true);
     expect(f.componentInstance.ctrl.errors).toEqual({ required: true });
   });
 

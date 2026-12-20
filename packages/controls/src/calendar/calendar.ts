@@ -399,6 +399,7 @@ export class JigCalendar extends CalendarTemplates {
   private readonly _inputString = signal<string | null>(null);
   private readonly _clearingMaskInput = signal(false);
 
+  // oxlint-disable-next-line no-unused-private-class-members -- kept for its side effect
   private readonly _clearValueWhenMaskBecomesEmpty = effect(() => {
     if (!this._clearingMaskInput() || !this._mask()?.empty()) {
       return;

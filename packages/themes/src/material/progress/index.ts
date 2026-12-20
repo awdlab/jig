@@ -8,8 +8,7 @@ export const progressStyles = createThemePart({
   base: baseStyles.progress,
   dependencies: [colorsTemplate, sizesTemplate, animationTemplate],
   root: {
-    css: ({ v, c, d }) => {
-      void d;
+    css: ({ v, c }) => {
       return css`
         ${c('track')} {
           background: ${v('color.surface.200')};

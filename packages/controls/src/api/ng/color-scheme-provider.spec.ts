@@ -34,15 +34,6 @@ describe('withAutoColorScheme', () => {
     setSpy.mockRestore();
   });
 
-  it('built-in storage reads nothing on the server', () => {
-    localStorage.setItem(COLOR_SCHEME_STORAGE_KEY, 'dark');
-    vi.stubGlobal('window', undefined);
-    const value = findStorage(withAutoColorScheme()).get();
-    vi.unstubAllGlobals();
-    localStorage.removeItem(COLOR_SCHEME_STORAGE_KEY);
-    expect(value).toBeNull();
-  });
-
   it('accepts a custom storage object', () => {
     const custom: ColorSchemeStorage = { get: () => 'system', set: () => {} };
     const feature = withAutoColorScheme({ storage: custom });

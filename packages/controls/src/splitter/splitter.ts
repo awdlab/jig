@@ -20,7 +20,6 @@ import {
 import {
   elementSizeSignal,
   inlineArrowStep,
-  JIG_CONFIG,
   type JigStorageConfig,
   registerStorage,
   JigTemplate,
@@ -70,7 +69,6 @@ export type JigSplitterStorageConfig = JigStorageConfig<SplitterStateData>;
 })
 export class JigSplitter extends JigBase<'splitter'> implements OnDestroy {
   private readonly _viewContainer = inject(ViewContainerRef);
-  private readonly _config = inject(JIG_CONFIG);
   protected readonly theme = this.injectThemeTemplate(splitterControlTemplate, {
     root: true,
     dragging: () => this.isDragging(),

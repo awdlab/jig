@@ -5,9 +5,7 @@ export const progressStyles = createThemePart({
   controlTemplate: progressControlTemplate,
   dependencies: [],
   root: {
-    css: ({ v, c, d }) => {
-      void v;
-      void d;
+    css: ({ c }) => {
       return css`
         ${c('root')} {
           width: 100%;

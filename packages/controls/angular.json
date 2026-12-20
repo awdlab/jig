@@ -21,9 +21,14 @@
       "prefix": "jig",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
-            "project": "src/ng-package.json"
+            "outputPath": "dist",
+            "allowedNonPeerDependencies": [
+              "@awdlab/jig-custom-types",
+              "@awdlab/jig-themes",
+              "@iconify/types"
+            ]
           },
           "configurations": {
             "production": {
@@ -43,7 +48,14 @@
             "setupFiles": ["src/test-setup.ts"],
             "buildTarget": "::development",
             "coverage": true,
-            "coverageReporters": [["lcov", { "projectRoot": "../../" }]],
+            "coverageReporters": [
+              [
+                "lcov",
+                {
+                  "projectRoot": "../../"
+                }
+              ]
+            ],
             "reporters": [
               "default",
               [
@@ -53,7 +65,8 @@
                   "outputFile": "test-report.xml"
                 }
               ]
-            ]
+            ],
+            "browsers": ["ChromiumHeadless"]
           }
         }
       }

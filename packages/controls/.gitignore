@@ -42,4 +42,4 @@ testem.log
 Thumbs.db
 
 # Copied package json
-/src/package.json
+/.vitest

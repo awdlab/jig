@@ -66,7 +66,6 @@ describe('JigFilterProperty', () => {
       dataType: 'custom',
       // @ts-expect-error a computed property must supply a selector
     } satisfies JigFilterProperty<Person, Person>;
-    void noSelector;
     expect([typo, noSelector]).toHaveLength(2);
   });
 });

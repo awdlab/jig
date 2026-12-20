@@ -38,15 +38,6 @@ async function settle(fixture: { detectChanges: () => void; whenStable: () => Pr
 
 describe('jig-menu toggle', () => {
   beforeEach(() => {
-    // jsdom implements neither Element.scrollTo, checkVisibility nor the Popover API.
-    Element.prototype.scrollTo ??= () => undefined;
-    Element.prototype.checkVisibility ??= () => true;
-    HTMLElement.prototype.togglePopover ??= function togglePopover(this: HTMLElement) {
-      return true;
-    };
-    HTMLElement.prototype.showPopover ??= () => undefined;
-    HTMLElement.prototype.hidePopover ??= () => undefined;
-
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),

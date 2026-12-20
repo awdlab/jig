@@ -1,5 +1,5 @@
 # stage 1
-FROM mirror.gcr.io/library/node:22-slim AS builder
+FROM mirror.gcr.io/library/node:26-slim AS builder
 
 WORKDIR /app
 
@@ -27,7 +27,7 @@ COPY . .
 RUN pnpm docs:build
 
 # stage 2
-FROM mirror.gcr.io/library/node:22-alpine
+FROM mirror.gcr.io/library/node:26-alpine
 
 COPY --from=builder /app/apps/docs/dist ./
 ENV PORT=80

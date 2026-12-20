@@ -7,8 +7,8 @@
  *
  * Flags (combinable; if none of the four op flags are given, defaults to
  * `--format-check --lint-check`):
- *   --format-check     oxfmt --check (.ts/.mts/.json/.md) + prettier --check (.html)
- *   --format-fix       oxfmt (write) + prettier --write
+ *   --format-check     oxfmt --check (.ts/.mts/.json/.md/.html)
+ *   --format-fix       oxfmt (write)
  *   --lint-check       oxlint --type-aware (.ts/.mts)
  *   --lint-fix         oxlint --type-aware --fix
  *   --base <ref>       comparison base (default: origin/main, falls back to main)
@@ -18,7 +18,7 @@
  * work on the branch + uncommitted working-tree changes) plus new untracked
  * files. Untracked files honour .gitignore, and committed/tracked files are by
  * definition not git-ignored, so only non-ignored files are ever processed.
- * Each tool additionally applies its own ignore config (oxfmt/prettier read
+ * Each tool additionally applies its own ignore config (oxfmt reads
  * .gitignore; oxlint uses .oxlintrc ignorePatterns).
  */
 import { spawn, execFileSync } from 'node:child_process';
@@ -87,8 +87,7 @@ if (changed.length === 0) {
 
 // --- route files by extension / owning package --------------------------------
 const ext = (f: string) => path.extname(f).slice(1).toLowerCase();
-const oxfmtFiles = changed.filter(f => ['ts', 'mts', 'json', 'md'].includes(ext(f)));
-const htmlFiles = changed.filter(f => ext(f) === 'html');
+const oxfmtFiles = changed.filter(f => ['ts', 'mts', 'json', 'md', 'html'].includes(ext(f)));
 const oxlintFiles = changed.filter(f => ['ts', 'mts'].includes(ext(f)));
 
 // --- build the job list -------------------------------------------------------
@@ -140,20 +139,6 @@ if (doFormat && oxfmtFiles.length) {
     args: ['exec', 'oxfmt', ...(formatFix ? [] : ['--check']), ...batch],
   }));
 }
-if (doFormat && htmlFiles.length) {
-  // Match the repo's prettier invocation (loads prettier.config.mts via strip-types).
-  addChunkedJobs('prettier:html', htmlFiles, repoRoot, batch => ({
-    cmd: 'node',
-    args: [
-      '--experimental-strip-types',
-      'node_modules/prettier/bin/prettier.cjs',
-      formatFix ? '--write' : '--check',
-      '--ignore-path',
-      '.gitignore',
-      ...batch,
-    ],
-  }));
-}
 if (doLint && oxlintFiles.length) {
   addChunkedJobs('oxlint', oxlintFiles, repoRoot, batch => ({
     cmd: 'pnpm',
@@ -166,7 +151,7 @@ if (doLint && oxlintFiles.length) {
 // Tool output meaning "every file I was given is covered by an ignore rule" — a
 // no-op, not a failure. The router passes files by extension, so a batch can end
 // up entirely matched by a tool's own ignore config (oxfmt `ignorePatterns`,
-// .prettierignore, .oxlintrc); given explicit filenames those tools exit
+// .oxlintrc); given explicit filenames those tools exit
 // non-zero. Swallow it so an all-ignored change set still passes.
 const ALL_IGNORED_RE =
   /Expected at least one target file|excluded by ignore rules|No matching files|No files matching/i;

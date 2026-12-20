@@ -11,5 +11,20 @@
   "quoteProps": "as-needed",
   "endOfLine": "lf",
   "sortPackageJson": false,
+  "htmlWhitespaceSensitivity": "css",
+  "associations": [
+    {
+      "files": ["**/*.html"],
+      "language": "angular-html"
+    }
+  ],
+  "overrides": [
+    {
+      "files": ["**/*.html"],
+      "options": {
+        "sortTailwindcss": true
+      }
+    }
+  ],
   "ignorePatterns": [".changeset", "**/CHANGELOG.md"]
 }

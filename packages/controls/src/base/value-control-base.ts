@@ -2,7 +2,7 @@ import { booleanAttribute, computed, Directive, input, model, output } from '@an
 import { generateElementId } from '@awdlab/jig/utils-ng';
 
 import { JigBase } from './base';
-import { injectNgControlRequired, injectNgControlValidators } from './required-state';
+import { injectNgControlRequired } from './required-state';
 
 import type { FormValueControl } from '@angular/forms/signals';
 import type { ControlName } from '@awdlab/jig-themes/templates';
@@ -122,12 +122,6 @@ export abstract class ValueControlBase<C extends ControlName, T>
   public readonly hostsClearButton: boolean = false;
 
   private readonly _ngControlRequired = injectNgControlRequired();
-
-  constructor() {
-    super();
-    // Validator directives on a classic-forms host (`required`, `minlength`, …).
-    injectNgControlValidators();
-  }
 
   /**
    * Whether a value is required: {@link required} OR-ed with the required
