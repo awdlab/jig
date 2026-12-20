@@ -25,12 +25,18 @@ import { injectNativePicker, type JigNativePicker } from '@awdlab/jig/time-input
 import { JigError, throwExp } from '@awdlab/jig/utils';
 import { calendarControlTemplate } from '@awdlab/jig-themes/templates/calendar';
 
-import { clampToBounds, isWithinBounds } from './bounds';
+import { clampToBounds, isSelectable } from './bounds';
 import { CalendarTemplates } from './calendar-templates';
 import { JigCalendarDays } from './days/days';
 import { nativeBounds, parseNativeDate, toNativeDate } from './native';
 import { JigCalendarTime } from './time/time';
-import { type DayModel, type Month, MONTHS, type WeekDay } from './types';
+import {
+  type CalendarDisabledDates,
+  type DayModel,
+  type Month,
+  MONTHS,
+  type WeekDay,
+} from './types';
 
 import type { JigItem } from '@awdlab/jig/api';
 
@@ -120,6 +126,12 @@ export class JigCalendar extends CalendarTemplates {
   public readonly max = input<Date | null, Date | null | undefined>(null, {
     transform: v => v ?? null,
   });
+  /**
+   * Days that cannot be selected on top of {@link min} / {@link max}: a list compared by day, or a predicate returning `true` for a disabled day.
+   * A predicate runs for every rendered day cell on each change, so keep it cheap and pass a stable reference.
+   * @default null
+   */
+  public readonly disabledDates = input<CalendarDisabledDates>(null);
 
   /**
    * When to use the platform's own date picker: `auto` on touch devices, `always`, or `never`.
@@ -258,7 +270,7 @@ export class JigCalendar extends CalendarTemplates {
     const newValue = new Date(this.value() ?? this.defaultTime());
     // All at once: month by month, a 31st would overflow into the next one.
     newValue.setFullYear(this.year(), this.month() + day.monthOffset, day.date);
-    if (isWithinBounds(newValue, this.min(), this.max())) {
+    if (isSelectable(newValue, this.min(), this.max(), this.disabledDates())) {
       this.value.set(newValue);
     }
   }
@@ -433,6 +445,10 @@ export class JigCalendar extends CalendarTemplates {
       return;
     }
     const date = this.keepHiddenTime(clampToBounds(parsed, this.min(), this.max()));
+    if (!isSelectable(date, this.min(), this.max(), this.disabledDates())) {
+      this._mask()?.value.set(this.valueStr());
+      return;
+    }
     // Skip if unchanged — prevents an echo loop when our own valueStr→input
     // write re-emits a (complete) valueChange for the value we just set.
     const current = this.value();
@@ -468,6 +484,10 @@ export class JigCalendar extends CalendarTemplates {
       return;
     }
     const date = this.keepHiddenTime(clampToBounds(parsed, this.min(), this.max()));
+    if (!isSelectable(date, this.min(), this.max(), this.disabledDates())) {
+      this._native()?.value.set(this.nativeValue());
+      return;
+    }
     if (date.getTime() !== this.value()?.getTime()) {
       this.value.set(date);
     }

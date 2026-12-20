@@ -1,4 +1,4 @@
-import { Service, signal } from '@angular/core';
+import { ApplicationRef, inject, Service, signal } from '@angular/core';
 
 import { IMPORTS } from './imports';
 
@@ -31,6 +31,7 @@ export class WindowService {
   public readonly outputs = signal<OutputsType>({});
 
   constructor() {
+    const appRef = inject(ApplicationRef);
     (window as any).__jig_test_wrapper = {
       template: (val: TemplateType) => {
         console.log('Setting template', val);
@@ -39,6 +40,8 @@ export class WindowService {
       inputs: (val: InputsType) => {
         console.log('Setting inputs', val);
         this.inputs.update(i => ({ ...i, ...val }));
+        // Resolves once the new inputs have rendered, so the next test step sees them.
+        return appRef.whenStable();
       },
       outputs: (val: OutputsType) => {
         console.log('Setting outputs', val);

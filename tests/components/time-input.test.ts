@@ -17,7 +17,9 @@ test.describe('masked', () => {
     await time.mask.expectText('09:30');
 
     await time.mask.press('Home');
-    await time.mask.pressSequentially('1745');
+    await time.mask.pressSequentially('17');
+    await expect.poll(() => handle.getOutputLog()).toEqual({ value: ['17:30'] });
+    await time.mask.pressSequentially('45');
     await expect.poll(() => handle.getOutputLog()).toEqual({ value: ['17:30', '17:45'] });
   });
 

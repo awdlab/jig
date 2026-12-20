@@ -105,9 +105,7 @@ test('keyboard: arrows move focus, Enter activates, Escape closes', async ({ pag
 
   const menu = rootMenu(page);
   await page.locator('button').first().click();
-  await expect(menu.getItemByIndex(0)).toBeVisible();
-
-  await menu.getItemByIndex(0).focus();
+  // Wait for the menu's own autofocus; focusing by hand races its pending frame.
   await expect(menu.getItemByIndex(0)).toBeFocused();
 
   await page.keyboard.press('ArrowDown');

@@ -48,7 +48,9 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'pnpm run test-wrapper:serve --port 4222 --host "0.0.0.0" --allowed-hosts',
+    // Fewer requests and no reload socket: webkit page loads stall through the docker host gateway otherwise.
+    command:
+      'pnpm run test-wrapper:serve --port 4222 --host "0.0.0.0" --allowed-hosts --no-live-reload --no-prebundle',
     url: 'http://localhost:4222',
     reuseExistingServer: !process.env['CI'],
   },
