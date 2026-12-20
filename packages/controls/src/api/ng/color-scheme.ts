@@ -1,5 +1,6 @@
 import {
   computed,
+  DOCUMENT,
   effect,
   inject,
   Injectable,
@@ -18,6 +19,7 @@ export const COLOR_SCHEME_STORAGE_KEY = 'jig-color-scheme';
 
 /** Synchronous storage for the color-scheme preference (raw enum string, not JSON). */
 export interface ColorSchemeStorage {
+  /** Read once when the service is created, on the server too, inside its injection context. */
   get(): ColorScheme | null;
   set(value: ColorScheme): void;
 }
@@ -46,6 +48,9 @@ export class ColorSchemeService {
 
   constructor() {
     if (!this._platform.isBrowser) {
+      if (this.isDark()) {
+        inject(DOCUMENT).documentElement.classList.add('dark');
+      }
       return;
     }
     // Use the real browser document, not inject(DOCUMENT), so the dark class lands
@@ -69,10 +74,12 @@ export class ColorSchemeService {
   }
 
   private readInitial(): ColorScheme {
-    if (!this._platform.isBrowser) {
-      return 'system';
+    let stored: ColorScheme | null = null;
+    try {
+      stored = this._storage.get();
+    } catch {
+      // A storage without server support falls back to 'system'.
     }
-    const stored = this._storage.get();
     return stored && COLOR_SCHEME_VALUES.includes(stored) ? stored : 'system';
   }
 }
