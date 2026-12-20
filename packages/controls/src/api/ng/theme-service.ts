@@ -184,6 +184,21 @@ export class ThemeService implements OnDestroy {
     toObservable(this.activeTheme)
       .pipe(takeUntilDestroyed(), skip(1))
       .subscribe(this.onThemeChange.bind(this));
+
+    const theme = untracked(this.activeTheme);
+    if (theme) this.loadTokenScopes(theme);
+  }
+
+  /** Loads the parts without a control template (color, size, font …), so app CSS can use their tokens on any page. */
+  private loadTokenScopes(theme: Theme): void {
+    const scopes = new Set<string>();
+    for (const part of theme.parts) {
+      if (!part.controlTemplate && part.scope !== globalStyles.scope) scopes.add(part.scope);
+    }
+    const missing = [...scopes].filter(scope => !this._loadedScopes.has(scope));
+    if (!missing.length) return;
+    missing.forEach(scope => this._loadedScopes.add(scope));
+    this.applyTheme(theme, missing);
   }
 
   /** Adds a motion stylesheet once — hydration re-runs this over server-rendered markup. */
@@ -237,6 +252,7 @@ export class ThemeService implements OnDestroy {
       Logger.debug(`Reloading theme scope "${scope}" for active theme "${newTheme.name}".`);
       this.applyTheme(newTheme, [scope]);
     });
+    this.loadTokenScopes(newTheme);
   }
 
   private unloadAllScopes(): void {

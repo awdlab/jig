@@ -34,7 +34,7 @@ token restyles everything that uses it — including your own components:
 
 ```css
 :root {
-  --jig-size-radius-md: 2px;
+  --jig-size-rounded-md: 2px;
 }
 
 .dashboard {
@@ -46,6 +46,16 @@ Because they are ordinary custom properties, they cascade: scoping an override
 to a subtree restyles only the controls inside it. See
 [Colors](/guides/colors) for the palette and
 [Theme Internals](/guides/theme-internals) for how token names are derived.
+
+The token parts (`color`, `size`, `font`, `shadow` …) load when the app starts, so your
+own CSS can read them on any page, even one without a single jig control:
+
+```css
+.app-shell {
+  background: var(--jig-color-background);
+  padding: var(--jig-size-padding-md);
+}
+```
 
 ### Targeting generated classes
 

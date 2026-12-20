@@ -1,4 +1,4 @@
-import { CSP_NONCE } from '@angular/core';
+import { CSP_NONCE, Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { nova } from '@awdlab/jig-themes/nova';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -37,6 +37,15 @@ describe('ThemeService', () => {
 
   afterEach(() => {
     jigStyles().forEach(el => el.remove());
+  });
+
+  it('loads the token parts at startup, before any control asks for a scope', () => {
+    TestBed.configureTestingModule({ providers: [provideJigControls(themed())] });
+    TestBed.inject(Injector);
+    const scopes = new Set(jigStyles().map(el => el.dataset['themeScope']));
+    expect(scopes).toContain('color');
+    expect(scopes).toContain('size');
+    expect(scopes).not.toContain('button');
   });
 
   it('stamps the CSP nonce on every style element it injects', () => {

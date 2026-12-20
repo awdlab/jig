@@ -9,7 +9,8 @@ browser and emits **two `<style>` elements per control scope**: one for CSS vari
 (tokens) and one for style rules. Scopes load **lazily** — a control calls
 `loadScope(scope)` from `injectThemeTemplate` the first time it renders, and the engine
 also pulls in that scope's **dependency scopes transitively**, so a composed control's
-nested controls are always styled.
+nested controls are always styled. Parts without a control template (the token parts such as
+`color` and `size`) load once at startup instead, so app CSS can use their variables anywhere.
 
 ### Tokens → CSS variables
 

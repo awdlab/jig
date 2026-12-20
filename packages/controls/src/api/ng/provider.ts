@@ -1,4 +1,10 @@
-import { type EnvironmentProviders, makeEnvironmentProviders, type Provider } from '@angular/core';
+import {
+  type EnvironmentProviders,
+  inject,
+  makeEnvironmentProviders,
+  provideEnvironmentInitializer,
+  type Provider,
+} from '@angular/core';
 import { I18n } from '@awdlab/jig/i18n';
 import { JigGlobal } from '@awdlab/jig/utils-ng';
 
@@ -17,6 +23,7 @@ export function provideJigControls(
   return makeEnvironmentProviders([
     JigGlobal,
     ThemeService,
+    provideEnvironmentInitializer(() => inject(ThemeService)),
     I18n,
     Platform,
     provideJigConfig(config),
