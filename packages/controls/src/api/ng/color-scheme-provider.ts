@@ -16,6 +16,7 @@ export type ColorSchemeStorageOption = 'local' | 'session' | ColorSchemeStorage;
 function webStorage(kind: 'local' | 'session'): ColorSchemeStorage {
   return {
     get(): ColorScheme | null {
+      if (typeof window === 'undefined') return null;
       try {
         const store = kind === 'local' ? localStorage : sessionStorage;
         const v = store.getItem(COLOR_SCHEME_STORAGE_KEY) as ColorScheme | null;

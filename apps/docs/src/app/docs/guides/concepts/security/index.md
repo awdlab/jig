@@ -62,7 +62,8 @@ are written via the CSSOM and are not affected by either directive.
 The library injects no scripts. The one inline script in the setup — the
 pre-paint snippet from `colorSchemeInitScript()` that avoids a dark-mode flash,
 see [Dark Mode](/guides/dark-mode) — is yours, and needs the same nonce on its
-`<script>` tag (or a hash in `script-src`).
+`<script>` tag (or a hash in `script-src`). With SSR you can drop it: cookie-backed colour-scheme
+storage lets the server render the `dark` class — see [Dark Mode](/guides/dark-mode).
 
 ### Trusted Types
 

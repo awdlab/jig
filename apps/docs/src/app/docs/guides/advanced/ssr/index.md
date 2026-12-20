@@ -46,9 +46,37 @@ during bootstrap; see [i18n](/guides/i18n).
 
 ### Colour scheme without a flash
 
-`withAutoColorScheme()` reads the stored preference in the browser, which is
-too late to prevent a light-then-dark flash. Add the pre-paint script to
-`index.html` so the `dark` class is on `<html>` before the first paint — see
+`withAutoColorScheme()` reads its storage on the server too and puts the
+`dark` class on `<html>` in the served HTML when the preference is `'dark'`.
+The default `localStorage` is not available there, so either add the pre-paint
+script to `index.html`, or back the preference with a cookie the server reads
+from the request — that needs no inline script, so it works under a strict CSP:
+
+```ts
+import { inject, REQUEST } from '@angular/core';
+import {
+  provideJigControls,
+  withAutoColorScheme,
+  type ColorSchemeStorage,
+} from '@awdlab/jig/api/ng';
+import { nova } from '@awdlab/jig/themes/nova';
+
+const cookieStorage: ColorSchemeStorage = {
+  get() {
+    // Server: the request's Cookie header. Browser: document.cookie.
+    const cookie = inject(REQUEST, { optional: true })?.headers.get('cookie') ?? document.cookie;
+    const match = /(?:^|;\s*)jig-color-scheme=(light|dark|system)/.exec(cookie);
+    return (match?.[1] as 'light' | 'dark' | 'system' | undefined) ?? null;
+  },
+  set(value) {
+    document.cookie = `jig-color-scheme=${value}; path=/; max-age=31536000; SameSite=Lax`;
+  },
+};
+
+provideJigControls({ theme: { preset: nova } }, withAutoColorScheme({ storage: cookieStorage }));
+```
+
+A `'system'` preference still resolves in the browser. See
 [Dark Mode](/guides/dark-mode).
 
 ### Writing SSR-safe code around the library
@@ -101,7 +129,8 @@ the control itself.
 ### Checklist
 
 - Serve with `provideClientHydration()` — the controls expect it.
-- Keep the colour-scheme pre-paint script in `index.html`.
+- Keep the colour-scheme pre-paint script in `index.html`, or use cookie-backed
+  colour-scheme storage.
 - Do not read `window`, `document`, `localStorage` or `navigator` outside
   `afterNextRender` / a `Platform.isBrowser` guard.
 - Wrap async work that must finish before serialization in `PendingTasks.run`.

@@ -109,11 +109,56 @@ describe('ColorSchemeService', () => {
     expect(service.preference()).toBe('system');
   });
 
-  it('defaults to system and registers no effects in SSR', () => {
+  it('applies a dark preference from storage on the server without persisting', () => {
     const platform = new FakePlatform();
     platform.isBrowser = false;
-    const { service } = setup('dark', platform);
+    const storage = new MemoryStorage();
+    storage.value = 'dark';
+    storage.set = () => {
+      throw new Error('must not write on the server');
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        ColorSchemeService,
+        { provide: Platform, useValue: platform },
+        { provide: COLOR_SCHEME_STORAGE, useValue: storage },
+      ],
+    });
+    const service = TestBed.inject(ColorSchemeService);
     TestBed.tick();
-    expect(service.preference()).toBe('system'); // storage ignored on server
+    expect(service.preference()).toBe('dark');
+    expect(htmlHasDark()).toBe(true);
+  });
+
+  it('leaves the class off on the server for a system preference', () => {
+    const platform = new FakePlatform();
+    platform.isBrowser = false;
+    const { service } = setup('system', platform);
+    TestBed.tick();
+    expect(service.preference()).toBe('system');
+    expect(htmlHasDark()).toBe(false);
+  });
+
+  it('falls back to system on the server when storage throws', () => {
+    const platform = new FakePlatform();
+    platform.isBrowser = false;
+    TestBed.configureTestingModule({
+      providers: [
+        ColorSchemeService,
+        { provide: Platform, useValue: platform },
+        {
+          provide: COLOR_SCHEME_STORAGE,
+          useValue: {
+            get: () => {
+              throw new Error('no storage');
+            },
+            set: () => {},
+          },
+        },
+      ],
+    });
+    const service = TestBed.inject(ColorSchemeService);
+    expect(service.preference()).toBe('system');
+    expect(htmlHasDark()).toBe(false);
   });
 });

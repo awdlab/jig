@@ -58,6 +58,42 @@ export class ThemeToggle {
 > sets the `dark` class _before_ first paint. The `colorSchemeInitScript()` helper
 > generates one; keep its storage key (`jig-color-scheme`) in sync.
 
+### Server-side rendering
+
+On the server, `ColorSchemeService` reads the storage too and puts `dark` on `<html>` when the
+stored preference is `'dark'`, so the served HTML is already dark. `localStorage` and
+`sessionStorage` do not exist there, so the built-in storages yield `'system'` and the page
+renders light. Back the preference with a cookie and the server can read it from the
+request — no inline script, so it also works under a CSP without `'unsafe-inline'`:
+
+```ts
+import { inject, REQUEST } from '@angular/core';
+import {
+  provideJigControls,
+  withAutoColorScheme,
+  type ColorSchemeStorage,
+} from '@awdlab/jig/api/ng';
+import { nova } from '@awdlab/jig/themes/nova';
+
+const cookieStorage: ColorSchemeStorage = {
+  get() {
+    // Server: the request's Cookie header. Browser: document.cookie.
+    const cookie = inject(REQUEST, { optional: true })?.headers.get('cookie') ?? document.cookie;
+    const match = /(?:^|;\s*)jig-color-scheme=(light|dark|system)/.exec(cookie);
+    return (match?.[1] as 'light' | 'dark' | 'system' | undefined) ?? null;
+  },
+  set(value) {
+    document.cookie = `jig-color-scheme=${value}; path=/; max-age=31536000; SameSite=Lax`;
+  },
+};
+
+provideJigControls({ theme: { preset: nova } }, withAutoColorScheme({ storage: cookieStorage }));
+```
+
+`get()` runs once, when the service is created, so `inject()` is allowed inside it. A
+`'system'` preference still renders light on the server, because the OS scheme is only known
+in the browser; keep the pre-paint script if those users must not see a flash.
+
 ### Dark mode needs a dark-aware theme
 
 The `dark` class does nothing on its own — it only activates rules the theme emits from
