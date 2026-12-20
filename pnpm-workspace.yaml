@@ -27,7 +27,7 @@ catalog:
   '@angular/platform-server': 22.3.4
   '@angular/router': 22.3.4
   '@angular/ssr': 22.3.2
-  typescript: ~6.0.3
+  typescript: ~7.1.2
 
 minimumReleaseAgeExclude:
   - '@awdlab/account@0.3.0'
