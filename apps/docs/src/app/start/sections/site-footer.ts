@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, DOCUMENT, afterNextRender, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 @Component({
@@ -46,9 +46,23 @@ import { RouterLink } from '@angular/router';
           >
             npm
           </a>
+          <a [href]="account() + '/impressum'" class="no-underline hover:underline">Impressum</a>
+          <a [href]="account() + '/privacy'" class="no-underline hover:underline">Privacy</a>
         </nav>
       </footer>
     </div>
   `,
 })
-export class JigDocsSiteFooter {}
+export class JigDocsSiteFooter {
+  private readonly document = inject(DOCUMENT);
+  protected readonly account = signal('https://account.awdlab.dev');
+
+  constructor() {
+    afterNextRender(() => {
+      const parent = this.document.location.hostname.split('.').slice(1).join('.');
+      if (parent === 'awdlab.dev' || parent === 'awdtest.de') {
+        this.account.set(`https://account.${parent}`);
+      }
+    });
+  }
+}
