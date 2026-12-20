@@ -374,8 +374,7 @@ const EGG_PACKAGES = ['@awdlab/jig-THEMES', '@awdlab/jig-PLAYWRIGHT', '@awdlab/j
                   aria-hidden="true"
                   (animationend)="clearLeaving()"
                 >
-                  {{ gone.pre }}<span class="jig-angular-text">{{ gone.hl }}</span
-                  >{{ gone.post }}
+                  {{ gone.pre }}<span class="jig-angular-text">{{ gone.hl }}</span>{{ gone.post }}
                 </div>
               }
               <!-- Keyed on the phrase so each swap creates a fresh node and replays the rise. -->

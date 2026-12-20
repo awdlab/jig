@@ -55,6 +55,7 @@ export class JigPt<T extends JigBaseSafe<Name>, Name extends ControlName> {
    * Flat class engine for `ptClass`: applies the parent's scope class(es) and the
    * matching `pt` slice to this element. A missing `ptClass` resolves to a no-op.
    */
+  // oxlint-disable-next-line no-unused-private-class-members -- kept for its side effect
   private readonly _classEngine = new JigPtEngine(
     this.ptInt,
     computed(() => this.ptClass() ?? ({} as AppliedThemeClassCfg<ParentName<T>>))
@@ -65,6 +66,7 @@ export class JigPt<T extends JigBaseSafe<Name>, Name extends ControlName> {
    * class to this element (`applyPassthrough: false`). The forwarded slice is
    * applied separately, through the nested control's own engine.
    */
+  // oxlint-disable-next-line no-unused-private-class-members -- kept for its side effect
   private readonly _markerEngine = new JigPtEngine(
     this.ptInt,
     computed(() => (this.ptDep() ?? {}) as AppliedThemeClassCfg<ParentName<T>>),

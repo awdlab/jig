@@ -42,10 +42,10 @@
     "
     (mouseenter)="
       !itemOrGroup.items &&
-        !itemOrGroup.disabled &&
-        selectable() &&
-        selectOnHover() &&
-        onSelect(itemOrGroup.value)
+      !itemOrGroup.disabled &&
+      selectable() &&
+      selectOnHover() &&
+      onSelect(itemOrGroup.value)
     "
   >
     @if (showCheckboxes() && !itemOrGroup.items) {

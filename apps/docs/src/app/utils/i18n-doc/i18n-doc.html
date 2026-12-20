@@ -34,8 +34,7 @@
         <p>
           This control also surfaces strings from
           @for (slug of related(); track slug; let last = $last) {
-            <a [routerLink]="['/components', slug, 'i18n']">{{ slug }}</a
-            >{{ last ? '' : ', ' }}
+            <a [routerLink]="['/components', slug, 'i18n']">{{ slug }}</a>{{ last ? '' : ', ' }}
           }
           — see their i18n keys.
         </p>

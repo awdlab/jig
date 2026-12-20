@@ -21,9 +21,7 @@ import { JigTabs, JigTab } from '@awdlab/jig/tabs';
       </jig-tab>
     </jig-tabs>
 
-    <p>
-      Active route: <code>/{{ active() }}</code>
-    </p>
+    <p>Active route: <code>/{{ active() }}</code></p>
   `,
 })
 export class Demo_Tabs_Navigation {

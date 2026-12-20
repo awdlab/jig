@@ -22,7 +22,7 @@ jobs:
           fi
       - uses: actions/setup-node@v4
         with:
-          node-version: 22.22.3
+          node-version: 26.15.1
       - name: Check changesets bump @awdlab/jig with its theme packages
         run: |
           files=$(git diff --name-only --diff-filter=AM origin/main...HEAD -- '.changeset/*.md')

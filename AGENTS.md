@@ -16,7 +16,7 @@
 - Barrel exports via `index.ts` in every feature folder under `packages/` (apps need no barrels)
 - Helpers meant for consumers (e.g. `domEventHandler`, `elementSizeSignal`) live in `@awdlab/jig/api/ng`; helpers only controls use (e.g. `toggleIdRefs`, `classSignal`) live in `@awdlab/jig/utils-ng` — never in both.
 - Use `@awdlab/*` path aliases for imports, never relative cross-package imports
-- 2-space indentation, single quotes (oxfmt formats `.ts`/`.json`/`.md`; Prettier + `@ngneers/prettier-config` formats `.html`)
+- 2-space indentation, single quotes (oxfmt formats `.ts`/`.json`/`.md`/`.html`; config in `.oxfmtrc.json`)
 - Linting via oxlint with type-aware rules (tsgolint, `--type-aware`); config in root `.oxlintrc.json`. No ESLint.
 
 ## Naming & Style Conventions
@@ -68,19 +68,19 @@ _Decided 2026-07-08 (repo-wide audit). Apply to all new/edited controls; migrate
 
 When creating or modifying a control, be aware that each control spans these parts:
 
-| Part           | Location                                        | Key function                                                                 |
-| -------------- | ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| Control source | `packages/controls/src/{name}/`                 | Component `.ts`, `.html` template, `index.ts` barrel, `ng-package.json`      |
-| Theme template | `packages/themes/src/templates/{name}/index.ts` | `createControlTemplate({ scope, classNames })`                               |
-| Base theme     | `packages/themes/src/base/{name}/index.ts`      | `createThemePart()` — minimal/structural styling                             |
-| Nova theme     | `packages/themes/src/nova/{name}/index.ts`      | `createThemePart()` — full themed styling (colors, dark mode, responsive)    |
-| Shade theme    | `packages/themes/src/shade/{name}/index.ts`     | `createThemePart()` — flat, low-chrome styling                               |
-| Material theme | `packages/themes/src/material/{name}/index.ts`  | `createThemePart()` — Material-flavoured styling                             |
-| Test harness   | `packages/playwright/src/components/{name}.ts`  | `Jig{Name}Harness` + export from `components/index.ts`                       |
-| Test registry  | `apps/test-wrapper/src/app/imports.ts`          | `{name}: () => import('@awdlab/jig/{name}')` — enables `imports: ['{name}']` |
-| Tests          | `tests/components/{name}.test.ts`               | Playwright + screenshot snapshots in `tests/snapshots/`                      |
-| Docs page      | `apps/docs/src/app/docs/components/{name}/`     | `page.ts`, `index.md`, `api.md`, `a11y.md`, `playground.ts`                  |
-| Demos          | `apps/docs/src/app/demos/{name}/`               | Scenario-based standalone Angular components                                 |
+| Part           | Location                                        | Key function                                                                            |
+| -------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Control source | `packages/controls/src/{name}/`                 | Component `.ts`, `.html` template, `index.ts` barrel, `exports` entry in `package.json` |
+| Theme template | `packages/themes/src/templates/{name}/index.ts` | `createControlTemplate({ scope, classNames })`                                          |
+| Base theme     | `packages/themes/src/base/{name}/index.ts`      | `createThemePart()` — minimal/structural styling                                        |
+| Nova theme     | `packages/themes/src/nova/{name}/index.ts`      | `createThemePart()` — full themed styling (colors, dark mode, responsive)               |
+| Shade theme    | `packages/themes/src/shade/{name}/index.ts`     | `createThemePart()` — flat, low-chrome styling                                          |
+| Material theme | `packages/themes/src/material/{name}/index.ts`  | `createThemePart()` — Material-flavoured styling                                        |
+| Test harness   | `packages/playwright/src/components/{name}.ts`  | `Jig{Name}Harness` + export from `components/index.ts`                                  |
+| Test registry  | `apps/test-wrapper/src/app/imports.ts`          | `{name}: () => import('@awdlab/jig/{name}')` — enables `imports: ['{name}']`            |
+| Tests          | `tests/components/{name}.test.ts`               | Playwright + screenshot snapshots in `tests/snapshots/`                                 |
+| Docs page      | `apps/docs/src/app/docs/components/{name}/`     | `page.ts`, `index.md`, `api.md`, `a11y.md`, `playground.ts`                             |
+| Demos          | `apps/docs/src/app/demos/{name}/`               | Scenario-based standalone Angular components                                            |
 
 Directive docs pages (autofocus, defer, drag, errors, label, movable, resizable, roving-group, scroll-amount, scroll-shadow) have no `playground.ts`.
 
@@ -90,7 +90,7 @@ Controls whose API may still change drastically are marked beta with `beta: true
 
 Controls that need setup beyond `@awdlab/jig` (theme parts added with `theme.with(...)`, optional peers) are marked `addon: { peer? }` on their `JigDocsPage`; the docs then show an Add-on tag and a notice linking to the `### Setup` section, which follows Basic Usage in `index.md`.
 
-New controls must be registered in `packages/themes/src/templates/index.ts` (`ThemeTemplate`), each theme's `index.ts`, and `apps/docs/src/app/docs/components/index.ts` (`COMPONENT_GROUPS`).
+New controls must be registered in `exports` of `packages/controls/package.json` (the library builder's entry points), `packages/themes/src/templates/index.ts` (`ThemeTemplate`), each theme's `index.ts`, and `apps/docs/src/app/docs/components/index.ts` (`COMPONENT_GROUPS`).
 
 `number-input` and `time-input` reuse `inputControlTemplate` (`ThemeTemplate.numberInput`, `ThemeTemplate.timeInput`), so they have no theme part of their own; `spin-buttons` is number-input's sub-part and is documented on the number-input page (Spin Buttons API tab), not on its own docs page.
 
@@ -101,6 +101,7 @@ Always check **all** parts when making changes to a control — a rename or new 
 ## Testing
 
 - **Unit**: Vitest — `.spec.ts` files next to source (controls use Angular TestBed); `pnpm unit-test` runs the package specs, `pnpm test:tools` the `tools/` specs
+- Controls specs run in headless Chromium (Vitest browser mode) — install it once with `pnpm --filter @awdlab/jig exec playwright install chromium-headless-shell`
 - **Prerequisite**: the e2e tests need a Playwright browser server on `ws://127.0.0.1:3000` — start it with `pnpm playwright-docker`
 - **Component/E2E**: Playwright — `tests/components/{name}.test.ts`, driven through the
   `apps/test-wrapper` app and the `@awdlab/jig-playwright` harnesses
@@ -115,7 +116,7 @@ Always check **all** parts when making changes to a control — a rename or new 
 
 - When previewing the docs app, you must click "Get Started" on the startpage before the sidebar navigation becomes available. This is always the case.
 
-- Always run `pnpm format` over changed files after completing edits (oxfmt for `.ts`/`.json`/`.md`, Prettier for `.html`)
+- Always run `pnpm format` over changed files after completing edits (oxfmt)
 
 - The dev server does NOT recompile when a globally `@use`d SCSS partial (e.g. `src/styles/global.scss`) changes — the watcher misses it. To force a rebuild + reload, save the app's `styles.scss` entry (which `@use`s those partials). (Component-template/TS edits hot-reload normally; this caveat is specific to global SCSS partials.)
 

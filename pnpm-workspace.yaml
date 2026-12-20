@@ -16,29 +16,18 @@ allowBuilds:
   unrs-resolver: false
 
 catalog:
-  '@angular/build': 22.2.3
-  '@angular/cli': 22.2.3
-  '@angular/common': 22.2.3
-  '@angular/compiler': 22.2.3
-  '@angular/compiler-cli': 22.2.3
-  '@angular/core': 22.2.3
-  '@angular/forms': 22.2.3
-  '@angular/platform-browser': 22.2.3
-  '@angular/platform-server': 22.2.3
-  '@angular/router': 22.2.3
-  '@angular/ssr': 22.2.3
+  '@angular/build': 22.3.2
+  '@angular/cli': 22.3.2
+  '@angular/common': 22.3.4
+  '@angular/compiler': 22.3.4
+  '@angular/compiler-cli': 22.3.4
+  '@angular/core': 22.3.4
+  '@angular/forms': 22.3.4
+  '@angular/platform-browser': 22.3.4
+  '@angular/platform-server': 22.3.4
+  '@angular/router': 22.3.4
+  '@angular/ssr': 22.3.2
   typescript: ~6.0.3
 
-ignoredBuiltDependencies:
-  - '@parcel/watcher'
-  - awesome-logging
-  - less
-  - lmdb
-  - msgpackr-extract
-
 minimumReleaseAgeExclude:
-  - awesome-publish@0.0.10
   - '@awdlab/account@0.3.0'
-
-onlyBuiltDependencies:
-  - esbuild

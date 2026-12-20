@@ -51,6 +51,7 @@ export class JigSnackbarHost extends JigBase<'snackbar'> {
    * later top-layer entries from stacking predictably and looks like top-layer hijacking
    * to password managers.
    */
+  // oxlint-disable-next-line no-unused-private-class-members -- kept for its side effect
   private readonly _lifecycle = new OverlayLifecycle(() => this._el.nativeElement, {
     mode: () => 'manual',
     openWhen: () => this.snackbars().length > 0,

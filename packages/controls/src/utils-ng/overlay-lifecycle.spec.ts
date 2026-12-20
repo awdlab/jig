@@ -25,7 +25,7 @@ function flushRaf(): void {
 
 let rafQueue: FrameRequestCallback[] = [];
 
-/** jsdom has no popover/dialog API — record the calls instead. */
+/** An element whose top-layer methods record their calls instead of opening anything. */
 function createElement(): HTMLElement & { calls: string[]; animations: Animation[] } {
   const element = document.createElement('div') as unknown as HTMLElement & {
     calls: string[];
@@ -79,8 +79,7 @@ function create(
 
 describe('OverlayLifecycle', () => {
   beforeEach(() => {
-    // jsdom implements none of the top-layer APIs. Per-element stubs record the calls
-    // under test; these keep any element the suite does not stub from throwing.
+    // Elements the suite does not stub must not enter the real top layer.
     Object.assign(HTMLElement.prototype, {
       showPopover: () => undefined,
       hidePopover: () => undefined,

@@ -16,17 +16,17 @@ pnpm install
 
 ## Running things
 
-| Command              | What it does                                               |
-| -------------------- | ---------------------------------------------------------- |
-| `pnpm docs:serve`    | The documentation app, with every control and demo.        |
-| `pnpm docs:build`    | Production build of the docs — the broadest type check.    |
-| `pnpm build`         | Build every package.                                       |
-| `pnpm unit-test`     | Vitest unit tests across packages.                         |
-| `pnpm test:tools`    | Vitest specs for the repo tooling in `tools/`.             |
-| `pnpm test`          | Playwright end-to-end tests (starts its own dev server).   |
-| `pnpm lint`          | oxlint with type-aware rules.                              |
-| `pnpm format`        | Format the repo (oxfmt for TS/JSON/MD, Prettier for HTML). |
-| `pnpm check:changed` | Lint + format check, restricted to changed files.          |
+| Command              | What it does                                             |
+| -------------------- | -------------------------------------------------------- |
+| `pnpm docs:serve`    | The documentation app, with every control and demo.      |
+| `pnpm docs:build`    | Production build of the docs — the broadest type check.  |
+| `pnpm build`         | Build every package.                                     |
+| `pnpm unit-test`     | Vitest unit tests across packages.                       |
+| `pnpm test:tools`    | Vitest specs for the repo tooling in `tools/`.           |
+| `pnpm test`          | Playwright end-to-end tests (starts its own dev server). |
+| `pnpm lint`          | oxlint with type-aware rules.                            |
+| `pnpm format`        | Format the repo with oxfmt (TS, JSON, MD, HTML).         |
+| `pnpm check:changed` | Lint + format check, restricted to changed files.        |
 
 The e2e tests connect to a Playwright browser server on `ws://127.0.0.1:3000`;
 start it once with `pnpm playwright-docker` (needs Docker) before running them.

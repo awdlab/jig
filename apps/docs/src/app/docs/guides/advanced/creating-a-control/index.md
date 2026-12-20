@@ -1,15 +1,15 @@
 A control is a **7-part unit** spanning three packages. A new input or rename must be
 propagated across all of them.
 
-| #   | Part           | Location                                                                        |
-| --- | -------------- | ------------------------------------------------------------------------------- |
-| 1   | Control source | `packages/controls/src/{name}/` — `.ts`, `.html`, `index.ts`, `ng-package.json` |
-| 2   | Theme template | `packages/themes/src/templates/{name}/index.ts`                                 |
-| 3   | Base theme     | `packages/themes/src/base/{name}/index.ts`                                      |
-| 4   | Themed parts   | `packages/themes/src/{nova,shade,material}/{name}/index.ts`                     |
-| 5   | Tests          | `tests/components/{name}.test.ts`                                               |
-| 6   | Docs page      | `apps/docs/src/app/docs/components/{name}/`                                     |
-| 7   | Demos          | `apps/docs/src/app/demos/{name}/`                                               |
+| #   | Part           | Location                                                                            |
+| --- | -------------- | ----------------------------------------------------------------------------------- |
+| 1   | Control source | `packages/controls/src/{name}/` — `.ts`, `.html`, `index.ts`, `package.json` export |
+| 2   | Theme template | `packages/themes/src/templates/{name}/index.ts`                                     |
+| 3   | Base theme     | `packages/themes/src/base/{name}/index.ts`                                          |
+| 4   | Themed parts   | `packages/themes/src/{nova,shade,material}/{name}/index.ts`                         |
+| 5   | Tests          | `tests/components/{name}.test.ts`                                                   |
+| 6   | Docs page      | `apps/docs/src/app/docs/components/{name}/`                                         |
+| 7   | Demos          | `apps/docs/src/app/demos/{name}/`                                                   |
 
 ### Recipe
 
@@ -62,8 +62,8 @@ consumers pass through to it).
 <div [ptInt]="this" [ptClass]="'content'"><ng-content /></div>
 ```
 
-**5. Barrel + package.** `index.ts` re-exports the class; `ng-package.json` is
-`{ "lib": { "entryFile": "index.ts" } }`.
+**5. Barrel + package.** `index.ts` re-exports the class; add
+`"./widget": "./src/widget/index.ts"` to `exports` in `packages/controls/package.json`.
 
 **6. Base + themed parts.** `createThemePart` for the structural base and for every shipped
 theme — nova, shade, and material (see [Authoring a Theme](/guides/authoring-a-theme)) —

@@ -186,6 +186,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   private readonly _popover = viewChild(JigPopover);
   private readonly _field = viewChild('field', { read: ElementRef<HTMLElement> });
   private readonly _inputField = inject(JigInputField, { optional: true });
+  // oxlint-disable-next-line no-unused-private-class-members -- kept for its side effect
   private readonly _hideWhenDisabled = effect(() => {
     if (this.disabled() && !this.inline()) untracked(() => this._popover()?.hide());
   });
@@ -205,6 +206,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   private _lastSeen: RecurrenceRule | null = null;
   /** The start every snap is measured from: the start last typed in the panel or received from outside. */
   private readonly _anchor = signal<RecurrenceDate | null>(null);
+  // oxlint-disable-next-line no-unused-private-class-members -- kept for its side effect
   private readonly _syncAnchor = effect(() => {
     const value = this.value() ?? null;
     untracked(() => {

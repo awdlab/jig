@@ -19,7 +19,7 @@ jobs:
       - name: Use Node.js 22.22.3
         uses: actions/setup-node@v7
         with:
-          node-version: 22.22.3
+          node-version: 26.15.1
       - name: Install
         run: pnpm i
       - name: Format Check
@@ -32,6 +32,8 @@ jobs:
         run: pnpm run themes:build
       - name: Build controls
         run: pnpm run controls:build
+      - name: Install Chromium for unit tests
+        run: pnpm --filter @awdlab/jig exec playwright install --with-deps chromium-headless-shell
       - name: Unit Tests
         run: pnpm run unit-test
       - name: Type Fixtures
@@ -63,14 +65,14 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     container:
-      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --user 1001
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22.22.3
+          node-version: 26.15.1
       - name: Install
         run: pnpm i
       - name: Check for test compiler errors

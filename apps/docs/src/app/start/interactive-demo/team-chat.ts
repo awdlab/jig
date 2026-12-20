@@ -7,7 +7,6 @@ import {
   effect,
   type ElementRef,
   inject,
-  Injector,
   signal,
   viewChild,
 } from '@angular/core';
@@ -77,7 +76,6 @@ import {
   ],
 })
 export class TeamChat {
-  private readonly _injector = inject(Injector);
   private readonly _toastCreator = injectToastCreator();
 
   protected readonly searchIcon = tablerSearch;
@@ -433,7 +431,7 @@ export class TeamChat {
   protected messageMenuItems(message: ChatMessage): MenuItem[] {
     return [
       { id: 'reply', label: 'Reply', icon: tablerCornerUpLeft, callback: () => {} },
-      { id: 'copy', label: 'Copy text', icon: tablerCopy, callback: () => this.copyText(message) },
+      { id: 'copy', label: 'Copy text', icon: tablerCopy, callback: () => this.copyText() },
       { id: 'pin', label: 'Pin to channel', icon: tablerPin, callback: () => {} },
       { separator: true },
       {
@@ -445,9 +443,8 @@ export class TeamChat {
     ];
   }
 
-  private copyText(message: ChatMessage): void {
+  private copyText(): void {
     this._toastCreator.show({ header: 'Copied', content: 'Message copied to clipboard.' });
-    void message;
   }
 
   private deleteMessage(message: ChatMessage): void {

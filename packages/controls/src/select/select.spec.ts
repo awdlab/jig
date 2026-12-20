@@ -55,14 +55,6 @@ async function settle(fixture: { detectChanges: () => void; whenStable: () => Pr
 
 describe('jig-select value identity', () => {
   beforeEach(() => {
-    // jsdom implements neither Element.scrollTo nor the Popover API.
-    Element.prototype.scrollTo ??= () => undefined;
-    HTMLElement.prototype.togglePopover ??= function togglePopover(this: HTMLElement) {
-      return true;
-    };
-    HTMLElement.prototype.showPopover ??= () => undefined;
-    HTMLElement.prototype.hidePopover ??= () => undefined;
-
     TestBed.configureTestingModule({
       providers: [
         provideJigControls(

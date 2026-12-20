@@ -2,14 +2,16 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { ariaKeyShortcuts, formatShortcut, matchesShortcut, parseShortcut } from './shortcut';
 
-/** jsdom's navigator.platform is a configurable getter, so it can be swapped per test. */
+/** Shadows the platform getters with own properties, which `afterEach` deletes again. */
 function setPlatform(platform: string): void {
   Object.defineProperty(navigator, 'platform', { value: platform, configurable: true });
+  Object.defineProperty(navigator, 'userAgentData', { value: { platform }, configurable: true });
 }
 
-const originalPlatform = navigator.platform;
-
-afterEach(() => setPlatform(originalPlatform));
+afterEach(() => {
+  Reflect.deleteProperty(navigator, 'platform');
+  Reflect.deleteProperty(navigator, 'userAgentData');
+});
 
 function keyEvent(key: string, modifiers: Partial<KeyboardEventInit> = {}): KeyboardEvent {
   return new KeyboardEvent('keydown', { key, ...modifiers });
