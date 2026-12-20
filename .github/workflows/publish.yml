@@ -83,7 +83,7 @@ on:
 jobs:
   test-packages:
     # Skips the release commit the `publish` job pushes back to main.
-    if: github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'chore: release')
+    if: "github.event_name == 'push' && !startsWith(github.event.head_commit.message, 'chore: release')"
     runs-on: ubuntu-latest
     # Serialized so the `test` dist-tags of all packages always point at the same run.
     concurrency: test-packages
