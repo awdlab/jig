@@ -37,7 +37,7 @@ name: Publish
 # an installation token from RELEASE_APP_ID / RELEASE_APP_PRIVATE_KEY and checkout
 # uses it for the remote, so the release commit and tags push straight to main.
 #
-# Test packages: every push to main publishes `<version>-test.<run>` of each package
+# Test packages: every push to main that touches a package input (`paths` below) publishes `<version>-test.<run>` of each package
 # under the `test` dist-tag (tools/publish-test.ts), so `npm i @awdlab/jig@test`
 # matches https://jig.awdtest.de. It lives here, not in deploy.yml, because npm's
 # trusted publisher is bound to this workflow file. No commit, tag or release.
@@ -53,6 +53,21 @@ name: Publish
 on:
   push:
     branches: [main]
+    # Inputs of the published packages; the MCP pack reads the docs pages and demos.
+    paths:
+      - 'packages/**'
+      - 'apps/docs/src/app/docs/**'
+      - 'apps/docs/src/app/demos/**'
+      - 'tools/api-docs-gen.ts'
+      - 'tools/controls-post-build.ts'
+      - 'tools/publish-test.ts'
+      - 'tools/type-matrix/**'
+      - 'tools/utils/**'
+      - 'awesome-publish.config.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'LICENSE'
   workflow_dispatch:
     inputs:
       channel:
