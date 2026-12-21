@@ -3,7 +3,7 @@ FROM mirror.gcr.io/library/node:26-slim AS builder
 
 WORKDIR /app
 
-RUN corepack enable
+RUN npm install -g corepack && corepack enable
 
 # Install dependencies
 COPY pnpm-lock.yaml .
