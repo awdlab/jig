@@ -129,7 +129,7 @@ export class JigMenu extends MenuTemplates implements Openable {
 
   private readonly _isTouchDevice = inject(Platform).isTouchDevice;
   private readonly _popover = viewChild(JigPopover);
-  private readonly _menuItems = viewChildren<ElementRef<HTMLElement>>('menuItem');
+  private readonly _menuItems = viewChildren<ElementRef<HTMLButtonElement>>('menuItem');
   private readonly _childMenus = viewChildren(JigMenu);
   private readonly _openSubmenuOnHover = computed(
     () => this.openSubmenuOnHover() ?? this.popover()
@@ -240,9 +240,10 @@ export class JigMenu extends MenuTemplates implements Openable {
   }
 
   protected handleKeydown(event: KeyboardEvent, subMenu?: JigMenu) {
-    let currentIndex = this._menuItems()
+    const enabledItems = this._menuItems()
       .map(x => x.nativeElement)
-      .indexOf(event.target as HTMLElement);
+      .filter(x => !x.disabled);
+    let currentIndex = enabledItems.indexOf(event.target as HTMLButtonElement);
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (event.key === 'ArrowDown') {
@@ -251,11 +252,11 @@ export class JigMenu extends MenuTemplates implements Openable {
         currentIndex--;
       }
       if (currentIndex < 0) {
-        currentIndex = this._menuItems().length - 1;
-      } else if (currentIndex >= this._menuItems().length) {
+        currentIndex = enabledItems.length - 1;
+      } else if (currentIndex >= enabledItems.length) {
         currentIndex = 0;
       }
-      this._menuItems()[currentIndex]?.nativeElement.focus();
+      enabledItems[currentIndex]?.focus();
     } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       // Submenus nest along the inline axis: away from the parent opens, back closes.
       const step = inlineArrowStep(event.currentTarget as Element, event.key);
