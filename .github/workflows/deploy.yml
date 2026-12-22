@@ -71,6 +71,8 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ env.TARGET == 'prod' && 'latest' || 'test' }}
             ${{ env.IMAGE }}:${{ github.sha }}
+          # The ops app reads this from the running container to tell whether the deployment is out of date.
+          labels: ops.revision=${{ github.sha }}
           # Layer cache lives in the Actions cache, so unchanged deps skip reinstall.
           cache-from: type=gha
           cache-to: type=gha,mode=max
