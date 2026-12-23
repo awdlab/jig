@@ -7,6 +7,7 @@ import { Demo_Editor_Footer } from '../../../demos/editor/footer';
 import { Demo_Editor_FooterLimit } from '../../../demos/editor/footer-limit';
 import { Demo_Editor_Forms } from '../../../demos/editor/forms';
 import { Demo_Editor_Instance } from '../../../demos/editor/instance';
+import { Demo_Editor_Markdown } from '../../../demos/editor/markdown';
 import { Demo_Editor_Overflow } from '../../../demos/editor/overflow';
 import { Demo_Editor_States } from '../../../demos/editor/states';
 import { Demo_Editor_Tools } from '../../../demos/editor/tools';
@@ -30,6 +31,7 @@ export const EditorPage: JigDocsPage = {
         Demo_Editor_Base,
         Demo_Editor_Tools,
         Demo_Editor_Features,
+        Demo_Editor_Markdown,
         Demo_Editor_Overflow,
         Demo_Editor_CustomToolbar,
         Demo_Editor_DetachedToolbar,

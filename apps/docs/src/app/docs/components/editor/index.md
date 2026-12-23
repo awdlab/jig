@@ -1,5 +1,5 @@
 `jig-editor` is a rich text editor built on [Tiptap](https://tiptap.dev). It has a toolbar,
-keeps its value as an HTML string and behaves like any other jig control: labels, forms,
+keeps its value as an HTML or Markdown string and behaves like any other jig control: labels, forms,
 validation, `readonly` and `disabled` all work as usual.
 
 ### Basic Usage
@@ -20,6 +20,8 @@ services.
 ```bash
 pnpm add @tiptap/core @tiptap/extensions @tiptap/pm @tiptap/starter-kit @iconify/icons-tabler
 ```
+
+For [Markdown values](#markdown), add `@tiptap/markdown` as well.
 
 Add the styles to your theme with `with`; each built-in theme has its own list,
 `novaEditor`, `shadeEditor` or `materialEditor`. With several add-on controls, add them in
@@ -73,6 +75,27 @@ Tables are not supported: a pasted or loaded table becomes one line per row, wit
 the cells.
 
 {{ demo: Demo_Editor_Features }}
+
+### Markdown
+
+Set `format="markdown"` to read and write `value` as Markdown instead of HTML. It needs one more
+package, Tiptap's official Markdown extension:
+
+```bash
+pnpm add @tiptap/markdown
+```
+
+{{ demo: Demo_Editor_Markdown }}
+
+Text that only looks like Markdown stays text: a typed `- 5 °C` or `*62*` is escaped in the value
+and comes back as it was typed. As with HTML, formatting without a tool or feature is stripped
+and its text kept.
+
+The value covers typical Markdown and may be reformatted slightly when it is loaded again, for
+example several line breaks in a row become a new paragraph. Tables and the checkboxes of task
+lists are not supported and get lost; use HTML if you need every detail kept.
+
+`format` is independent of `markdownShortcuts`, which is about typing.
 
 ### Indenting lists
 

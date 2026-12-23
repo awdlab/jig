@@ -19,6 +19,9 @@ import type { IconType } from '@awdlab/jig-custom-types';
 import type { Editor } from '@tiptap/core';
 import type { StarterKitOptions } from '@tiptap/starter-kit';
 
+/** What the value of the editor is written in. */
+export type EditorFormat = 'html' | 'markdown';
+
 /** A button of the editor toolbar; `'|'` draws a separator. */
 export type EditorTool =
   | 'bold'
