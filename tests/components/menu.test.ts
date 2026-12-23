@@ -358,6 +358,63 @@ for (const [name, first] of [
   });
 }
 
+const NESTED_POPOVER_TEMPLATE = `
+  <button #anchor (click)="popover.show()">Baskets</button>
+  <jig-popover #popover [anchor]="anchor">
+    <p>Apples</p>
+    <button #more (click)="menu.show()">More</button>
+    <jig-menu #menu [popover]="true" [anchor]="more" [items]="inputs().items" />
+  </jig-popover>
+`;
+
+for (const [name, keys] of [
+  ['Escape', ['Escape']],
+  ['Enter on an item', ['Enter']],
+  ['Enter on a submenu item', ['ArrowUp', 'ArrowRight', 'Enter']],
+] as const) {
+  test(`menu inside a popover returns the focus to its button after ${name}`, async ({ page }) => {
+    await loadComponent(
+      page,
+      { template: NESTED_POPOVER_TEMPLATE, imports: ['menu', 'popover'] },
+      { inputs: { items: NESTED_ITEMS } }
+    );
+    await page.getByRole('button', { name: 'Baskets' }).click();
+    const more = page.getByRole('button', { name: 'More' });
+    await more.focus();
+    await page.keyboard.press('Enter');
+
+    const menu = rootMenu(page);
+    await expect(menu.getItemByLabel('Item 1')).toBeFocused();
+    for (const key of keys) {
+      await page.keyboard.press(key);
+      if (key === 'ArrowRight') {
+        await expect(menu.getItemByLabel('Child 1')).toBeFocused();
+      }
+    }
+
+    await menu.expectOpened(false);
+    await expect(more).toBeFocused();
+  });
+}
+
+test('menu inside a popover leaves the focus alone when it is dismissed with a click', async ({
+  page,
+}) => {
+  await loadComponent(
+    page,
+    { template: NESTED_POPOVER_TEMPLATE, imports: ['menu', 'popover'] },
+    { inputs: { items: ITEMS } }
+  );
+  await page.getByRole('button', { name: 'Baskets' }).click();
+  const more = page.getByRole('button', { name: 'More' });
+  await more.click();
+  await expect(rootMenu(page).getItemByLabel('Item 1')).toBeFocused();
+
+  await page.getByText('Apples').click();
+  await rootMenu(page).expectOpened(false);
+  await expect(more).not.toBeFocused();
+});
+
 const TOGGLE_TEMPLATE = `
   <button #anchor (click)="menu.toggle()">Toggle Menu</button>
   <jig-menu #menu [popover]="true" [anchor]="anchor" [items]="inputs().items" />
