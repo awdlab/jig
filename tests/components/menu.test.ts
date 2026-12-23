@@ -277,6 +277,28 @@ test('popover menu focuses its first item on open', async ({ page }) => {
   await expect(rootMenu(page).getItemByLabel('Item 1')).toBeFocused();
 });
 
+for (const [name, first] of [
+  ['a separator', { separator: true }],
+  ['disabled', { id: '0', label: 'Item 0', disabled: true }],
+] as const) {
+  test(`popover menu focuses its first enabled item when the first entry is ${name}`, async ({
+    page,
+  }) => {
+    await loadComponent(
+      page,
+      { template: POPOVER_TEMPLATE, imports: ['menu'] },
+      { inputs: { items: [first, ...ITEMS] } }
+    );
+
+    const menu = rootMenu(page);
+    await page.locator('button').first().click();
+    await expect(menu.getItemByLabel('Item 1')).toBeFocused();
+
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getItemByLabel('Item 2')).toBeFocused();
+  });
+}
+
 const TOGGLE_TEMPLATE = `
   <button #anchor (click)="menu.toggle()">Toggle Menu</button>
   <jig-menu #menu [popover]="true" [anchor]="anchor" [items]="inputs().items" />
