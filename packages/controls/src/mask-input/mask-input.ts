@@ -258,6 +258,10 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
     domEventHandler(this._proxyRef, 'focus', () => this.focused.set(true));
     domEventHandler(this._proxyRef, 'blur', () => {
       this.focused.set(false);
+      // The proxy stays the active element when only the window loses focus.
+      if (document.activeElement !== this._proxyRef().nativeElement) {
+        this.rovingGroup().first();
+      }
       this.markTouched();
     });
 

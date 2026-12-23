@@ -93,6 +93,24 @@ test('readonly and disabled editors refuse edits', async ({ page }) => {
   await expect(editor.tool('Bold')).toBeDisabled();
 });
 
+test('loadFailed reports that Tiptap could not be loaded', async ({ page }) => {
+  await page.route('**/*.js', async route => {
+    const response = await route.fetch();
+    const isTiptap = (await response.text()).includes('@tiptap+starter-kit');
+    await (isTiptap ? route.abort() : route.fulfill({ response }));
+  });
+  const errors: Error[] = [];
+  page.on('pageerror', error => errors.push(error));
+  const handle = await loadComponent(page, {
+    template: `<jig-editor label="Notes" value="<p>Hi</p>" (loadFailed)="output('failed', $event.name)" />`,
+    imports: ['editor'],
+  });
+  await expectOutput(handle, 'failed', ['TypeError']);
+  expect(errors).toEqual([]);
+  // Requests still in flight would fail in the route handler once the page closes.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test('footer template counts words and characters', async ({ page }) => {
   await loadComponent(
     page,
@@ -236,20 +254,96 @@ test('the whole document area takes clicks', async ({ page }) => {
   await expect(editor.content).toBeFocused();
 });
 
-test('loadFailed reports that Tiptap could not be loaded', async ({ page }) => {
-  await page.route('**/*.js', async route => {
-    const response = await route.fetch();
-    const isTiptap = (await response.text()).includes('@tiptap+starter-kit');
-    await (isTiptap ? route.abort() : route.fulfill({ response }));
+for (const modal of [true, false]) {
+  test(`Escape in the text closes a ${modal ? 'modal' : 'non-modal'} dialog, in the link field only the link form`, async ({
+    page,
+  }) => {
+    await loadComponent(page, {
+      template: `<jig-dialog title="Notes" [modal]="${modal}" [open]="true">
+        <ng-template #content><jig-editor label="Notes" value="<p>Hi</p>" /></ng-template>
+      </jig-dialog>`,
+      imports: ['editor', 'dialog'],
+    });
+    const editor = new JigEditorHarness(page.locator('jig-editor'));
+    await editor.expectReady();
+    await editor.content.click();
+    // No hover: the button's tooltip would take the Escape meant for the dialog.
+    await editor.tool('Link').dispatchEvent('click');
+    await expect(editor.linkInput).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(editor.linkInput).toBeHidden();
+    await expect(editor.content).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(editor.content).toBeHidden();
   });
-  const errors: Error[] = [];
-  page.on('pageerror', error => errors.push(error));
-  const handle = await loadComponent(page, {
-    template: `<jig-editor label="Notes" value="<p>Hi</p>" (loadFailed)="output('failed', $event.name)" />`,
-    imports: ['editor'],
-  });
-  await expectOutput(handle, 'failed', ['TypeError']);
-  expect(errors).toEqual([]);
-  // Requests still in flight would fail in the route handler once the page closes.
-  await page.unrouteAll({ behavior: 'ignoreErrors' });
+}
+
+const TABLE = `<table>
+  <thead><tr><th>Fruit</th><th>Boxes</th><th>Weight</th></tr></thead>
+  <tbody>
+    <tr><td><b>Apples</b></td><td>1</td><td>25 kg</td></tr>
+    <tr><td>Pears</td><td><p>4</p></td><td>100 kg</td></tr>
+  </tbody>
+</table>`;
+const TABLE_TEXT = ['Fruit | Boxes | Weight', 'Apples | 1 | 25 kg', 'Pears', '4', '100 kg'];
+
+test('keeps the cells of a loaded table apart', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    { template: TEMPLATE, imports: ['editor'] },
+    { inputs: { value: TABLE, readonly: false, disabled: false } }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await expect(editor.content.locator('p')).toHaveText(TABLE_TEXT);
+  await expect(editor.content.locator('strong')).toHaveText('Apples');
+
+  await handle.setInputs({ value: `<p>New</p>${TABLE}`, readonly: false, disabled: false });
+  await expect(editor.content.locator('p')).toHaveText(['New', ...TABLE_TEXT]);
+});
+
+test('keeps the cells of a pasted table apart', async ({ page }) => {
+  await loadComponent(
+    page,
+    { template: TEMPLATE, imports: ['editor'] },
+    { inputs: { value: '', readonly: false, disabled: false } }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await editor.paste(TABLE);
+  await expect(editor.content.locator('p')).toHaveText(TABLE_TEXT);
+});
+
+test('keeps spaces in a row when the value is loaded again', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    { template: TEMPLATE, imports: ['editor'] },
+    {
+      inputs: {
+        value: '<p>a <strong>b</strong></p><pre><code>x  y</code></pre><p>one</p>',
+        readonly: false,
+        disabled: false,
+      },
+    }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('  two   three');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type(' four ');
+  const saved =
+    '<p>a <strong>b</strong></p><pre><code>x  y</code></pre>' +
+    '<p>one &nbsp;two &nbsp; three<br>&nbsp;four&nbsp;</p>';
+  await expectValue(handle, saved);
+
+  await handle.setInputs({ value: '', readonly: false, disabled: false });
+  await expect(editor.content).toHaveText('');
+  await handle.setInputs({ value: saved, readonly: false, disabled: false });
+  await expect(editor.content).toContainText('four');
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('!');
+  await expectValue(handle, saved.replace('four&nbsp;', 'four&nbsp;!'));
 });

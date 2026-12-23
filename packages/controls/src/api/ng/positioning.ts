@@ -115,6 +115,28 @@ function scrollOffsets(root: HTMLElement): [HTMLElement, number][] {
     .map(el => [el, el.scrollTop]);
 }
 
+/** The gap in pixels that stays between the screen edge and an element shifted into view. */
+const EDGE_GAP = 8;
+
+/** Shifts like floating-ui's `shift`, but leaves an element that already fits on its anchor. */
+function shiftWithEdgeGap({ detectOverflow, shift }: FloatingUi): Middleware {
+  return {
+    name: 'shift',
+    async fn(state) {
+      const overflow = await detectOverflow(state);
+      const [side] = splitPlacement(state.placement);
+      const [start, end] =
+        side === 'top' || side === 'bottom'
+          ? [overflow.left, overflow.right]
+          : [overflow.top, overflow.bottom];
+      const room = -(start + end);
+      const overflows = start > 0 || end > 0;
+      const padding = overflows ? Math.min(EDGE_GAP, Math.max(0, room / 2)) : 0;
+      return shift({ padding }).fn(state);
+    },
+  };
+}
+
 export function positionElement(
   anchor: Anchor,
   floatingEl: HTMLElement,
@@ -123,7 +145,7 @@ export function positionElement(
   options = mergeWithDefaults(options);
 
   function run(fui: FloatingUi): void {
-    const { computePosition, flip, offset, shift, size } = fui;
+    const { computePosition, flip, offset, size } = fui;
 
     const referenceElement = toReferenceElement(anchor);
 
@@ -132,7 +154,7 @@ export function positionElement(
           options.shift ? { crossAxis: 'alignment', fallbackAxisSideDirection: 'end' } : undefined
         )
       : undefined;
-    const shiftMiddleware = options.shift ? shift() : undefined;
+    const shiftMiddleware = options.shift ? shiftWithEdgeGap(fui) : undefined;
 
     if (options.sizeConstraints) {
       if (options.sizeConstraints.width || options.sizeConstraints.maxWidth) {

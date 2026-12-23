@@ -290,7 +290,7 @@ export class JigFilterBar<T = unknown, TData = T> extends FilterBarTemplates<T, 
     return this.i18n['filterBuilder_chip']({
       property: label,
       operator,
-      value: formatConditionValue(value, property.dataType),
+      value: formatConditionValue(value, property.dataType, this._i18n.language() || 'en'),
     });
   }
 

@@ -29,6 +29,28 @@ export const toggleButtonStyles = createThemePart({
       ${c('label')} {
         position: relative;
       }
+      /* Forced colours drop backgrounds and shadows, so states need system colours; !important beats the themes. */
+      @media (forced-colors: active) {
+        ${c('button')} {
+          border: 1px solid ButtonText !important;
+          outline-color: CanvasText !important;
+          &:disabled {
+            border-color: GrayText !important;
+          }
+        }
+        ${c('active')} ${c('button')} {
+          forced-color-adjust: none;
+          background: Highlight !important;
+          color: HighlightText !important;
+          &::before {
+            display: none;
+          }
+          &:disabled {
+            background: GrayText !important;
+            color: Canvas !important;
+          }
+        }
+      }
     `,
   },
 });

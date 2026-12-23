@@ -29,6 +29,7 @@ import { toggleIdRefs } from '@awdlab/jig/utils-ng';
 import { editorControlTemplate } from '@awdlab/jig-themes/templates/editor';
 
 import { EditorTemplates } from './editor-templates';
+import { flattenTables, keepSpaces } from '../html';
 import { DEFAULT_EDITOR_TOOLS, EDITOR_TOOLS, starterKitOptions } from '../tools';
 
 import type { EditorFeature, EditorTool } from '../tools';
@@ -64,6 +65,8 @@ import type { Editor } from '@tiptap/core';
   providers: [provideSelf(JigEditor)],
 })
 export class JigEditor extends EditorTemplates {
+  public override readonly isFieldControl = true;
+
   /** Shown while the document is empty. */
   public readonly placeholder = input('');
   /**
@@ -81,9 +84,6 @@ export class JigEditor extends EditorTemplates {
    * @default wrap
    */
   public readonly toolbarOverflow = input<ToolbarOverflow>('wrap');
-
-  /** Emits the error when Tiptap could not be loaded, e.g. offline or after a deployment; the editor stays empty then and {@link instance} `null`. */
-  public readonly loadFailed = output<unknown>();
 
   protected readonly theme = this.injectThemeTemplate(editorControlTemplate, {
     root: true,
@@ -121,6 +121,8 @@ export class JigEditor extends EditorTemplates {
 
   /** The Tiptap editor once it has loaded, for commands the toolbar doesn't cover. */
   public readonly instance = this._editor.asReadonly();
+  /** Emits the error when Tiptap could not be loaded, e.g. offline or after a deployment; the editor stays empty then and {@link instance} `null`. */
+  public readonly loadFailed = output<unknown>();
 
   protected readonly toolbarContext = computed<EditorToolbarContext>(() => ({
     $implicit: this.tools().map(tool =>
@@ -167,7 +169,7 @@ export class JigEditor extends EditorTemplates {
       const value = this.value() ?? '';
       if (editor && value !== this._emitted) {
         this._emitted = value;
-        editor.commands.setContent(value, { emitUpdate: false });
+        editor.commands.setContent(flattenTables(value), { emitUpdate: false });
       }
     });
     effect(() => this._editor()?.setEditable(!this.disabled() && !this.readonly(), false));
@@ -205,6 +207,12 @@ export class JigEditor extends EditorTemplates {
   /** Moves focus into the document. */
   public focus(): void {
     this._editor()?.commands.focus();
+  }
+
+  public override focusFromPointer(_event: MouseEvent): boolean {
+    if (this.disabled()) return false;
+    this.focus();
+    return true;
   }
 
   protected toolName(tool: Exclude<EditorTool, '|'>): string {
@@ -274,7 +282,7 @@ export class JigEditor extends EditorTemplates {
       return null;
     });
     if (!modules || this._destroyed || creation !== this._creation) return;
-    const [{ Editor }, { StarterKit }, { Placeholder }] = modules;
+    const [{ Editor, getHTMLFromFragment }, { StarterKit }, { Placeholder }] = modules;
     this._editor()?.destroy();
     this._content().nativeElement.replaceChildren();
     this._emitted = this.value() ?? '';
@@ -284,7 +292,7 @@ export class JigEditor extends EditorTemplates {
         StarterKit.configure(starterKitOptions(this._features())),
         Placeholder.configure({ placeholder: () => this.placeholder() }),
       ],
-      content: this._emitted,
+      content: flattenTables(this._emitted),
       editable: !this.disabled() && !this.readonly(),
       editorProps: {
         attributes: {
@@ -292,11 +300,18 @@ export class JigEditor extends EditorTemplates {
           role: 'textbox',
           'aria-multiline': 'true',
         },
+        transformPastedHTML: flattenTables,
+        handleDOMEvents: {
+          // ProseMirror prevents the default of Escape, which keeps a surrounding dialog open.
+          keydown: (view, event) => event.key === 'Escape' && !view.composing,
+        },
       },
       onTransaction: () => this._transactions.update(count => count + 1),
       onBlur: () => this.markTouched(),
       onUpdate: ({ editor: updated }) => {
-        this._emitted = updated.isEmpty ? '' : updated.getHTML();
+        this._emitted = updated.isEmpty
+          ? ''
+          : getHTMLFromFragment(keepSpaces(updated.state).content, updated.schema);
         this.value.set(this._emitted);
       },
     });
