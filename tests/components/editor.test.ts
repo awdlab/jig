@@ -250,4 +250,6 @@ test('loadFailed reports that Tiptap could not be loaded', async ({ page }) => {
   });
   await expectOutput(handle, 'failed', ['TypeError']);
   expect(errors).toEqual([]);
+  // Requests still in flight would fail in the route handler once the page closes.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
