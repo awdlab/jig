@@ -252,6 +252,41 @@ test('jig-editor-toolbar moves the toolbar out of the editor', async ({ page }) 
   expect(field.y).toBeGreaterThan(button.y + button.height);
 });
 
+test('Tab leaves a list unchanged unless captureTab is set', async ({ page }) => {
+  const list = '<ul><li><p>One</p></li><li><p>Two</p></li></ul>';
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<input data-testid="before" />
+        <jig-editor label="Notes" [value]="inputs().value" [tools]="['bulletList']" [captureTab]="inputs().captureTab" />
+        <input data-testid="after" />`,
+      imports: ['editor'],
+    },
+    { inputs: { value: list, captureTab: false } }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  const nested = editor.content.locator('li li');
+  const last = editor.content.getByText('Two');
+
+  await last.click();
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('after')).toBeFocused();
+  await last.click();
+  await page.keyboard.press('Shift+Tab');
+  await expect(editor.content).not.toBeFocused();
+  await expect(nested).toHaveCount(0);
+  await expect(editor.content.locator('li')).toHaveCount(2);
+
+  await handle.setInputs({ value: list, captureTab: true });
+  await last.click();
+  await page.keyboard.press('Tab');
+  await expect(nested).toHaveText('Two');
+  await page.keyboard.press('Shift+Tab');
+  await expect(nested).toHaveCount(0);
+  await expect(editor.content).toBeFocused();
+});
+
 test('the whole document area takes clicks', async ({ page }) => {
   await loadComponent(page, { template: `<jig-editor label="Notes" />`, imports: ['editor'] });
   const editor = new JigEditorHarness(page.locator('jig-editor'));

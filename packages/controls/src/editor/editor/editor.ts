@@ -80,6 +80,11 @@ export class JigEditor extends EditorTemplates {
    */
   public readonly features = input<readonly EditorFeature[]>([]);
   /**
+   * Tab and Shift+Tab indent and outdent list items. Otherwise they always move the focus, so keyboard users can leave the editor without changing the text.
+   * @default false
+   */
+  public readonly captureTab = input(false, { transform: booleanAttribute });
+  /**
    * What the built-in toolbar does when its tools don't fit: `'wrap'` adds rows, `'popover'` collapses the rest behind a `…` button.
    * @default wrap
    */
@@ -305,8 +310,10 @@ export class JigEditor extends EditorTemplates {
         },
         transformPastedHTML: flattenTables,
         handleDOMEvents: {
-          // ProseMirror prevents the default of Escape, which keeps a surrounding dialog open.
-          keydown: (view, event) => event.key === 'Escape' && !view.composing,
+          // Skips ProseMirror, which would keep Escape from a surrounding dialog and Tab from moving the focus.
+          keydown: (view, event) =>
+            !view.composing &&
+            (event.key === 'Escape' || (event.key === 'Tab' && !this.captureTab())),
         },
       },
       onTransaction: () => this._transactions.update(count => count + 1),
