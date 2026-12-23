@@ -21,6 +21,12 @@ export const otpStyles = createThemePart({
           cursor: default;
         }
       }
+      /* Forced colours paint the themes' transparent outline, which would make every field look focused. */
+      @media (forced-colors: active) {
+        ${c('box')}:not(:focus) {
+          outline-style: none !important;
+        }
+      }
     `,
   },
 });
