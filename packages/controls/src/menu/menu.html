@@ -51,7 +51,7 @@
       tabindex="-1"
       [attr.tabindex]="index === tabStopIndex() ? 0 : -1"
       (focus)="focusedIndex.set(index)"
-      [jigAutofocus]="open() && autofocus() && index === 0"
+      [jigAutofocus]="open() && autofocus() && index === firstEnabledIndex()"
       [ptInt]="this"
       [ptClass]="{
         item: true,
@@ -74,7 +74,7 @@
       (closing)="menuItem.focus()"
       (allClosed)="doCloseAll()"
       [elementId]="elementId() + '_submenu_' + item.id"
-      [openSubmenuOnHover]="openSubmenuOnHover()"
+      [openSubmenuOnHover]="appliedOpenSubmenuOnHover()"
     />
   } @else {
     <!-- The static tabindex keeps routerLink from managing this button's tab stop itself (it
@@ -86,7 +86,7 @@
       tabindex="-1"
       [attr.tabindex]="index === tabStopIndex() ? 0 : -1"
       (focus)="focusedIndex.set(index)"
-      [jigAutofocus]="open() && autofocus() && index === 0"
+      [jigAutofocus]="open() && autofocus() && index === firstEnabledIndex()"
       [ptInt]="this"
       [ptClass]="'item'"
       [disabled]="item.disabled"

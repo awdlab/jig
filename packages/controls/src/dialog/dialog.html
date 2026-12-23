@@ -8,7 +8,7 @@
   [autofocus]="autofocus()"
   [attr.aria-labelledby]="labelledBy()"
   [attr.aria-label]="ariaLabel()"
-  (cancel)="onCancel()"
+  (cancel)="$event.target === dialog && onCancel()"
   (toggle)="onCancel($event)"
   (keydown)="onCancel($event)"
   (pointerdown)="onBackdropPress($event)"

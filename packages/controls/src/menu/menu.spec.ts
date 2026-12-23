@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { provideJigControls } from '@awdlab/jig/api/ng';
 import { withDefaultIcons } from '@awdlab/jig/default-icons';
 import { nova } from '@awdlab/jig-themes/nova';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { JigMenu } from './menu';
 
@@ -116,7 +116,7 @@ describe('jig-menu toggle', () => {
     const press = (key: string) =>
       document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
 
-    items[0]?.focus();
+    await vi.waitFor(() => expect(document.activeElement).toBe(items[0]));
     press('ArrowDown');
     expect(document.activeElement).toBe(items[2]);
     press('ArrowDown');

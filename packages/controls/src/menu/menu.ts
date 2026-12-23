@@ -92,7 +92,7 @@ export class JigMenu extends MenuTemplates implements Openable {
    * Whether to open submenus on hover. Defaults to true in popover mode.
    * @default popover()
    */
-  public readonly openSubmenuOnHover = input(false, { transform: booleanAttribute });
+  public readonly openSubmenuOnHover = input(undefined, { transform: optionalBooleanAttribute });
 
   /**
    * Emitted when the menu is fully closed.
@@ -121,17 +121,16 @@ export class JigMenu extends MenuTemplates implements Openable {
    * Defaults to the first enabled item and follows the focused one from there.
    */
   protected readonly focusedIndex = signal<number | null>(null);
-  protected readonly tabStopIndex = computed(
-    () =>
-      this.focusedIndex() ??
-      this.items().findIndex(item => !('separator' in item) && !item.disabled)
+  protected readonly firstEnabledIndex = computed(() =>
+    this.items().findIndex(item => !('separator' in item) && !item.disabled)
   );
+  protected readonly tabStopIndex = computed(() => this.focusedIndex() ?? this.firstEnabledIndex());
 
   private readonly _isTouchDevice = inject(Platform).isTouchDevice;
   private readonly _popover = viewChild(JigPopover);
   private readonly _menuItems = viewChildren<ElementRef<HTMLButtonElement>>('menuItem');
   private readonly _childMenus = viewChildren(JigMenu);
-  private readonly _openSubmenuOnHover = computed(
+  protected readonly appliedOpenSubmenuOnHover = computed(
     () => this.openSubmenuOnHover() ?? this.popover()
   );
   protected readonly autofocus = signal(false);
@@ -294,10 +293,10 @@ export class JigMenu extends MenuTemplates implements Openable {
     menuItem: HTMLButtonElement | null
   ) {
     if (closeBy === 'hover') {
-      if (this._isTouchDevice() || !this._openSubmenuOnHover()) {
+      if (this._isTouchDevice() || !this.appliedOpenSubmenuOnHover()) {
         return;
       }
-      if (this._openSubmenuOnHover()) {
+      if (this.appliedOpenSubmenuOnHover()) {
         menuItem?.focus();
       }
     }
@@ -312,7 +311,7 @@ export class JigMenu extends MenuTemplates implements Openable {
     openBy: 'hover' | 'click' | 'arrow'
   ) {
     if (openBy === 'hover') {
-      if (this._isTouchDevice() || !this._openSubmenuOnHover()) {
+      if (this._isTouchDevice() || !this.appliedOpenSubmenuOnHover()) {
         return;
       }
     }
