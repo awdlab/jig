@@ -28,7 +28,8 @@ export const snackbarStyles = createThemePart({
 
       ${c('host')} {
         --snackbarGap: ${v('size.padding.md')};
-        max-width: min(35rem, 100%);
+        width: max-content;
+        max-width: min(35rem, calc(100% - 2 * ${v('size.padding.lg')}));
         gap: var(--snackbarGap);
         background: transparent;
         bottom: ${v('size.padding.lg')};
@@ -65,6 +66,12 @@ export const snackbarStyles = createThemePart({
         width: 4px;
         border-radius: ${v('size.rounded.lg')};
         background: var(--theme-bg, ${ON_SURFACE});
+      }
+
+      /* Beside action buttons, the text keeps at least this width. */
+      ${c('root')}:has(jig-action-button) > ${c('body')} {
+        flex-basis: 8rem;
+        min-width: 8rem;
       }
 
       ${c('default-header-text')} {

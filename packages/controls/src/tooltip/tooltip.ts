@@ -50,7 +50,6 @@ import type { Placement } from '@floating-ui/dom';
 @Directive({
   selector: '[jigTooltip]',
   exportAs: 'jigTooltip',
-  providers: [provideSelf(JigTooltip)],
 })
 export class JigTooltip extends TooltipTemplates implements OnDestroy {
   protected readonly theme = null;
