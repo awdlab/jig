@@ -66,11 +66,17 @@ text and, for filled kinds, a muted background. Native `<a>` elements have no
 
 ### Loading state
 
-Set `jigButtonLoading` while an action runs. A spinner takes the place of the
-label, the button keeps its width, and screen readers still get the label along
-with `aria-busy`. It does not block clicks — add `disabled` for that.
+Put a [`<jig-state kind="loading">`](/components/state) inside the button to show
+progress, and set `jigButtonLoading` along with it. The state draws the spinner,
+`jigButtonLoading` sets `aria-busy` on the button. Neither blocks clicks — add
+`disabled` for that.
 
-{{ demo: Demo_Button_Loading }}
+```html
+<button jigButton [jigButtonLoading]="saving()" [disabled]="saving()">
+  Save
+  <jig-state kind="loading" [visible]="saving()" />
+</button>
+```
 
 ### Action buttons
 
