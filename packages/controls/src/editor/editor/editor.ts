@@ -29,6 +29,7 @@ import { toggleIdRefs } from '@awdlab/jig/utils-ng';
 import { editorControlTemplate } from '@awdlab/jig-themes/templates/editor';
 
 import { EditorTemplates } from './editor-templates';
+import { flattenTables, keepSpaces } from '../html';
 import { DEFAULT_EDITOR_TOOLS, EDITOR_TOOLS, starterKitOptions } from '../tools';
 
 import type { EditorFeature, EditorTool } from '../tools';
@@ -64,6 +65,8 @@ import type { Editor } from '@tiptap/core';
   providers: [provideSelf(JigEditor)],
 })
 export class JigEditor extends EditorTemplates {
+  public override readonly isFieldControl = true;
+
   /** Shown while the document is empty. */
   public readonly placeholder = input('');
   /**
@@ -169,7 +172,7 @@ export class JigEditor extends EditorTemplates {
       const value = this.value() ?? '';
       if (editor && value !== this._emitted) {
         this._emitted = value;
-        editor.commands.setContent(value, { emitUpdate: false });
+        editor.commands.setContent(flattenTables(value), { emitUpdate: false });
       }
     });
     effect(() => this._editor()?.setEditable(!this.disabled() && !this.readonly(), false));
@@ -207,6 +210,12 @@ export class JigEditor extends EditorTemplates {
   /** Moves focus into the document. */
   public focus(): void {
     this._editor()?.commands.focus();
+  }
+
+  public override focusFromPointer(_event: MouseEvent): boolean {
+    if (this.disabled()) return false;
+    this.focus();
+    return true;
   }
 
   protected toolName(tool: Exclude<EditorTool, '|'>): string {
@@ -266,7 +275,7 @@ export class JigEditor extends EditorTemplates {
 
   private async create(): Promise<void> {
     const creation = ++this._creation;
-    const [{ Editor }, { StarterKit }, { Placeholder }] = await Promise.all([
+    const [{ Editor, getHTMLFromFragment }, { StarterKit }, { Placeholder }] = await Promise.all([
       import('@tiptap/core'),
       import('@tiptap/starter-kit'),
       import('@tiptap/extensions'),
@@ -281,7 +290,7 @@ export class JigEditor extends EditorTemplates {
         StarterKit.configure(starterKitOptions(this._features())),
         Placeholder.configure({ placeholder: () => this.placeholder() }),
       ],
-      content: this._emitted,
+      content: flattenTables(this._emitted),
       editable: !this.disabled() && !this.readonly(),
       editorProps: {
         attributes: {
@@ -289,15 +298,20 @@ export class JigEditor extends EditorTemplates {
           role: 'textbox',
           'aria-multiline': 'true',
         },
+        transformPastedHTML: flattenTables,
         handleDOMEvents: {
-          // Keeps Tab from ProseMirror, so the browser moves the focus.
-          keydown: (view, event) => event.key === 'Tab' && !this.captureTab() && !view.composing,
+          // Skips ProseMirror, which would keep Escape from a surrounding dialog and Tab from moving the focus.
+          keydown: (view, event) =>
+            !view.composing &&
+            (event.key === 'Escape' || (event.key === 'Tab' && !this.captureTab())),
         },
       },
       onTransaction: () => this._transactions.update(count => count + 1),
       onBlur: () => this.markTouched(),
       onUpdate: ({ editor: updated }) => {
-        this._emitted = updated.isEmpty ? '' : updated.getHTML();
+        this._emitted = updated.isEmpty
+          ? ''
+          : getHTMLFromFragment(keepSpaces(updated.state).content, updated.schema);
         this.value.set(this._emitted);
       },
     });

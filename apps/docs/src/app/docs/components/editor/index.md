@@ -68,6 +68,9 @@ formatting on top, reachable through shortcuts, markdown and paste but without a
 Paragraphs, line breaks and the history are always on. Changing either list rebuilds the
 editor with its current content.
 
+Tables are not supported: a pasted or loaded table becomes one line per row, with `|` between
+the cells.
+
 {{ demo: Demo_Editor_Features }}
 
 ### Indenting lists
@@ -121,7 +124,8 @@ limit:
 
 The editor works with signal forms, reactive forms and `ngModel`. An empty document is `''`,
 never `<p></p>`, so `Validators.required` does what you expect. Render the HTML only after
-sanitising it; Angular's `[innerHTML]` does that for you.
+sanitising it; Angular's `[innerHTML]` does that for you. Spaces that HTML would collapse, such as
+two in a row, are written as `&nbsp;`.
 
 {{ demo: Demo_Editor_Forms }}
 

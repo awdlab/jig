@@ -30,6 +30,7 @@ export interface NotificationRegionItem {
 export class NotificationRegionController<T extends NotificationRegionItem> {
   private readonly _host: HTMLElement;
   private readonly _items: () => readonly T[];
+  private readonly _reversed: boolean;
 
   /** The item index currently exposed to the Tab sequence (roving tabindex). */
   public readonly activeIndex = signal(0);
@@ -37,10 +38,12 @@ export class NotificationRegionController<T extends NotificationRegionItem> {
   /**
    * @param host  The region's root element, used to scope focus containment checks.
    * @param items A getter returning the live, ordered list of items (oldest first).
+   * @param reversed Whether the region shows its items bottom to top, so the last item is the topmost.
    */
-  constructor(host: HTMLElement, items: () => readonly T[]) {
+  constructor(host: HTMLElement, items: () => readonly T[], reversed = false) {
     this._host = host;
     this._items = items;
+    this._reversed = reversed;
   }
 
   /**
@@ -71,26 +74,28 @@ export class NotificationRegionController<T extends NotificationRegionItem> {
     if (items.length === 0) {
       return;
     }
-    const current = Math.min(this.activeIndex(), items.length - 1);
+    const last = items.length - 1;
+    const current = Math.min(this.activeIndex(), last);
+    const down = this._reversed ? -1 : 1;
     let next: number;
     switch (event.key) {
       case 'ArrowDown':
-        next = Math.min(current + 1, items.length - 1);
+        next = current + down;
         break;
       case 'ArrowUp':
-        next = Math.max(current - 1, 0);
+        next = current - down;
         break;
       case 'Home':
-        next = 0;
+        next = this._reversed ? last : 0;
         break;
       case 'End':
-        next = items.length - 1;
+        next = this._reversed ? 0 : last;
         break;
       default:
         return;
     }
     event.preventDefault();
-    this.focusIndex(next);
+    this.focusIndex(Math.max(0, Math.min(next, last)));
   }
 
   /** Region gained focus (via hotkey, Tab, or click) — pause every timer in it. */
