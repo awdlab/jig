@@ -1,5 +1,9 @@
 # Changelog
 
+## @awdlab/jig 0.0.18 (2026-12-23)
+
+- **Editor: `format="markdown"` reads and writes the value as Markdown.** Text that only looks like Markdown, such as `- 5 °C` or `# 5`, is escaped and comes back as typed. It uses Tiptap's official extension, the new optional peer `@tiptap/markdown`; the default stays `html`.
+
 ## @awdlab/jig 0.0.17 (2026-12-23)
 
 - **Actions can have a more specific accessible name.** `JigActionButtonConfig` gains an optional `ariaLabel` for snackbar and dialog actions, e.g. `{ label: 'Undo', ariaLabel: 'Undo removing Apple' }`. Without it, the label stays the name.
