@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect, type Locator } from '@playwright/test';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { JigSnackbarHarness, JigSnackbarHostHarness } from '@awdlab/jig-playwright';
@@ -140,6 +140,86 @@ test('actions', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: 'UNDO' }).click();
   // Action click always dismisses the snackbar.
   expect((await handle.getOutputLog())['closed']).toHaveLength(1);
+});
+
+test('text and link actions are readable on the dark surface', async ({ page }) => {
+  const colors = [undefined, 'surface', 'primary', 'accent', 'success', 'error'];
+  await loadComponent(
+    page,
+    {
+      template: `
+      @for (kind of ['text', 'link']; track kind) {
+        <jig-snackbar [header]="kind" [actions]="inputs()[kind]" [autoHide]="false" />
+      }
+    `,
+      imports: ['snackbar'],
+    },
+    {
+      inputs: Object.fromEntries(
+        ['text', 'link'].map(kind => [
+          kind,
+          colors.map(color => ({ label: color ?? 'default', value: color, kind, color })),
+        ])
+      ),
+    }
+  );
+  await expect(page.getByRole('button')).toHaveCount(2 * colors.length);
+
+  for (const dark of [false, true]) {
+    await test.step(dark ? 'dark' : 'light', async () => {
+      await page.evaluate(d => document.documentElement.classList.toggle('dark', d), dark);
+      await expectNoA11yViolations(page, { include: 'jig-snackbar' });
+    });
+  }
+});
+
+test('the focus ring of the buttons stands out from the dark surface', async ({ page }) => {
+  const kinds = ['primary', 'secondary', 'text', 'link'];
+  await loadComponent(
+    page,
+    {
+      template: `<jig-snackbar header="Saved" [actions]="inputs().actions" [closable]="true" [autoHide]="false" />`,
+      imports: ['snackbar'],
+    },
+    { inputs: { actions: kinds.map(kind => ({ label: kind, value: kind, kind })) } }
+  );
+  const buttons = page.locator('jig-snackbar').getByRole('button');
+  await expect(buttons).toHaveCount(kinds.length + 1);
+
+  /** WCAG contrast between the ring, blended over the snackbar, and the snackbar itself. */
+  const ringContrast = (button: Locator) =>
+    button.evaluate(el => {
+      const surface = getComputedStyle(el.closest('jig-snackbar')!).backgroundColor;
+      const context = document.createElement('canvas').getContext('2d')!;
+      const luminance = (...layers: string[]) => {
+        for (const layer of layers) {
+          context.fillStyle = layer;
+          context.fillRect(0, 0, 1, 1);
+        }
+        const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data]
+          .map(channel => channel / 255)
+          .map(x => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      const [low, high] = [
+        luminance(surface),
+        luminance(surface, getComputedStyle(el).outlineColor),
+      ].sort((a, b) => a - b);
+      return (high! + 0.05) / (low! + 0.05);
+    });
+
+  for (const dark of [false, true]) {
+    await test.step(dark ? 'dark' : 'light', async () => {
+      await page.evaluate(d => document.documentElement.classList.toggle('dark', d), dark);
+      for (const button of await buttons.all()) {
+        // A key press first, so that the scripted focus counts as keyboard focus.
+        await page.keyboard.press('Shift');
+        await button.focus();
+        await expect(button).toHaveCSS('outline-style', 'solid');
+        expect(await ringContrast(button)).toBeGreaterThanOrEqual(3);
+      }
+    });
+  }
 });
 
 test('progress bar', async ({ page }) => {

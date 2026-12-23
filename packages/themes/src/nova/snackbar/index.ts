@@ -21,7 +21,7 @@ export const snackbarStyles = createThemePart({
   base: baseStyles.snackbar,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate, shadowTemplate],
   root: {
-    css: ({ v, c }) => css`
+    css: ({ v, c, d }) => css`
       ${themedColors(c, v)}
 
       ${c('host')} {
@@ -144,6 +144,14 @@ export const snackbarStyles = createThemePart({
 
       ${c('actions')} {
         gap: ${v('size.padding.sm')};
+      }
+
+      /* Buttons without a fill of their own, and every focus ring, sit on the fixed dark surface. */
+      ${c('actions')} :is(${d('button', 'kind-text')}, ${d('button', 'kind-link')}):not(:disabled) {
+        color: ${ON_SURFACE};
+      }
+      ${c('actions')} ${d('button', 'root')}:focus-visible {
+        outline-color: ${ON_SURFACE};
       }
 
       /* Pins the close button to the surface contrast color, scoped under root to beat the icon-button's light resting fill. */
