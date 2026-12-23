@@ -6,7 +6,7 @@
     [options]="{ placement: placement(), padding: isSubMenu() ? 0 : undefined }"
     (openChange)="popoverOpenChange($event)"
     (closed)="popoverClosed()"
-    (closing)="closing.emit()"
+    (closing)="popoverClosing()"
   >
     <ng-template #lazy>
       <ng-container *ngTemplateOutlet="menu" />
