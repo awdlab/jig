@@ -63,6 +63,8 @@ import type { Editor } from '@tiptap/core';
   providers: [provideSelf(JigEditor)],
 })
 export class JigEditor extends EditorTemplates {
+  public override readonly isFieldControl = true;
+
   /** Shown while the document is empty. */
   public readonly placeholder = input('');
   /**
@@ -201,6 +203,12 @@ export class JigEditor extends EditorTemplates {
   /** Moves focus into the document. */
   public focus(): void {
     this._editor()?.commands.focus();
+  }
+
+  public override focusFromPointer(_event: MouseEvent): boolean {
+    if (this.disabled()) return false;
+    this.focus();
+    return true;
   }
 
   protected toolName(tool: Exclude<EditorTool, '|'>): string {
