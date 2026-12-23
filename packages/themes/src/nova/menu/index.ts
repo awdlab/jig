@@ -56,6 +56,9 @@ export const menuStyles = createThemePart({
           opacity: 0.5;
         }
       }
+      ${c('item')}[aria-current='page'] {
+        font-weight: 600;
+      }
       ${c('item-opened')} {
         background: color-mix(in oklab, ${v('color.primary.500')} 12%, ${v('color.background')});
       }

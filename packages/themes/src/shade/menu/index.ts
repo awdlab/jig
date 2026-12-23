@@ -49,6 +49,9 @@ export const menuStyles = createThemePart({
           opacity: 0.5;
         }
       }
+      ${c('item')}[aria-current='page'] {
+        font-weight: 600;
+      }
       ${c('item-opened')} {
         background: ${v('color.accent.base')};
         color: ${v('color.accent.foreground')};
