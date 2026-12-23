@@ -72,6 +72,7 @@ export class JigScrollShadow {
       this._renderer.insertBefore(scrollEl, layer, scrollEl.firstChild);
       this._injector.get(DestroyRef).onDestroy(() => layer.remove());
 
+      // Offsets below 1px count as the edge: Firefox can keep a fraction once nothing scrolls.
       const update = () => {
         const target = this.target() ?? scrollEl;
         const dir = this.jigScrollShadow();
@@ -83,14 +84,14 @@ export class JigScrollShadow {
           // Negative in RTL (0 at the inline-start edge), so normalize to a distance.
           const sl = Math.abs(scrollEl.scrollLeft);
           const maxH = scrollEl.scrollWidth - scrollEl.clientWidth;
-          toggleClass(target, this.theme.class('scrolled-start'), sl > 0);
+          toggleClass(target, this.theme.class('scrolled-start'), sl >= 1);
           toggleClass(target, this.theme.class('scrolled-end'), maxH > 0 && sl < maxH - 1);
         }
 
         if (dir === 'vertical' || dir === 'both') {
           const st = scrollEl.scrollTop;
           const maxV = scrollEl.scrollHeight - scrollEl.clientHeight;
-          toggleClass(target, this.theme.class('scrolled-top'), st > 0);
+          toggleClass(target, this.theme.class('scrolled-top'), st >= 1);
           toggleClass(target, this.theme.class('scrolled-bottom'), maxV > 0 && st < maxV - 1);
         }
       };

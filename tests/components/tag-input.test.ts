@@ -258,6 +258,108 @@ test('paste splitting', async ({ page, browserName }) => {
   await tags.input.expectValue('three');
 });
 
+test('a delimiter inserted without a key event', async ({ page }) => {
+  const handle = await load(page, { maxTags: 4 });
+  const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+  await tags.input.locator.click();
+
+  await test.step('commits the text before it', async () => {
+    await page.keyboard.insertText('plum,');
+    await tags.expectTags(['plum']);
+    await tags.input.expectValue('');
+    expect(await handle.getOutputLogAndClear()).toEqual({ valueChange: [['plum']] });
+  });
+
+  await test.step('keeps an unterminated fragment pending', async () => {
+    await page.keyboard.insertText('kiwi,fig');
+    await tags.expectTags(['plum', 'kiwi']);
+    await tags.input.expectValue('fig');
+    await tags.input.clear();
+    await handle.getOutputLogAndClear();
+  });
+
+  await test.step('leaves refused text in the field without the delimiter', async () => {
+    await page.keyboard.insertText('plum,');
+    await tags.input.expectValue('plum');
+    await tags.expectTags(['plum', 'kiwi']);
+    expect(await handle.getOutputLogAndClear()).toEqual({
+      rejected: [{ text: 'plum', reason: 'duplicate' }],
+    });
+    await tags.input.clear();
+  });
+
+  await test.step('waits for the end of an IME composition', async () => {
+    await tags.input.locator.evaluate((input: HTMLInputElement) => {
+      input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+      input.value = 'lime,';
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+    });
+    await tags.expectTags(['plum', 'kiwi']);
+    await tags.input.expectValue('lime,');
+    await tags.input.locator.evaluate(input =>
+      input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+    );
+    await tags.expectTags(['plum', 'kiwi', 'lime']);
+    await tags.input.expectValue('');
+  });
+
+  await test.step('hands back what exceeds maxTags', async () => {
+    await page.keyboard.insertText('pear,date,nut');
+    await tags.expectTags(['plum', 'kiwi', 'lime', 'pear']);
+    await tags.input.expectValue('date,nut');
+  });
+});
+
+test('an overflowing row adds no tab stop of its own', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <button id="before">Before</button>
+        <jig-input-field label="Fruits" style="width: 320px">
+          <jig-tag-input [value]="inputs().value" />
+        </jig-input-field>
+      `,
+      imports: ['inputField', 'tagInput'],
+    },
+    { inputs: { value: ['apple', 'banana', 'cherry', 'mango', 'papaya', 'pineapple'] } }
+  );
+  const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+  await expect.poll(() => tags.field.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+
+  await page.locator('#before').focus();
+  // Alt+Tab reaches buttons in WebKit, where plain Tab skips them.
+  await page.keyboard.press(test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(tags.getRemoveButtonByIndex(0)).toBeFocused();
+});
+
+for (const dir of ['ltr', 'rtl'] as const) {
+  test(`clearing a scrolled row drops the start shadow (${dir})`, async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `
+          <div dir="${dir}" style="width: 260.5px">
+            <jig-input-field><jig-tag-input [value]="inputs().value" /></jig-input-field>
+          </div>
+        `,
+        imports: ['inputField', 'tagInput'],
+      },
+      { inputs: { value: ['Apples', 'Pears', 'Plums', 'Cherries', 'Strawberries'] } }
+    );
+    const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+
+    await tags.field.evaluate((el, rtl) => {
+      el.scrollLeft = rtl ? -el.scrollWidth : el.scrollWidth;
+    }, dir === 'rtl');
+    await expect(tags.field).toHaveClass(/jig-scroll-shadow-scrolled-start/);
+
+    await handle.setInputs({ value: null });
+    await tags.expectTags([]);
+    await expect(tags.field).not.toHaveClass(/jig-scroll-shadow-scrolled-start/);
+  });
+}
+
 test('layout modes', async ({ page, browserName }, testInfo) => {
   const handle = await load(page);
   const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
