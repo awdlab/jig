@@ -62,5 +62,6 @@
     aria-hidden="true"
     [style.animationDuration.ms]="autoHideMs()"
     [style.animationPlayState]="paused() ? 'paused' : 'running'"
+    (animationstart)="syncProgress($event)"
   ></div>
 }

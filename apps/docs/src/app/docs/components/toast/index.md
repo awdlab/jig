@@ -4,7 +4,8 @@ template: register the feature once with `withToasts()` in your app providers
 (optionally passing default options), then inject `injectToastCreator()` and call
 `show(options)`. A single host region is created automatically and attached to
 the app root in the top layer, so toasts stack there wherever they were
-triggered from.
+triggered from. While a modal dialog is open, the region moves into that dialog so
+its toasts stay usable, and back when it closes.
 
 ### Basic Usage
 

@@ -1,7 +1,11 @@
 import test, { expect } from '@playwright/test';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
-import { JigSnackbarHarness, JigSnackbarHostHarness } from '@awdlab/jig-playwright';
+import {
+  JigDialogHarness,
+  JigSnackbarHarness,
+  JigSnackbarHostHarness,
+} from '@awdlab/jig-playwright';
 import { expectScreenshot } from '../helper/screenshot';
 import { expectNoA11yViolations } from '../helper/axe';
 
@@ -274,6 +278,109 @@ test('rtl', async ({ page }, testInfo) => {
     }
   );
   await expectScreenshot(page, testInfo);
+});
+
+test('snackbars stay usable while modal dialogs open and close', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+      <snackbar-trigger [options]="inputs().options" />
+      @if (inputs().outer) {
+        <jig-dialog id="outer" title="Outer" [modal]="true" [open]="true">
+          <ng-template #content><snackbar-trigger [options]="inputs().options" /></ng-template>
+        </jig-dialog>
+      }
+      <jig-dialog id="inner" title="Inner" [modal]="true" [open]="inputs().inner">
+        <ng-template #content>Inner</ng-template>
+      </jig-dialog>
+    `,
+      imports: ['snackbarTrigger', 'dialog'],
+    },
+    {
+      inputs: {
+        options: { content: 'Saved', autoHide: false, closable: true },
+        outer: true,
+        inner: false,
+      },
+    }
+  );
+  const options = { content: 'Saved', autoHide: false, closable: true };
+  const host = new JigSnackbarHostHarness(page);
+  const outer = new JigDialogHarness(page.locator('#outer'));
+  const inner = new JigDialogHarness(page.locator('#inner'));
+  await outer.expectOpened();
+  for (let i = 0; i < 5; i++) {
+    await outer.content.getByTestId('show-snackbar').click();
+  }
+  await host.expectSnackbarCount(5);
+
+  await test.step('a click reaches the snackbar and not the backdrop', async () => {
+    await host.getSnackbarByIndex(4).close();
+    await host.expectSnackbarCount(4);
+    await outer.expectOpened();
+  });
+
+  await test.step('Escape closes the focused snackbar only', async () => {
+    await page.keyboard.press('F6');
+    await expect(host.getSnackbarByIndex(3).locator).toBeFocused();
+    await page.keyboard.press('Escape');
+    await host.expectSnackbarCount(3);
+    await outer.expectOpened();
+  });
+
+  await test.step('a second dialog on top takes over', async () => {
+    await handle.setInputs({ options, outer: true, inner: true });
+    await inner.expectOpened();
+    await expect(inner.wrapper.locator(host.locator)).toBeVisible();
+    await host.getSnackbarByIndex(2).close();
+    await host.expectSnackbarCount(2);
+  });
+
+  await test.step('closing it hands the snackbars back', async () => {
+    await handle.setInputs({ options, outer: true, inner: false });
+    await inner.expectOpened(false);
+    await host.getSnackbarByIndex(1).close();
+    await host.expectSnackbarCount(1);
+    await outer.expectOpened();
+  });
+
+  await test.step('they survive a dialog that is destroyed while open', async () => {
+    await handle.setInputs({ options, outer: false, inner: false });
+    await expect(outer.locator).toHaveCount(0);
+    await expect(host.getSnackbarByIndex().locator).toBeVisible();
+    await host.getSnackbarByIndex().close();
+    await host.expectSnackbarCount(0);
+  });
+});
+
+test('the progress bar keeps its position when a modal dialog opens', async ({ page }) => {
+  const options = { content: 'Saved', autoHide: 60_000 };
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+      <snackbar-trigger [options]="inputs().options" />
+      <jig-dialog title="Dialog" [modal]="true" [open]="inputs().open">
+        <ng-template #content>Content</ng-template>
+      </jig-dialog>
+    `,
+      imports: ['snackbarTrigger', 'dialog'],
+    },
+    { inputs: { options, open: false } }
+  );
+  // The wrapper disables animations; give the bar its real duration back.
+  await page.addStyleTag({
+    content: `jig-snackbar [data-jig-motion='exact'] { animation-duration: 60s !important; }`,
+  });
+  await page.getByTestId('show-snackbar').click();
+  const bar = page.locator('jig-snackbar [data-jig-motion="exact"]');
+  const time = () => bar.evaluate(el => Number(el.getAnimations()[0]?.currentTime ?? 0));
+  await expect.poll(time).toBeGreaterThan(1500);
+
+  await handle.setInputs({ options, open: true });
+  await expect(page.locator('dialog jig-snackbar-host')).toBeVisible();
+  await expect.poll(time, { timeout: 1000 }).toBeGreaterThan(1500);
 });
 
 test('the host draws no popover frame of its own', async ({ page }) => {

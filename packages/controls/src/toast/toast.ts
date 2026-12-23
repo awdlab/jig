@@ -33,7 +33,7 @@ import type { IconType } from '@awdlab/jig-custom-types';
     '(mouseleave)': 'mouseLeave()',
     '(focusin)': 'focusEnter($event)',
     '(focusout)': 'focusLeave($event)',
-    '(keydown.escape)': 'onEscape()',
+    '(keydown.escape)': 'onEscape($event)',
     '[animate.enter]': "theme.class('anim-enter')",
     '[animate.leave]': "theme.class('anim-leave')",
     '[attr.role]': 'role()',
@@ -182,8 +182,10 @@ export class JigToast extends ToastTemplates implements OnInit {
     this.updatePause();
   }
 
-  protected onEscape(): void {
+  protected onEscape(event: Event): void {
     if (this.closable()) {
+      // Keeps a surrounding modal dialog open.
+      event.preventDefault();
       this.close();
     }
   }
