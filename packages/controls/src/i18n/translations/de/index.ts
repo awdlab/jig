@@ -3,6 +3,7 @@ export const de = {
     today: 'Heute',
     selectYear: 'Jahr auswählen',
     selectMonth: 'Monat auswählen',
+    selectTime: 'Uhrzeit auswählen',
     previousMonth: 'Vorheriger Monat',
     nextMonth: 'Nächster Monat',
     weekdays: {
