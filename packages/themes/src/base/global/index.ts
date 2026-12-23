@@ -11,6 +11,12 @@ export const globalStyles = createThemePart({
       --jig-color-scrollbar-thumb: var(--jig-color-surface-300);
       --jig-color-scrollbar-track: transparent;
       --jig-color-scrollbar: var(--jig-color-scrollbar-thumb) var(--jig-color-scrollbar-track);
+      /* Zero specificity, so any other rule wins. */
+      :where(&, & *),
+      :where(&, & *)::before,
+      :where(&, & *)::after {
+        box-sizing: border-box;
+      }
       ${c('root')} {
         /* styles for all jig controls go here */
         * {

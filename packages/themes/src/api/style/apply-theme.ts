@@ -217,28 +217,6 @@ function variableCssFromVariableDefinition(
   return result;
 }
 
-/** Directive scopes whose classes land on the app's own elements. */
-const APP_ELEMENT_SCOPES = new Set(['movable', 'resizable', 'scroll-shadow']);
-
-/** @internal Border-box sizing for a control's own elements; `:where()` lets every class rule win. */
-export function buildBoxSizingCss(
-  parts: Pick<ThemePart, 'scope' | 'controlTemplate'>[],
-  options: Pick<ApplyThemeOptions, 'namePrefix' | 'styleScope'>
-): string {
-  const selectors = new Set(
-    parts
-      .filter(part => !APP_ELEMENT_SCOPES.has(part.scope))
-      .flatMap(part =>
-        (part.controlTemplate?.classNames ?? [])
-          .filter(className => !className.includes('*'))
-          .map(className => `.${getClassName(options.namePrefix, part.scope, className)}`)
-      )
-  );
-  if (!selectors.size) return '';
-  const elements = `:where(${getScopeSelector(options.styleScope)} :is(${[...selectors].join(', ')}))`;
-  return `${elements}, ${elements}::before, ${elements}::after { box-sizing: border-box; } `;
-}
-
 function buildStyleCss(parts: ThemePart[], options: ApplyThemeOptions, isBase = false): string {
   const varKeySelector = (key: string) => `var(${getCssVar(options.namePrefix, key)})`;
 
@@ -309,9 +287,6 @@ function buildStyleCss(parts: ThemePart[], options: ApplyThemeOptions, isBase = 
       return buildStyleCss([base], { ...options, layer: undefined }, true);
     });
 
-  if (!isBase) {
-    css += buildBoxSizingCss(parts, options);
-  }
   if (baseCss.length > 0) {
     css += baseCss.join('\n');
   }
