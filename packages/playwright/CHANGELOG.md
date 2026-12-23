@@ -1,5 +1,13 @@
 # Changelog
 
+## @awdlab/jig-playwright 0.0.11 (2026-12-23)
+
+- **Editor: Escape closes the surrounding dialog, and spaces and table cells are kept.** Escape in the text no longer gets swallowed. Spaces that HTML would collapse are written into the value as `&nbsp;`, so they survive loading it again. A pasted or loaded table becomes one line per row with ` | ` between the cells.
+- **Menu items can be checked or current.** A `MenuItem` takes `checked` and `type: 'radio' | 'checkbox'`: it is announced as `menuitemradio` or `menuitemcheckbox` with `aria-checked`, and shows a check mark (`iconChecked` replaces it). An item whose `route` is the current page gets `aria-current="page"` and bold text. Custom icon registries passed to `withCustomIcons()` need the new `menu-checked` key.
+- **The planner's month view can be swiped (#164).** With `swipe="full"` or `swipe="grid"` the neighbouring month follows the finger, and `step()` slides to it. `grid` leaves out the neighbour's items until it has come to rest, which is cheaper with many items. The movement is set with `--jig-planner-swipe-duration` and `--jig-planner-swipe-easing`.
+- **Snackbar action labels stay on one line.** When the text and the actions do not fit beside each other, the actions move below the text instead of wrapping their labels out of the buttons. `JigSnackbarHarness` gains an `actions` locator.
+- **New `jig-swipe-view` (beta): swipe through your own pages.** One template renders a numbered row of pages, and the neighbouring page follows the finger. It has `min`, `max` and `loop`, `step()` for buttons, and a `state` per page so expensive content can wait until the page is at rest. The planner's month view now uses it; its API and behaviour stay the same.
+
 ## @awdlab/jig-playwright 0.0.10 (2026-12-20)
 
 - **Breaking: install only `@awdlab/jig`.** The planner, editor and chart ship inside it as `@awdlab/jig/planner`, `@awdlab/jig/editor` and `@awdlab/jig/chart`; their libraries (`@tiptap/*` and `@iconify/icons-tabler` for the editor, `chart.js`, `temporal-polyfill`) are optional peers you add only when you import them. The themes and type contracts are re-exported as `@awdlab/jig/themes/*` (the complex controls' parts sit next to each theme, e.g. `@awdlab/jig/themes/nova/planner`, and are added with `nova.with(novaPlanner)`) and `@awdlab/jig/custom-types`; `@awdlab/jig-themes` and `@awdlab/jig-custom-types` are now regular dependencies of `@awdlab/jig`. `@awdlab/jig-playwright` resolves theme templates through `@awdlab/jig`, and the MCP server serves the new import paths.

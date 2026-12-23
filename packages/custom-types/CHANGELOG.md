@@ -1,5 +1,9 @@
 # Changelog
 
+## @awdlab/jig-custom-types 0.0.4 (2026-12-23)
+
+- **Angular 22.3 refresh; the angular#69756 workaround is gone.** Angular peers now publish as `^22.3.4`, and `tslib` moves to `^2.9.1`. Angular 22.3 attaches validator directives (`required`, `minlength`, custom `NG_VALIDATORS`) to `FormValueControl` hosts under `ngModel`, `[formControl]` and `formControlName` itself, so jig's own merge, `injectNgControlValidators()` from `@awdlab/jig/base`, is removed. A directive validator removed on destroy now leaves the control's `errors` as they are until its next validation, the same as Angular's CVA path. `@awdlab/jig` is now built with Angular's library builder (`@angular/build:library`) instead of the deprecated ng-packagr: the entry points, bundles and exports are unchanged; `package.json` gains `main` and `types`, and declaration files reference shared types from sibling entry bundles instead of inlining them.
+
 ## @awdlab/jig-custom-types 0.0.3 (2026-11-08)
 
 - **Package manifests are aligned and every package ships its LICENSE.** `@awdlab/jig-themes`, `@awdlab/jig-custom-types`, `@awdlab/jig-mcp` and `@awdlab/jig-playwright` now include the MIT `LICENSE` file. `@awdlab/jig-custom-types` and `@awdlab/jig-playwright` are marked `sideEffects: false`. `@awdlab/jig` peers on `@floating-ui/dom@^1.8.0`.
