@@ -105,9 +105,14 @@ test.describe('paging', () => {
   test('quick swipes and steps in a row all count', async ({ page }) => {
     const { view, next, changes, left } = await load(page, '', { search: '?animations' });
     await slowDown(page);
+    // Each page has to be rendered before the next touch, or its glide drops that touch.
     await next.click();
+    await expect(view.shownPage).toContainText('Page 1');
     await view.swipe(-200);
+    await expect(view.shownPage).toContainText('Page 2');
     await view.swipe(-200);
+    await expect(view.shownPage).toContainText('Page 3');
+    await view.expectMoving();
     await next.click();
     await expect(view.shownPage).toContainText('Page 4');
     await view.expectMoving(false);
@@ -268,6 +273,7 @@ test('height follows the shown page', async ({ page }) => {
   await expect(view.pages).toHaveCount(3);
   expect(await height()).toBe(100);
   await next.click();
+  await expect(view.shownPage).toContainText('Page 1');
   await view.expectMoving(false);
   expect(await height()).toBe(150);
 });
