@@ -45,6 +45,14 @@ describe('passthrough typing', () => {
       assertType<JigPassthrough<'calendar'>>({ root: { $nope: 'x' } });
     });
 
+    it('accepts custom properties in $styles, but no unknown style', () => {
+      assertType<JigPassthrough<'button'>>({
+        root: { $styles: { '--icon-size': '10px', marginLeft: '20px' } },
+      });
+      // @ts-expect-error 'nope' is neither a CSS property nor a custom property
+      assertType<JigPassthrough<'button'>>({ root: { $styles: { nope: '10px' } } });
+    });
+
     it('excludes projected slots from [pt]', () => {
       // own classes are accepted
       assertType<JigPassthrough<'inputField'>>({ root: { $classes: 'x' } });

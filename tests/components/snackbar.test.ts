@@ -393,3 +393,57 @@ test('the host grows to the window before its text wraps', async ({ page }) => {
   expect(box!.x).toBeCloseTo(12, 0);
   expect(box!.width).toBeCloseTo(336, 0);
 });
+
+test('actions move below the text instead of wrapping their labels', async ({ page }) => {
+  const undo = { label: 'Undo', value: 'undo', kind: 'text' };
+  const how = { label: 'Show me how', value: 'how', kind: 'text' };
+  const content = 'Your settings were saved.';
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<snackbar-trigger [options]="inputs().options" />`,
+      imports: ['snackbarTrigger'],
+    },
+    { inputs: { options: { content, autoHide: false, closable: true, actions: [undo, how] } } }
+  );
+  const host = new JigSnackbarHostHarness(page);
+  const show = () => page.getByTestId('show-snackbar').click();
+
+  /** Whether the actions sit below the text; also asserts that every label stays on one line. */
+  const actionsBelow = async (index: number) => {
+    const snackbar = host.getSnackbarByIndex(index);
+    const labels = await snackbar.locator.locator('jig-action-button button').evaluateAll(buttons =>
+      buttons.map(button => {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size;
+      })
+    );
+    expect(labels.every(lines => lines === 1)).toBe(true);
+    const body = (await snackbar.content.boundingBox())!;
+    const actions = (await snackbar.actions.boundingBox())!;
+    return actions.y >= body.y + body.height;
+  };
+
+  await show();
+  await expect(host.getSnackbarByIndex().locator).toBeVisible();
+  await handle.setInputs({
+    options: { content, autoHide: false, closable: true, actions: [undo] },
+  });
+  await show();
+  await expect(host.getSnackbarByIndex(1).locator).toBeVisible();
+
+  for (const width of [320, 360, 390]) {
+    await test.step(`${width}px`, async () => {
+      await page.setViewportSize({ width, height: 640 });
+      expect(await actionsBelow(0)).toBe(true);
+      expect(await actionsBelow(1)).toBe(false);
+    });
+  }
+
+  await test.step('wide window', async () => {
+    await page.setViewportSize({ width: 1000, height: 640 });
+    expect(await actionsBelow(0)).toBe(false);
+    expect(await actionsBelow(1)).toBe(false);
+  });
+});

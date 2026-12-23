@@ -39,6 +39,13 @@ export const snackbarStyles = createThemePart({
         display: flex;
         flex-direction: column;
       }
+      /* Actions drop below the text when both do not fit; themes set how narrow the text may get before. */
+      ${c('root')}:has(jig-action-button) {
+        flex-wrap: wrap;
+        & > ${c('body')} {
+          flex: 1 1 auto;
+        }
+      }
       ${c('sr-only')} {
         position: absolute;
         width: 1px;
@@ -56,7 +63,11 @@ export const snackbarStyles = createThemePart({
       }
       ${c('actions')} {
         display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
         align-items: center;
+        margin-inline-start: auto;
+        white-space: nowrap;
       }
       ${c('progress-bar')} {
         position: absolute;

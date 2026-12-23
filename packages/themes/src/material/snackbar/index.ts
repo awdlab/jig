@@ -66,6 +66,12 @@ export const snackbarStyles = createThemePart({
         background: var(--theme-color-500);
       }
 
+      /* Beside action buttons, the text keeps at least this width. */
+      ${c('root')}:has(jig-action-button) > ${c('body')} {
+        flex-basis: 8rem;
+        min-width: 8rem;
+      }
+
       ${c('default-header-text')} {
         font-weight: ${v('font.weight.medium')};
         display: flex;
