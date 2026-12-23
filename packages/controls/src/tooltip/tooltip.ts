@@ -536,6 +536,10 @@ export class JigTooltipContent extends JigBase<'tooltip'> {
       return;
     }
 
+    // WebKit fires no `toggle` when a modal dialog hides the popover, so the state still says open.
+    if (this.isShown() && !this.element.nativeElement.matches(':popover-open')) {
+      this._lifecycle.hide();
+    }
     this._lifecycle.show();
   }
 
