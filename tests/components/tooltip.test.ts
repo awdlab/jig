@@ -250,6 +250,30 @@ test('opens when a dialog returns the focus after keyboard use', async ({ page }
   await tooltip.expectOpened();
 });
 
+test('opens again after a modal dialog hid it during its hide delay', async ({ page }) => {
+  await loadComponent(page, {
+    template: DIALOG_TRIGGER_TEMPLATE.replace(
+      'jigTooltip=',
+      `[jigTooltipHideDelay]="'1m'" jigTooltip=`
+    ),
+    imports: ['tooltip', 'dialog'],
+  });
+
+  const tooltip = page.locator('jig-tooltip');
+  const settings = page.getByRole('button', { name: 'Settings' });
+  const close = page.getByRole('button', { name: 'Close' });
+  await page.keyboard.press('Tab');
+  await expect(tooltip).toBeVisible();
+
+  await page.keyboard.press('Enter');
+  await expect(close).toBeFocused();
+  await expect(tooltip).toBeHidden();
+
+  await page.keyboard.press('Enter');
+  await expect(settings).toBeFocused();
+  await expect(tooltip).toBeVisible();
+});
+
 test('opens on a clicked text input', async ({ page }) => {
   await loadComponent(page, {
     template: `<input class="page-center" jigTooltip="Hint" [jigTooltipShowOnHover]="false" />`,
