@@ -9,6 +9,7 @@ export class JigSnackbarHarness extends JigHarness {
   public readonly header: Locator;
   public readonly content: Locator;
   public readonly icon: Locator;
+  public readonly actions: Locator;
   public readonly closeButton: Locator;
 
   constructor(locator: Locator) {
@@ -16,6 +17,7 @@ export class JigSnackbarHarness extends JigHarness {
     this.header = locator.locator(this.classes['default-header']);
     this.content = locator.locator(this.classes['default-content']);
     this.icon = this.header.locator('jig-icon').first();
+    this.actions = locator.locator(this.classes['actions']);
     // The close button is a direct child of the snackbar root (sibling of the body), not inside
     // the header. It is the only <button> in the snackbar, so match it directly.
     this.closeButton = locator.locator('button');
