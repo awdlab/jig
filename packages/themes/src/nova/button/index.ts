@@ -5,7 +5,6 @@ import {
   colorsTemplate,
   controlRing,
   fontTemplate,
-  ringTemplate,
   shadowTemplate,
   sizesTemplate,
   themedColors,
@@ -15,14 +14,7 @@ import { buttonControlTemplate } from '@awdlab/jig-themes/templates/button';
 export const buttonStyles = createThemePart({
   controlTemplate: buttonControlTemplate,
   base: baseStyles.button,
-  dependencies: [
-    colorsTemplate,
-    sizesTemplate,
-    fontTemplate,
-    shadowTemplate,
-    ringTemplate,
-    animationTemplate,
-  ],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, shadowTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`
       ${themedColors(c, v)}
@@ -47,7 +39,7 @@ export const buttonStyles = createThemePart({
           color: ${v('color.disabled.text')};
         }
         &:focus-visible:not(:disabled) {
-          outline: 3px solid ${controlRing(v, 'var(--theme-color-500)')};
+          outline: ${controlRing(v)};
           outline-offset: 2px;
         }
       }

@@ -1,17 +1,12 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
 import { baseStyles } from '@awdlab/jig-themes/base';
-import {
-  colorsTemplate,
-  controlRing,
-  ringTemplate,
-  sizesTemplate,
-} from '@awdlab/jig-themes/nova/base';
+import { colorsTemplate, controlRing, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { inplaceControlTemplate } from '@awdlab/jig-themes/templates/inplace';
 
 export const inplaceStyles = createThemePart({
   controlTemplate: inplaceControlTemplate,
   base: baseStyles.inplace,
-  dependencies: [sizesTemplate, colorsTemplate, ringTemplate],
+  dependencies: [sizesTemplate, colorsTemplate],
   root: {
     css: ({ v, c }) => css`
       /* Box model mirrors the input-field it swaps places with (same padding, border box and
@@ -32,7 +27,7 @@ export const inplaceStyles = createThemePart({
           background-color: ${v('color.surface.200')};
         }
         &:focus-visible {
-          outline: 3px solid ${controlRing(v)};
+          outline: ${controlRing(v)};
           outline-offset: 0;
         }
       }

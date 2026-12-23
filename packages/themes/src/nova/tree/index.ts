@@ -4,7 +4,6 @@ import {
   colorsTemplate,
   controlRing,
   fontTemplate,
-  ringTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
 import { treeControlTemplate } from '@awdlab/jig-themes/templates/tree';
@@ -12,7 +11,7 @@ import { treeControlTemplate } from '@awdlab/jig-themes/templates/tree';
 export const treeStyles = createThemePart({
   controlTemplate: treeControlTemplate,
   base: baseStyles.tree,
-  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c, d }) => css`
       ${c('root')} {
@@ -25,7 +24,7 @@ export const treeStyles = createThemePart({
         /* The tree is one tab stop and moves the highlight with the arrow keys, so the ring
            goes on the container. */
         &:focus-visible {
-          outline: 3px solid ${controlRing(v)};
+          outline: ${controlRing(v)};
           outline-offset: 0;
         }
       }

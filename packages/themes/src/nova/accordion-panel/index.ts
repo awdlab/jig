@@ -5,7 +5,6 @@ import {
   colorsTemplate,
   controlRing,
   fontTemplate,
-  ringTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
 import { accordionPanelControlTemplate } from '@awdlab/jig-themes/templates/accordion-panel';
@@ -13,7 +12,7 @@ import { accordionPanelControlTemplate } from '@awdlab/jig-themes/templates/acco
 export const accordionPanelStyles = createThemePart({
   controlTemplate: accordionPanelControlTemplate,
   base: baseStyles.accordionPanel,
-  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, ringTemplate, animationTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`
       ${c('root')} {
@@ -46,8 +45,8 @@ export const accordionPanelStyles = createThemePart({
         }
         /* The accordion clips to its rounded corners, so the ring is drawn inside the header. */
         &:focus-visible {
-          outline: 3px solid ${controlRing(v)};
-          outline-offset: -3px;
+          outline: ${controlRing(v)};
+          outline-offset: -2px;
         }
       }
       /* The outer headers carry the accordion's corner radius, so their fill and their inset

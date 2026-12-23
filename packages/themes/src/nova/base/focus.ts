@@ -9,7 +9,7 @@ export const ringTemplate = createVariableTemplate({
   },
 });
 
-/** Dark mode mixes in more ring color, since a translucent ring loses contrast on dark surfaces. */
+/** Alphas of the soft field rings and glows. Dark mode mixes in more, since a translucent ring loses contrast on dark surfaces. */
 export const ring = createThemePart({
   scope: 'ring',
   variables: [ringTemplate],
@@ -29,10 +29,12 @@ export const ring = createThemePart({
   },
 });
 
-/** Focus-ring color for every focusable nova part; `color` tints it (defaults to primary). */
-export function controlRing(
-  v: (name: 'color.primary.500' | 'ring.alphaStrong') => string,
-  color = v('color.primary.500')
-): string {
-  return `color-mix(in oklab, ${color} ${v('ring.alphaStrong')}, transparent)`;
+/** Outline of a focused nova control: black on light, white on dark, so it stands out next to every kind. */
+export function controlRing(v: (name: 'color.text') => string): string {
+  return `2px solid ${v('color.text')}`;
+}
+
+/** Translucent glow around an element that is being moved; not a focus indicator, its contrast is too low. */
+export function softRing(v: (name: 'color.primary.500' | 'ring.alphaStrong') => string): string {
+  return `color-mix(in oklab, ${v('color.primary.500')} ${v('ring.alphaStrong')}, transparent)`;
 }

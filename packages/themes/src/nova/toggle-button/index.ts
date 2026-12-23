@@ -5,7 +5,6 @@ import {
   colorsTemplate,
   controlRing,
   fontTemplate,
-  ringTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
 import { toggleButtonControlTemplate } from '@awdlab/jig-themes/templates/toggle-button';
@@ -13,7 +12,7 @@ import { toggleButtonControlTemplate } from '@awdlab/jig-themes/templates/toggle
 export const toggleButtonStyles = createThemePart({
   controlTemplate: toggleButtonControlTemplate,
   base: baseStyles.toggleButton,
-  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     css: ({ v, c, d }) => css`
       ${c('root')} ${c('button')} {
@@ -39,7 +38,7 @@ export const toggleButtonStyles = createThemePart({
           cursor: default;
         }
         &:focus-visible {
-          outline: 3px solid ${controlRing(v)};
+          outline: ${controlRing(v)};
           outline-offset: 2px;
         }
       }
