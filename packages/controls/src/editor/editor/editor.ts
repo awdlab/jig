@@ -283,6 +283,10 @@ export class JigEditor extends EditorTemplates {
           role: 'textbox',
           'aria-multiline': 'true',
         },
+        handleDOMEvents: {
+          // ProseMirror prevents the default of Escape, which keeps a surrounding dialog open.
+          keydown: (view, event) => event.key === 'Escape' && !view.composing,
+        },
       },
       onTransaction: () => this._transactions.update(count => count + 1),
       onBlur: () => this.markTouched(),

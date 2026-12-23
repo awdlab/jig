@@ -235,3 +235,29 @@ test('the whole document area takes clicks', async ({ page }) => {
   await page.mouse.click(box.x + box.width - 4, box.y + box.height - 4);
   await expect(editor.content).toBeFocused();
 });
+
+for (const modal of [true, false]) {
+  test(`Escape in the text closes a ${modal ? 'modal' : 'non-modal'} dialog, in the link field only the link form`, async ({
+    page,
+  }) => {
+    await loadComponent(page, {
+      template: `<jig-dialog title="Notes" [modal]="${modal}" [open]="true">
+        <ng-template #content><jig-editor label="Notes" value="<p>Hi</p>" /></ng-template>
+      </jig-dialog>`,
+      imports: ['editor', 'dialog'],
+    });
+    const editor = new JigEditorHarness(page.locator('jig-editor'));
+    await editor.expectReady();
+    await editor.content.click();
+    await editor.tool('Link').click();
+    await expect(editor.linkInput).toBeFocused();
+    // An open tooltip would take the Escape meant for the dialog.
+    await page.mouse.move(0, 0);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(editor.linkInput).toBeHidden();
+    await expect(editor.content).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(editor.content).toBeHidden();
+  });
+}
