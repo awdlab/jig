@@ -39,6 +39,14 @@ export const snackbarStyles = createThemePart({
         display: flex;
         flex-direction: column;
       }
+      /* With action buttons, the text keeps a readable width and the actions drop below it otherwise. */
+      ${c('root')}:has(jig-action-button) {
+        flex-wrap: wrap;
+        & > ${c('body')} {
+          flex: 1 1 8rem;
+          min-width: 8rem;
+        }
+      }
       ${c('sr-only')} {
         position: absolute;
         width: 1px;
@@ -56,7 +64,11 @@ export const snackbarStyles = createThemePart({
       }
       ${c('actions')} {
         display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
         align-items: center;
+        margin-inline-start: auto;
+        white-space: nowrap;
       }
       ${c('progress-bar')} {
         position: absolute;
