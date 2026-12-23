@@ -303,7 +303,9 @@ test('rtl', async ({ page }, testInfo) => {
   await expectScreenshot(page, testInfo);
 });
 
-test('size sets width and height, and fullscreen ignores both', async ({ page }) => {
+test('size sets width and height with the footer at the bottom, and fullscreen ignores both', async ({
+  page,
+}) => {
   const handle = await loadComponent(
     page,
     {
@@ -327,6 +329,12 @@ test('size sets width and height, and fullscreen ignores both', async ({ page })
   await dialog.expectOpened();
   await expect(dialog.wrapper).toHaveCSS('width', '400px');
   await expect(dialog.wrapper).toHaveCSS('height', '500px');
+  const gapBelowFooter = await dialog.footer.evaluate(el => {
+    const wrapper = el.closest('dialog')!;
+    const padding = parseFloat(getComputedStyle(wrapper).paddingBottom);
+    return wrapper.clientHeight - padding - (el.offsetTop + el.offsetHeight);
+  });
+  expect(Math.abs(gapBelowFooter)).toBeLessThanOrEqual(1);
 
   await handle.setInputs({ fullscreen: true });
   await dialog.expectFullscreen();
