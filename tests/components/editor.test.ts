@@ -2,7 +2,7 @@ import test, { expect } from '@playwright/test';
 import { JigEditorHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
-import { loadComponent } from '../helper/load-component';
+import { expectOutput, loadComponent } from '../helper/load-component';
 import { expectScreenshot } from '../helper/screenshot';
 
 type Handle = Awaited<ReturnType<typeof loadComponent>>;
@@ -234,4 +234,20 @@ test('the whole document area takes clicks', async ({ page }) => {
   const box = (await area.boundingBox())!;
   await page.mouse.click(box.x + box.width - 4, box.y + box.height - 4);
   await expect(editor.content).toBeFocused();
+});
+
+test('loadFailed reports that Tiptap could not be loaded', async ({ page }) => {
+  await page.route('**/*.js', async route => {
+    const response = await route.fetch();
+    const isTiptap = (await response.text()).includes('@tiptap+starter-kit');
+    await (isTiptap ? route.abort() : route.fulfill({ response }));
+  });
+  const errors: Error[] = [];
+  page.on('pageerror', error => errors.push(error));
+  const handle = await loadComponent(page, {
+    template: `<jig-editor label="Notes" value="<p>Hi</p>" (loadFailed)="output('failed', $event.name)" />`,
+    imports: ['editor'],
+  });
+  await expectOutput(handle, 'failed', ['TypeError']);
+  expect(errors).toEqual([]);
 });

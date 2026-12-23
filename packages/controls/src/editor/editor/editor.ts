@@ -7,6 +7,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChild,
@@ -80,6 +81,9 @@ export class JigEditor extends EditorTemplates {
    * @default wrap
    */
   public readonly toolbarOverflow = input<ToolbarOverflow>('wrap');
+
+  /** Emits the error when Tiptap could not be loaded, e.g. offline or after a deployment; the editor stays empty then and {@link instance} `null`. */
+  public readonly loadFailed = output<unknown>();
 
   protected readonly theme = this.injectThemeTemplate(editorControlTemplate, {
     root: true,
@@ -260,12 +264,17 @@ export class JigEditor extends EditorTemplates {
 
   private async create(): Promise<void> {
     const creation = ++this._creation;
-    const [{ Editor }, { StarterKit }, { Placeholder }] = await Promise.all([
+    const modules = await Promise.all([
       import('@tiptap/core'),
       import('@tiptap/starter-kit'),
       import('@tiptap/extensions'),
-    ]);
-    if (this._destroyed || creation !== this._creation) return;
+    ]).catch((error: unknown) => {
+      console.error('jig-editor could not load Tiptap.', error);
+      if (!this._destroyed && creation === this._creation) this.loadFailed.emit(error);
+      return null;
+    });
+    if (!modules || this._destroyed || creation !== this._creation) return;
+    const [{ Editor }, { StarterKit }, { Placeholder }] = modules;
     this._editor()?.destroy();
     this._content().nativeElement.replaceChildren();
     this._emitted = this.value() ?? '';
