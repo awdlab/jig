@@ -166,6 +166,32 @@ test('tools and features decide what the document keeps', async ({ page }) => {
   await expect(editor.content.locator('h1')).toHaveCount(0);
 });
 
+test('markdownShortcuts turns the markdown typing rules off', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-editor label="Notes" [markdownShortcuts]="inputs().markdown" (valueChange)="output('value', $event)" />`,
+      imports: ['editor'],
+    },
+    { inputs: { markdown: false } }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await editor.type('- *62*');
+  await expectValue(handle, '<p>- *62*</p>');
+  await page.keyboard.press('ControlOrMeta+a');
+  await editor.tool('Bold').click();
+  await expectValue(handle, '<p><strong>- *62*</strong></p>');
+
+  await handle.setInputs({ markdown: true });
+  await expect(editor.tool('Undo')).toBeDisabled();
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Delete');
+  await page.keyboard.type('- *62*');
+  await expect(editor.content.locator('li em')).toHaveText('62');
+});
+
 test('popover overflow collapses the tools that do not fit', async ({ page }) => {
   await loadComponent(page, {
     template: `<jig-editor style="width: 16rem" label="Notes" toolbarOverflow="popover" />`,
