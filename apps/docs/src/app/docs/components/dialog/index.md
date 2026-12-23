@@ -58,6 +58,13 @@ a modal even when `modal` is `false`. Set it to `true` to always go fullscreen,
 or `false` to keep the floating dialog everywhere. While fullscreen, `size`,
 `movable` and `resizable` are ignored.
 
+If most dialogs in your app are short confirmations, change the default for all
+of them and opt the large ones back in with `fullscreen="auto"`:
+
+```ts
+provideJigControls({ defaults: { dialog: { fullscreen: false } } });
+```
+
 A fullscreen dialog has no backdrop to tap, and phones have no Escape key. With
 `closeButton` set to `false`, you must give the user a way out yourself — a
 footer button, or a required action before confirming. The dialog does not add

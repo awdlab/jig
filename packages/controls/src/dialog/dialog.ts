@@ -20,6 +20,7 @@ import {
   type CloseBy,
   toModalCloseBy,
   toPopoverCloseBy,
+  JIG_CONFIG,
   JigTemplate,
   type Openable,
   Platform,
@@ -149,11 +150,13 @@ export class JigDialog<
   /**
    * Fills the viewport — `'auto'` only on compact viewports (narrower or shorter than 600px), where it also opens as a modal.
    * While fullscreen, {@link size}, {@link movable} and {@link resizable} are ignored; with {@link closeButton} `false` you must supply a way to close it, as phones have no Escape key and there is no backdrop to tap.
+   * Change the default for all dialogs with the `defaults.dialog.fullscreen` config.
    * @default auto
    */
-  public readonly fullscreen = input<boolean | 'auto', unknown>('auto', {
-    transform: fullscreenAttribute,
-  });
+  public readonly fullscreen = input<boolean | 'auto', unknown>(
+    inject(JIG_CONFIG).defaults.dialog.fullscreen,
+    { transform: fullscreenAttribute }
+  );
   /**
    * Action buttons to be displayed in the footer of the dialog.
    */
