@@ -297,3 +297,37 @@ test('keeps the cells of a pasted table apart', async ({ page }) => {
   await editor.paste(TABLE);
   await expect(editor.content.locator('p')).toHaveText(TABLE_TEXT);
 });
+
+test('keeps spaces in a row when the value is loaded again', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    { template: TEMPLATE, imports: ['editor'] },
+    {
+      inputs: {
+        value: '<p>a <strong>b</strong></p><pre><code>x  y</code></pre><p>one</p>',
+        readonly: false,
+        disabled: false,
+      },
+    }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('  two   three');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type(' four ');
+  const saved =
+    '<p>a <strong>b</strong></p><pre><code>x  y</code></pre>' +
+    '<p>one &nbsp;two &nbsp; three<br>&nbsp;four&nbsp;</p>';
+  await expectValue(handle, saved);
+
+  await handle.setInputs({ value: '', readonly: false, disabled: false });
+  await expect(editor.content).toHaveText('');
+  await handle.setInputs({ value: saved, readonly: false, disabled: false });
+  await expect(editor.content).toContainText('four');
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('!');
+  await expectValue(handle, saved.replace('four&nbsp;', 'four&nbsp;!'));
+});

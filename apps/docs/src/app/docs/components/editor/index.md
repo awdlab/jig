@@ -115,7 +115,8 @@ limit:
 
 The editor works with signal forms, reactive forms and `ngModel`. An empty document is `''`,
 never `<p></p>`, so `Validators.required` does what you expect. Render the HTML only after
-sanitising it; Angular's `[innerHTML]` does that for you.
+sanitising it; Angular's `[innerHTML]` does that for you. Spaces that HTML would collapse, such as
+two in a row, are written as `&nbsp;`.
 
 {{ demo: Demo_Editor_Forms }}
 

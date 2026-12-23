@@ -1,3 +1,6 @@
+import type { Node } from '@tiptap/pm/model';
+import type { EditorState } from '@tiptap/pm/state';
+
 const BLOCKS =
   'p, div, h1, h2, h3, h4, h5, h6, ul, ol, dl, blockquote, pre, hr, section, article, table';
 
@@ -27,4 +30,26 @@ function block(element: Element): HTMLElement {
   const div = document.createElement('div');
   div.append(...element.childNodes);
   return div;
+}
+
+/** A copy of `doc` in which spaces that HTML would collapse are non-breaking. */
+export function keepSpaces({ doc, schema, tr }: EditorState): Node {
+  doc.descendants((block, blockPos) => {
+    if (!block.isTextblock) return true;
+    if (block.type.spec.code) return false;
+    let previous = ' ';
+    block.forEach((child, offset) => {
+      const text = child.text ?? (child.type.name === 'hardBreak' ? ' ' : '-');
+      for (let index = 0; index < text.length; index++) {
+        const last = offset + index === block.content.size - 1;
+        const collapses = child.isText && text.charAt(index) === ' ' && (previous === ' ' || last);
+        previous = collapses ? '\u00a0' : text.charAt(index);
+        if (!collapses) continue;
+        const pos = blockPos + 1 + offset + index;
+        tr.replaceWith(pos, pos + 1, schema.text(previous, child.marks));
+      }
+    });
+    return false;
+  });
+  return tr.doc;
 }

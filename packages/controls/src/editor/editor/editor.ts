@@ -28,7 +28,7 @@ import { toggleIdRefs } from '@awdlab/jig/utils-ng';
 import { editorControlTemplate } from '@awdlab/jig-themes/templates/editor';
 
 import { EditorTemplates } from './editor-templates';
-import { flattenTables } from '../html';
+import { flattenTables, keepSpaces } from '../html';
 import { DEFAULT_EDITOR_TOOLS, EDITOR_TOOLS, starterKitOptions } from '../tools';
 
 import type { EditorFeature, EditorTool } from '../tools';
@@ -261,7 +261,7 @@ export class JigEditor extends EditorTemplates {
 
   private async create(): Promise<void> {
     const creation = ++this._creation;
-    const [{ Editor }, { StarterKit }, { Placeholder }] = await Promise.all([
+    const [{ Editor, getHTMLFromFragment }, { StarterKit }, { Placeholder }] = await Promise.all([
       import('@tiptap/core'),
       import('@tiptap/starter-kit'),
       import('@tiptap/extensions'),
@@ -293,7 +293,9 @@ export class JigEditor extends EditorTemplates {
       onTransaction: () => this._transactions.update(count => count + 1),
       onBlur: () => this.markTouched(),
       onUpdate: ({ editor: updated }) => {
-        this._emitted = updated.isEmpty ? '' : updated.getHTML();
+        this._emitted = updated.isEmpty
+          ? ''
+          : getHTMLFromFragment(keepSpaces(updated.state).content, updated.schema);
         this.value.set(this._emitted);
       },
     });
