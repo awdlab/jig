@@ -333,6 +333,33 @@ test('an overflowing row adds no tab stop of its own', async ({ page }) => {
   await expect(tags.getRemoveButtonByIndex(0)).toBeFocused();
 });
 
+for (const dir of ['ltr', 'rtl'] as const) {
+  test(`clearing a scrolled row drops the start shadow (${dir})`, async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `
+          <div dir="${dir}" style="width: 260.5px">
+            <jig-input-field><jig-tag-input [value]="inputs().value" /></jig-input-field>
+          </div>
+        `,
+        imports: ['inputField', 'tagInput'],
+      },
+      { inputs: { value: ['Apples', 'Pears', 'Plums', 'Cherries', 'Strawberries'] } }
+    );
+    const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+
+    await tags.field.evaluate((el, rtl) => {
+      el.scrollLeft = rtl ? -el.scrollWidth : el.scrollWidth;
+    }, dir === 'rtl');
+    await expect(tags.field).toHaveClass(/jig-scroll-shadow-scrolled-start/);
+
+    await handle.setInputs({ value: null });
+    await tags.expectTags([]);
+    await expect(tags.field).not.toHaveClass(/jig-scroll-shadow-scrolled-start/);
+  });
+}
+
 test('layout modes', async ({ page, browserName }, testInfo) => {
   const handle = await load(page);
   const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
