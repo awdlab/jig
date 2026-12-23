@@ -52,6 +52,12 @@ export class JigToggleButton extends ValueControlBase<'toggleButton', boolean> {
    * @default false
    */
   public readonly fixedWidth = input(false, { transform: booleanAttribute });
+  /**
+   * How the button is exposed to assistive technology, set by controls that compose toggle buttons.
+   * @default switch
+   * @internal
+   */
+  public readonly semantics = input<'switch' | 'radio' | 'pressed'>('switch');
 
   public toggle() {
     if (this.disabled() || this.readonly()) {

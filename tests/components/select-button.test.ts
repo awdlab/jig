@@ -91,7 +91,7 @@ test('allow unselect', async ({ page }, testInfo) => {
   const selectButton = new JigSelectButtonHarness(page.locator('jig-select-button'));
   await selectButton.expectSelected(0);
 
-  // Click selected option — allowUnselect removes readonly so click deactivates
+  // Clicking the selected option clears the value
   await selectButton.clickButtonByIndex(0);
   await selectButton.getButtonByIndex(0).expectActive(false);
 
@@ -100,7 +100,7 @@ test('allow unselect', async ({ page }, testInfo) => {
   await selectButton.expectSelected(1);
 
   const outputs = await handle.getOutputLog();
-  expect(outputs['value']).toEqual([2]);
+  expect(outputs['value']).toEqual([null, 2]);
 });
 
 test('states', async ({ page }, testInfo) => {
@@ -252,18 +252,36 @@ test('the tab stop follows the selected option', async ({ page }) => {
 
   await page.getByRole('button', { name: 'before' }).focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('switch', { name: 'Option 2' })).toBeFocused();
+  await expect(page.getByRole('radio', { name: 'Option 2' })).toBeFocused();
 });
 
-test('arrow keys move focus when an option is selected', async ({ page }) => {
+test('arrow keys select as they move focus', async ({ page }) => {
   await loadComponent(page, {
     template: `<jig-select-button [options]="${options}" [value]="1" />`,
     imports: ['selectButton'],
   });
 
-  await page.getByRole('switch', { name: 'Option 1' }).focus();
+  await page.getByRole('radio', { name: 'Option 1' }).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('switch', { name: 'Option 2' })).toBeFocused();
+  await expect(page.getByRole('radio', { name: 'Option 2' })).toBeFocused();
   await page.keyboard.press('ArrowRight');
-  await expect(page.getByRole('switch', { name: 'Option 3' })).toBeFocused();
+  await expect(page.getByRole('radio', { name: 'Option 3' })).toBeFocused();
+  await expect(page.getByRole('radio', { name: 'Option 3' })).toBeChecked();
+});
+
+test('allowUnselect exposes pressed buttons and arrow keys only move focus', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-select-button label="View" allowUnselect [options]="${options}" [value]="1" />`,
+    imports: ['selectButton'],
+  });
+
+  const first = page.getByRole('button', { name: 'Option 1' });
+  const second = page.getByRole('button', { name: 'Option 2' });
+  await expect(page.getByRole('group', { name: 'View' })).toBeVisible();
+  await first.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(second).toBeFocused();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(second).toHaveAttribute('aria-pressed', 'false');
+  await expectNoA11yViolations(page);
 });
