@@ -1,4 +1,12 @@
-<div #field jigScrollShadow="horizontal" jigDragScroll [ptInt]="this" [ptClass]="'field'">
+<!-- Firefox makes scroll containers tab stops; without remove buttons that stop is the only way to scroll by keyboard. -->
+<div
+  #field
+  jigScrollShadow="horizontal"
+  jigDragScroll
+  [attr.tabindex]="disabled() || readonly() ? null : -1"
+  [ptInt]="this"
+  [ptClass]="'field'"
+>
   <ul
     jigRovingGroup
     jigRovingGroupWrap="true"

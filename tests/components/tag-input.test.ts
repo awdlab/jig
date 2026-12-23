@@ -258,6 +258,29 @@ test('paste splitting', async ({ page, browserName }) => {
   await tags.input.expectValue('three');
 });
 
+test('an overflowing row adds no tab stop of its own', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <button id="before">Before</button>
+        <jig-input-field label="Fruits" style="width: 320px">
+          <jig-tag-input [value]="inputs().value" />
+        </jig-input-field>
+      `,
+      imports: ['inputField', 'tagInput'],
+    },
+    { inputs: { value: ['apple', 'banana', 'cherry', 'mango', 'papaya', 'pineapple'] } }
+  );
+  const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+  await expect.poll(() => tags.field.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+
+  await page.locator('#before').focus();
+  // Alt+Tab reaches buttons in WebKit, where plain Tab skips them.
+  await page.keyboard.press(test.info().project.name === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(tags.getRemoveButtonByIndex(0)).toBeFocused();
+});
+
 test('layout modes', async ({ page, browserName }, testInfo) => {
   const handle = await load(page);
   const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
