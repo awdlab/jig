@@ -319,7 +319,7 @@ export class JigRovingGroup {
 /**
  * One navigable item inside a {@link JigRovingGroup}. It registers with the
  * nearest group (or the one passed to {@link JigRovingItem.jigRovingItem}),
- * gets an `id` if the element has none, and activates itself on pointerdown.
+ * gets an `id` if the element has none, and activates itself on click.
  *
  * @category directive
  */
@@ -371,7 +371,7 @@ export class JigRovingItem implements RovingItemRef {
       onCleanup(() => group.unregister(this));
     });
 
-    // Activate self in the group on pointerdown.
-    domEventHandler(this.element, 'pointerdown', () => this._group().activate(this));
+    // Not pointerdown, which also fires for a touch that turns into a scroll.
+    domEventHandler(this.element, 'click', () => this._group().activate(this));
   }
 }

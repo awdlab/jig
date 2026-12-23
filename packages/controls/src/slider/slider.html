@@ -5,6 +5,7 @@
   [ptClass]="'track'"
   jigDrag
   (pointerdown)="onTrackPointerDown($event)"
+  (pointercancel)="onTrackPointerCancel()"
   (dragged)="onDragged($event)"
   (dragEnded)="onDragEnd()"
 >

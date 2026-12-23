@@ -36,6 +36,7 @@ export const sliderStyles = createThemePart({
         width: 100%;
         max-height: min-content;
         ${c('track')} {
+          touch-action: pan-y pinch-zoom;
           width: calc(100% - var(--thumbSize));
           height: var(--trackThickness);
           margin: calc((var(--thumbSize) - var(--trackThickness)) / 2) calc(var(--thumbSize) / 2);
@@ -60,6 +61,7 @@ export const sliderStyles = createThemePart({
         height: 100%;
         max-width: min-content;
         ${c('track')} {
+          touch-action: pan-x pinch-zoom;
           height: calc(100% - var(--thumbSize));
           width: var(--trackThickness);
           margin: calc(var(--thumbSize) / 2) calc((var(--thumbSize) - var(--trackThickness)) / 2);

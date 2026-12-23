@@ -12,7 +12,7 @@
     (pointerup)="pressEnd()"
     (pointerleave)="pressEnd()"
     (pointercancel)="pressEnd()"
-    (click)="clicked($event)"
+    (click)="clicked($event, -1)"
   >
     <jig-icon defaultIcon="spin-decrement" [icon]="iconDecrement()" />
   </button>
@@ -31,7 +31,7 @@
     (pointerup)="pressEnd()"
     (pointerleave)="pressEnd()"
     (pointercancel)="pressEnd()"
-    (click)="clicked($event)"
+    (click)="clicked($event, 1)"
   >
     <jig-icon defaultIcon="spin-increment" [icon]="iconIncrement()" />
   </button>

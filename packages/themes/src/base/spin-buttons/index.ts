@@ -32,7 +32,7 @@ export const spinButtonsStyles = createThemePart({
         justify-content: center;
         cursor: pointer;
         user-select: none;
-        touch-action: none;
+        touch-action: manipulation;
         background: transparent;
         border: none;
       }

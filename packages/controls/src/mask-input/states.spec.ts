@@ -99,7 +99,7 @@ describe('jig-mask-input states', () => {
 
     const sections = [...host.querySelectorAll<HTMLElement>('[role="spinbutton"]')];
     proxy.dispatchEvent(new FocusEvent('focus'));
-    sections[1]!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    sections[1]!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     proxy.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     fixture.detectChanges();
 
