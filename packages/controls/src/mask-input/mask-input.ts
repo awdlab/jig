@@ -265,10 +265,8 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
       this.markTouched();
     });
 
-    // Pointer down anywhere on the control: focus the proxy and select the
-    // section nearest the pointer. Shared with field-delegated clicks via
-    // `focusFromPointer`. Works standalone (no surrounding input-field).
-    domEventHandler(this.element, 'pointerdown', event => {
+    // Not pointerdown, which also fires for a touch that turns into a scroll.
+    domEventHandler(this.element, 'mousedown', event => {
       if (this.disabled()) return;
       event.preventDefault();
       this.focusFromPointer(event);
@@ -278,7 +276,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
   /**
    * Places focus on the proxy input and selects the section nearest the
    * pointer's horizontal position. Invoked both by the control's own
-   * `pointerdown` and by a surrounding `jig-input-field` when its padding is
+   * `mousedown` and by a surrounding `jig-input-field` when its padding is
    * clicked (so a click "above" a section selects that section). Returns `true`
    * to signal the field it handled focus.
    */

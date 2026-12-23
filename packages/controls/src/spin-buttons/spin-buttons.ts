@@ -69,6 +69,8 @@ export class JigSpinButtons extends JigBase<'spinButtons'> {
 
   private _holdTimeout: ReturnType<typeof setTimeout> | undefined;
   private _holdInterval: ReturnType<typeof setInterval> | undefined;
+  /** Whether the click ending the running touch still has to step. */
+  private _stepOnClick = false;
 
   constructor() {
     super();
@@ -81,7 +83,8 @@ export class JigSpinButtons extends JigBase<'spinButtons'> {
 
   /**
    * First step on pointer down (like native spinners), then auto-repeat while
-   * held. `preventDefault` keeps focus (and caret) where it is.
+   * held. A touch may still become a scroll, so it steps on click or once held.
+   * `preventDefault` keeps focus (and caret) where it is.
    */
   protected pressStart(event: PointerEvent, direction: 1 | -1): void {
     if (event.pointerType === 'mouse' && event.button !== 0) {
@@ -89,10 +92,12 @@ export class JigSpinButtons extends JigBase<'spinButtons'> {
     }
     event.preventDefault();
     this._stopRepeat();
-    if (!this.target()?.stepValue(direction)) {
+    this._stepOnClick = event.pointerType === 'touch';
+    if (!this._stepOnClick && !this.target()?.stepValue(direction)) {
       return;
     }
     this._holdTimeout = setTimeout(() => {
+      this._stepOnClick = false;
       this._holdInterval = setInterval(() => {
         // Stop at the bound: a disabled button may no longer emit pointerup.
         const target = this.target();
@@ -107,10 +112,14 @@ export class JigSpinButtons extends JigBase<'spinButtons'> {
     this._stopRepeat();
   }
 
-  /** Stepping already happened on pointer down — just keep the click local. */
-  protected clicked(event: MouseEvent): void {
+  /** Steps for a touch tap, and keeps the click local. */
+  protected clicked(event: MouseEvent, direction: 1 | -1): void {
     event.stopPropagation();
     event.preventDefault();
+    if (this._stepOnClick) {
+      this._stepOnClick = false;
+      this.target()?.stepValue(direction);
+    }
   }
 
   private _stopRepeat(): void {

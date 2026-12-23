@@ -31,7 +31,7 @@ export abstract class JigDragBase {
    */
   public readonly dragStarted = output<void>();
   /**
-   * Emits once when the drag gesture ends (pointer released).
+   * Emits once when the drag gesture ends (pointer released, or taken over by the browser).
    */
   public readonly dragEnded = output<void>();
   /**
@@ -43,6 +43,7 @@ export abstract class JigDragBase {
   private readonly _pointerDownEvent = domEventObservable(this.el.nativeElement, 'pointerdown');
   private readonly _pointerMoveEvent = domEventObservable(this._document, 'pointermove');
   private readonly _pointerUpEvent = domEventObservable(this._document, 'pointerup');
+  private readonly _pointerCancelEvent = domEventObservable(this._document, 'pointercancel');
 
   constructor() {
     if (!this._isBrowser) {
@@ -50,7 +51,8 @@ export abstract class JigDragBase {
     }
     inject(DestroyRef).onDestroy(() => this.suppressSelection(false));
     domEventHandler(this.el.nativeElement, 'touchmove', e => {
-      if (e.cancelable) {
+      // A `pan-*` touch-action leaves scrolling along that axis to the browser.
+      if (e.cancelable && !getComputedStyle(this.el.nativeElement).touchAction.includes('pan-')) {
         e.preventDefault();
       }
     });
@@ -77,7 +79,7 @@ export abstract class JigDragBase {
         this._startX = (event as PointerEvent).clientX;
         this._startY = (event as PointerEvent).clientY;
       });
-      this._pointerUpEvent.subscribe(() => {
+      const end = () => {
         if (!this._pointerDown) {
           return;
         }
@@ -87,7 +89,9 @@ export abstract class JigDragBase {
         this.isDragging.set(false);
         this.suppressSelection(false);
         this.dragEnded.emit();
-      });
+      };
+      this._pointerUpEvent.subscribe(end);
+      this._pointerCancelEvent.subscribe(end);
 
       this._pointerMoveEvent.subscribe(event => {
         if (!this._pointerDown) {

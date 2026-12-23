@@ -230,6 +230,10 @@ export class JigSlider<Range extends boolean = false> extends ValueControlBase<
 
   /** The handle the running pointer gesture moves. */
   private _dragHandle?: SliderHandle;
+  /** Whether the running touch may still turn into a scroll. */
+  private _touchUndecided = false;
+  /** The value a touch pressed beside the thumbs, applied once it proves to be a tap. */
+  private _tapValue?: number;
 
   /** Claims the gesture for a thumb before its pointerdown bubbles to {@link onTrackPointerDown}. */
   protected onThumbPointerDown(handle: SliderHandle) {
@@ -238,16 +242,38 @@ export class JigSlider<Range extends boolean = false> extends ValueControlBase<
 
   /** Jumps the nearest handle to a press beside the thumbs, then leaves it to the drag. */
   protected onTrackPointerDown(event: PointerEvent) {
+    this._touchUndecided = event.pointerType === 'touch';
+    this._tapValue = undefined;
     if (this._dragHandle || event.button !== 0 || this.readonly() || this.disabled()) {
       return;
     }
     const cursorPos = this.vertical() ? event.clientY : event.clientX;
     const next = this.valueAtPosition(cursorPos);
     this._dragHandle = this.isRange() ? this.nearestHandle(next) : 'end';
-    this.setHandle(this._dragHandle, next);
+    if (this._touchUndecided) {
+      this._tapValue = next;
+    } else {
+      this.setHandle(this._dragHandle, next);
+    }
+  }
+
+  /** Drops a touch the browser took over for scrolling. */
+  protected onTrackPointerCancel() {
+    if (this._touchUndecided) {
+      this._dragHandle = undefined;
+    }
   }
 
   protected onDragged(delta: JigDragInfo) {
+    if (this._touchUndecided) {
+      this._touchUndecided = false;
+      // The first move of a scroll arrives before its pointercancel.
+      const acrossTrack = Math.abs(delta.deltaY) > Math.abs(delta.deltaX) !== this.vertical();
+      if (acrossTrack) {
+        this._dragHandle = undefined;
+      }
+    }
+    this._tapValue = undefined;
     if (!this._dragHandle || this.readonly() || this.disabled()) {
       return;
     }
@@ -260,6 +286,9 @@ export class JigSlider<Range extends boolean = false> extends ValueControlBase<
     this._dragHandle = undefined;
     if (!handle || this.readonly() || this.disabled()) {
       return;
+    }
+    if (this._tapValue !== undefined) {
+      this.setHandle(handle, this._tapValue);
     }
     this.commitValue();
   }

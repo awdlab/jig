@@ -763,22 +763,22 @@ describe('roving-group focus modes', () => {
     });
   });
 
-  describe('pointerdown activates item', () => {
-    it('dispatching pointerdown on index-1 item activates it', () => {
+  describe('click activates item', () => {
+    it('dispatching click on index-1 item activates it', () => {
       const fixture = TestBed.createComponent(TabindexModeHost);
       fixture.detectChanges();
       const group = fixture.componentInstance.group();
       const items = group.items();
-      items[1]!.element.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      items[1]!.element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       expect(group.activeIndex()).toBe(1);
     });
 
-    it('after pointerdown on index-2 item, document.activeElement is that item after detectChanges', () => {
+    it('after click on index-2 item, document.activeElement is that item after detectChanges', () => {
       const fixture = TestBed.createComponent(TabindexModeHost);
       fixture.detectChanges();
       const group = fixture.componentInstance.group();
       const items = group.items();
-      items[2]!.element.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      items[2]!.element.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       fixture.detectChanges();
       expect(document.activeElement).toBe(items[2]!.element);
     });

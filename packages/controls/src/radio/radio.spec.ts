@@ -66,9 +66,9 @@ describe('jig-radio-group value ownership', () => {
     expect(radios[2]!.getAttribute('aria-checked')).toBe('false');
   });
 
-  it('clicking a radio (pointerdown) selects its payload on the group', () => {
+  it('clicking a radio selects its payload on the group', () => {
     const { fixture, radios } = setup();
-    radios[2]!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    radios[2]!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
     expect(fixture.componentInstance.value()).toBe('c');
     expect(radios[2]!.getAttribute('aria-checked')).toBe('true');
@@ -131,7 +131,7 @@ describe('jig-radio-group disabled / readonly', () => {
     fixture.componentInstance.bDisabled.set(true);
     fixture.detectChanges();
     expect(radios[1]!.getAttribute('aria-disabled')).toBe('true');
-    radios[2]!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    radios[2]!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
     expect(fixture.componentInstance.value()).toBe('c');
   });
