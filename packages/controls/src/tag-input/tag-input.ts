@@ -445,9 +445,25 @@ export class JigTagInput extends TagInputTemplates {
   }
 
   protected onInput(value: string | null): void {
-    // Only tracks the text. Delimiters are intercepted on keydown, so the bound
-    // value is never rewritten while the user is still typing into it.
     this.pendingText.set(value ?? '');
+  }
+
+  /** Splits text that arrived without key events, e.g. from a soft keyboard or dictation. */
+  protected splitInput(event: Event): void {
+    if ((event as InputEvent).isComposing || this.full()) {
+      return;
+    }
+    const [first = '', ...rest] = this._split(this._currentText());
+    if (!rest.length) {
+      return;
+    }
+    // A single terminated fragment acts like a typed delimiter: refused text stays in the field.
+    if (rest.length === 1 && !rest[0]) {
+      this._setFieldText(first);
+      this.addTag(first);
+      return;
+    }
+    this.commitPendingDelimited();
   }
 
   protected onPaste(event: ClipboardEvent): void {

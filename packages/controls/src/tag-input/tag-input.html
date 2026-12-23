@@ -65,6 +65,8 @@
     [readOnly]="readonly() || full()"
     [disabled]="disabled()"
     (valueChange)="onInput($event)"
+    (input)="splitInput($event)"
+    (compositionend)="splitInput($event)"
     (keydown)="onKeyDown($event)"
     (paste)="onPaste($event)"
     (focus)="onFocus()"

@@ -258,6 +258,58 @@ test('paste splitting', async ({ page, browserName }) => {
   await tags.input.expectValue('three');
 });
 
+test('a delimiter inserted without a key event', async ({ page }) => {
+  const handle = await load(page, { maxTags: 4 });
+  const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+  await tags.input.locator.click();
+
+  await test.step('commits the text before it', async () => {
+    await page.keyboard.insertText('plum,');
+    await tags.expectTags(['plum']);
+    await tags.input.expectValue('');
+    expect(await handle.getOutputLogAndClear()).toEqual({ valueChange: [['plum']] });
+  });
+
+  await test.step('keeps an unterminated fragment pending', async () => {
+    await page.keyboard.insertText('kiwi,fig');
+    await tags.expectTags(['plum', 'kiwi']);
+    await tags.input.expectValue('fig');
+    await tags.input.clear();
+    await handle.getOutputLogAndClear();
+  });
+
+  await test.step('leaves refused text in the field without the delimiter', async () => {
+    await page.keyboard.insertText('plum,');
+    await tags.input.expectValue('plum');
+    await tags.expectTags(['plum', 'kiwi']);
+    expect(await handle.getOutputLogAndClear()).toEqual({
+      rejected: [{ text: 'plum', reason: 'duplicate' }],
+    });
+    await tags.input.clear();
+  });
+
+  await test.step('waits for the end of an IME composition', async () => {
+    await tags.input.locator.evaluate((input: HTMLInputElement) => {
+      input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+      input.value = 'lime,';
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+    });
+    await tags.expectTags(['plum', 'kiwi']);
+    await tags.input.expectValue('lime,');
+    await tags.input.locator.evaluate(input =>
+      input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+    );
+    await tags.expectTags(['plum', 'kiwi', 'lime']);
+    await tags.input.expectValue('');
+  });
+
+  await test.step('hands back what exceeds maxTags', async () => {
+    await page.keyboard.insertText('pear,date,nut');
+    await tags.expectTags(['plum', 'kiwi', 'lime', 'pear']);
+    await tags.input.expectValue('date,nut');
+  });
+});
+
 test('an overflowing row adds no tab stop of its own', async ({ page }) => {
   await loadComponent(
     page,
