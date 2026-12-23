@@ -6,7 +6,7 @@ type EventListenerMap = {
 
 export type PassthroughValue = {
   $attributes?: Record<string, string>;
-  $styles?: Partial<CSSStyleDeclaration>;
+  $styles?: Partial<CSSStyleDeclaration> & { [key: `--${string}`]: string };
   $classes?: string | string[];
   $listeners?: Partial<EventListenerMap>;
 };

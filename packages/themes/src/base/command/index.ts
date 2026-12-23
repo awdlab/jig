@@ -15,6 +15,12 @@ export const commandStyles = createThemePart({
         /* sits high in the viewport, the way a palette is expected to appear */
         margin-block: 12vh auto;
       }
+      /* the search row and the list are laid out by the dialog itself, not by its content box */
+      ${c('root')} ${d('dialog', 'content')} {
+        display: contents;
+        color: inherit;
+        font-size: inherit;
+      }
       ${c('root')} ${d('search', 'root')} {
         min-height: 3.25rem;
         flex: none;
