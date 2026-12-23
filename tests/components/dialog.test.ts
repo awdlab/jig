@@ -80,6 +80,28 @@ test('a modal dialog traps focus inside itself when opened', async ({ page }) =>
     .toBe(true);
 });
 
+test('a modal dialog leaves initial focus to a projected autofocus element unless autofocus is set', async ({
+  page,
+}) => {
+  const template = (attribute: string) => `
+    <jig-dialog title="Rename" [modal]="true" [open]="true" ${attribute}>
+      <input id="first" />
+      <input id="target" autofocus />
+    </jig-dialog>
+  `;
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+
+  await loadComponent(page, { template: template(''), imports: ['dialog'] });
+  await dialog.expectOpened();
+  await expect(dialog.wrapper).toHaveJSProperty('autofocus', false);
+  await expect(page.locator('#target')).toBeFocused();
+
+  // Chromium ignores `autofocus` on a modal `<dialog>`, so only the attribute is portable.
+  await loadComponent(page, { template: template('autofocus'), imports: ['dialog'] });
+  await dialog.expectOpened();
+  await expect(dialog.wrapper).toHaveJSProperty('autofocus', true);
+});
+
 test('closeBy any closes on Escape, closeBy none ignores it', async ({ page, browserName }) => {
   // `closeBy` maps to the native `<dialog closedby>` attribute, which gates Escape
   // (and light-dismiss). The WebKit build Playwright bundles predates `closedby`
