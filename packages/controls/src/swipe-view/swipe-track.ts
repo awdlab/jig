@@ -25,6 +25,8 @@ export interface SwipeTrackOwner {
   element(): HTMLElement | undefined;
   /** The shown page, counted from the page the track rests on. */
   page(): number;
+  /** Whether the pages move, or will once a page change is drawn. */
+  moving(): boolean;
   /** Whether another gesture already owns the touch. */
   blocked(): boolean;
   /** Whether there is a next (`1`) or previous (`-1`) page. */
@@ -59,7 +61,6 @@ interface SwipeTouch {
 export class SwipeTrack {
   private readonly _owner: SwipeTrackOwner;
   private _touch: SwipeTouch | null = null;
-  private _gliding = false;
   private _run = 0;
   private _unlisten: AbortController | null = null;
 
@@ -76,7 +77,7 @@ export class SwipeTrack {
       return;
     }
     if (!event.isPrimary || this._owner.blocked()) return;
-    const tookOver = this._gliding;
+    const tookOver = this._owner.moving();
     const width = element.clientWidth || 1;
     const origin = tookOver ? this.position(element) + this.placeOf(this._owner.page(), width) : 0;
     this._touch = {
@@ -95,11 +96,17 @@ export class SwipeTrack {
     this.listen(element, event.target ?? element);
   }
 
+  /** Lets go of the touch and the glide in progress, as a {@link glide} to another page follows. */
+  public release(): void {
+    this.drop();
+    this._run++;
+  }
+
   /** Animates to the shown page from wherever the view is; `speed` in px/ms shortens the way. */
   public glide(speed = 0): void {
     const element = this._owner.element();
-    if (!element) return;
-    this.drop();
+    // A touch that landed since the page changed has caught the pages.
+    if (!element || this._touch) return;
     const run = ++this._run;
     const width = element.clientWidth || 1;
     const target = this.placeOf(this._owner.page(), width);
@@ -111,13 +118,11 @@ export class SwipeTrack {
     } else {
       style.removeProperty('--_swipe-view-limit');
     }
-    this._gliding = true;
     this._owner.spanned((-from / width) * this.sign(), this._owner.page());
     style.transition = '';
     style.translate = `${(-target / width) * 100}%`;
     const finish = () => {
       if (run !== this._run) return;
-      this._gliding = false;
       this._owner.settled();
     };
     // Without a running transition (reduced motion, already in place) there is nothing to wait for.
@@ -128,18 +133,11 @@ export class SwipeTrack {
 
   /** Puts the track back in place without any movement and forgets the touch. */
   public rest(): void {
-    this.drop();
-    this._run++;
-    this._gliding = false;
+    this.release();
     const style = this._owner.element()?.style;
     if (!style) return;
     style.transition = 'none';
     style.translate = '';
-  }
-
-  public destroy(): void {
-    this.drop();
-    this._run++;
   }
 
   private listen(element: HTMLElement, target: EventTarget): void {
@@ -239,7 +237,6 @@ export class SwipeTrack {
     const element = this._owner.element();
     if (!element) return;
     this._run++;
-    this._gliding = false;
     const width = element.clientWidth || 1;
     const page = this._owner.page();
     const place = this.placeOf(page, width);
