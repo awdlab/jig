@@ -2,6 +2,7 @@
   #content
   jigRovingGroup
   [jigRovingGroupOrientation]="appliedOrientation()"
+  (activeItemChange)="onActiveItemChange($event)"
   [ptInt]="this"
   [ptClass]="{
     horizontal: appliedOrientation() === 'horizontal',

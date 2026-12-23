@@ -6,6 +6,7 @@ import {
   inject,
   Injector,
   input,
+  output,
   runInInjectionContext,
   viewChild,
 } from '@angular/core';
@@ -65,6 +66,12 @@ export class JigButtonGroup extends JigBase<'buttonGroup'> {
     return orientation;
   });
 
+  /**
+   * Emits the focusable element that arrow keys, Home or End moved to.
+   * @internal
+   */
+  public readonly itemNavigated = output<HTMLElement>();
+
   private readonly _injector = inject(Injector);
 
   constructor() {
@@ -102,6 +109,13 @@ export class JigButtonGroup extends JigBase<'buttonGroup'> {
     const index = group.items().findIndex(item => item.element === event.target);
     if (index >= 0) {
       group.syncActiveIndex(index);
+    }
+  }
+
+  protected onActiveItemChange(index: number) {
+    const item = this._roving().items()[index];
+    if (item) {
+      this.itemNavigated.emit(item.element);
     }
   }
 

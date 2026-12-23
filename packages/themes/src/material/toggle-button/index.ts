@@ -33,16 +33,14 @@ export const toggleButtonStyles = createThemePart({
           cursor: default;
           color: ${v('color.disabled.text')};
         }
-        &[aria-readonly='true'] {
+        &[data-readonly] {
           cursor: default;
         }
         &:focus-visible {
           ${focusRing(v)}
         }
       }
-      ${c('root')}:not(${c('active')}) ${c(
-        'button'
-      )}:hover:not(:disabled):not([aria-readonly='true']) {
+      ${c('root')}:not(${c('active')}) ${c('button')}:hover:not(:disabled):not([data-readonly]) {
         background-color: ${v('color.surface.200')};
       }
       ${c('label')}, ${c('placeholder')}, ${c('placeholder-active')} {

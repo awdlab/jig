@@ -116,6 +116,32 @@ test.describe('paging', () => {
     await expect(view.pages).toHaveCount(3);
   });
 
+  test('a swipe that lands before the step before it is drawn counts', async ({ page }) => {
+    const { view, next, changes, left } = await load(page, '', { search: '?animations' });
+    await expect(view.pages).toHaveCount(3);
+    await next.evaluate((button: HTMLElement) => {
+      button.click();
+      document.querySelector('jig-swipe-view button')!.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          pointerId: 1,
+          pointerType: 'touch',
+          isPrimary: true,
+          clientX: 300,
+          clientY: 100,
+          bubbles: true,
+        })
+      );
+    });
+    await expect(view.shownPage).toContainText('Page 1');
+    await view.touch('pointermove', { x: 200, y: 100 });
+    await view.touch('pointermove', { x: -700, y: 100 });
+    await view.touch('pointerup', { x: -700, y: 100 });
+    await expect(view.shownPage).toContainText('Page 2');
+    await view.expectMoving(false);
+    expect(await left()).toBeCloseTo(0, 0);
+    expect(await changes()).toEqual([1, 2]);
+  });
+
   test('writing index jumps and stops a glide', async ({ page }) => {
     const { view, handle, next, left } = await load(page, '', { search: '?animations' });
     await view.holdGlide(0.3, () => next.click());
@@ -268,6 +294,7 @@ test('height follows the shown page', async ({ page }) => {
   await expect(view.pages).toHaveCount(3);
   expect(await height()).toBe(100);
   await next.click();
+  await expect(view.shownPage).toContainText('Page 1');
   await view.expectMoving(false);
   expect(await height()).toBe(150);
 });
