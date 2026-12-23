@@ -64,6 +64,14 @@ text and, for filled kinds, a muted background. Native `<a>` elements have no
 
 {{ demo: Demo_Button_Disabled }}
 
+### Loading state
+
+Set `jigButtonLoading` while an action runs. A spinner takes the place of the
+label, the button keeps its width, and screen readers still get the label along
+with `aria-busy`. It does not block clicks — add `disabled` for that.
+
+{{ demo: Demo_Button_Loading }}
+
 ### Action buttons
 
 `<jig-action-button>` is a config-driven wrapper for cases where a button is

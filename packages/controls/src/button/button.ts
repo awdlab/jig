@@ -30,7 +30,7 @@ export class JigButton extends JigBase<'button'> {
   });
 
   /**
-   * Marks the button as busy: sets `aria-busy` and the theme's `loading` class.
+   * Marks the button as busy: sets `aria-busy` and shows a spinner in place of the label, at the same width.
    * Does not block clicks; combine with `disabled` for that.
    * @default false
    */

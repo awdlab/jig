@@ -76,6 +76,40 @@ test('disabled button does not fire clicks', async ({ page }) => {
   expect((await handle.getOutputLog())['clicked']).toEqual([true]);
 });
 
+test('loading shows a spinner without changing the width or the name', async ({
+  page,
+}, testInfo) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <button jigButton kind="primary" [jigButtonLoading]="inputs().loading">Save</button>
+        <button jigButton kind="secondary" [jigButtonLoading]="inputs().loading"><span>Save</span></button>
+        <button jigButton kind="primary" disabled [jigButtonLoading]="inputs().loading">Save</button>
+        <button jigButton kind="link" [jigButtonLoading]="inputs().loading">Save</button>`,
+      imports: ['button'],
+    },
+    { inputs: { loading: false } }
+  );
+  const buttons = page.getByRole('button', { name: 'Save' });
+  const widths = () =>
+    buttons.evaluateAll(all => all.map(button => button.getBoundingClientRect().width));
+  const before = await widths();
+
+  await handle.setInputs({ loading: true });
+  await expect(buttons).toHaveCount(4);
+  await expect(buttons.first()).toHaveAttribute('aria-busy', 'true');
+  expect(await widths()).toEqual(before);
+  await expectScreenshot(page, testInfo);
+
+  const duration = () =>
+    buttons.first().evaluate(button => getComputedStyle(button, '::after').animationDuration);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(duration).toBe('1s');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(duration).toBe('6s');
+});
+
 test('directive works on anchor elements', async ({ page }) => {
   await loadComponent(
     page,
