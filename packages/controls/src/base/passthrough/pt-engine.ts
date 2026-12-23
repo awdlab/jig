@@ -136,18 +136,7 @@ export class JigPtEngine<T extends JigBaseSafe<Name>, Name extends ControlName> 
         );
       });
     }
-    if (classPt.$classes) {
-      const arrayOfClasses = Array.isArray(classPt.$classes)
-        ? classPt.$classes.flatMap(c => c.split(' '))
-        : classPt.$classes.split(' ');
-      arrayOfClasses.forEach(cls => {
-        try {
-          this._elementRef.nativeElement.classList.add(cls);
-        } catch {
-          console.warn(`Could not add class '${cls}' to element`, this._elementRef.nativeElement);
-        }
-      });
-    }
+    this._elementRef.nativeElement.classList.add(...splitClasses(classPt.$classes));
     if (classPt.$listeners) {
       objectKeys(classPt.$listeners).forEach(eventName => {
         const handler = classPt.$listeners?.[eventName];
@@ -172,21 +161,7 @@ export class JigPtEngine<T extends JigBaseSafe<Name>, Name extends ControlName> 
         this._elementRef.nativeElement.removeAttribute(key as string);
       });
     }
-    if (classPt.$classes) {
-      const arrayOfClasses = Array.isArray(classPt.$classes)
-        ? classPt.$classes.flatMap(c => c.split(' '))
-        : classPt.$classes.split(' ');
-      arrayOfClasses.forEach(cls => {
-        try {
-          this._elementRef.nativeElement.classList.remove(cls);
-        } catch {
-          console.warn(
-            `Could not remove class '${cls}' from element`,
-            this._elementRef.nativeElement
-          );
-        }
-      });
-    }
+    this._elementRef.nativeElement.classList.remove(...splitClasses(classPt.$classes));
     if (classPt.$listeners) {
       objectKeys(classPt.$listeners).forEach(eventName => {
         const listener = classPt.$listeners?.[eventName];
@@ -197,4 +172,9 @@ export class JigPtEngine<T extends JigBaseSafe<Name>, Name extends ControlName> 
       });
     }
   }
+}
+
+/** Splits `$classes` at any white space, like a `class` attribute. */
+function splitClasses(classes: PassthroughValue['$classes']): string[] {
+  return [classes ?? []].flat().flatMap(c => c.split(/\s+/).filter(Boolean));
 }
