@@ -3,6 +3,7 @@ export const en = {
     today: 'Today',
     selectYear: 'Select year',
     selectMonth: 'Select month',
+    selectTime: 'Select time',
     previousMonth: 'Previous month',
     nextMonth: 'Next month',
     weekdays: {

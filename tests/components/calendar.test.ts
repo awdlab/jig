@@ -2,7 +2,11 @@ import test, { expect } from '@playwright/test';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';
-import { JigCalendarHarness, JigMaskInputHarness } from '@awdlab/jig-playwright';
+import {
+  JigCalendarHarness,
+  JigMaskInputHarness,
+  JigTimeInputHarness,
+} from '@awdlab/jig-playwright';
 import { expectNoA11yViolations } from '../helper/axe';
 
 test('IO', async ({ page }, testInfo) => {
@@ -407,6 +411,24 @@ test('accessibility (axe)', async ({ page }) => {
   // require the user to read.
   await expectNoA11yViolations(page, { disableRules: ['color-contrast'] });
 });
+
+for (const native of ['never', 'always']) {
+  test(`the time field has an accessible name with native="${native}"`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `<jig-calendar native="${native}" [inline]="true" [showTime]="true" [value]="inputs().value" />`,
+        imports: ['calendar'],
+      },
+      { inputs: { value: new Date(2025, 7, 18, 9, 30) } }
+    );
+    const { mask, native: nativeField } = new JigTimeInputHarness(
+      page.locator('jig-calendar jig-time-input')
+    );
+    const field = native === 'never' ? mask.proxy : nativeField.locator;
+    await expect(field).toHaveAccessibleName('Select time');
+  });
+}
 
 test('rtl', async ({ page }, testInfo) => {
   await useRtl(page);

@@ -1,4 +1,5 @@
-import { booleanAttribute, Component, computed, input, output } from '@angular/core';
+import { booleanAttribute, Component, computed, inject, input, output } from '@angular/core';
+import { I18n } from '@awdlab/jig/i18n';
 import { JigInputField } from '@awdlab/jig/input-field';
 import { type JigNativePicker, JigTimeInput } from '@awdlab/jig/time-input';
 
@@ -22,6 +23,8 @@ export class JigCalendarTime {
   public readonly native = input<JigNativePicker>('auto');
   /** Emitted with the new date when the time is edited, or `null` when cleared. */
   public readonly timeChange = output<Date | null>();
+
+  protected readonly i18n = inject(I18n).translations;
 
   protected readonly value = computed(() => {
     const date = this.currentValue();
