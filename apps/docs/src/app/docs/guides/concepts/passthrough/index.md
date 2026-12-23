@@ -9,7 +9,7 @@ For each scope you provide a value with any of four keys:
 
 ```ts
 type PassthroughValue = {
-  $styles?: Partial<CSSStyleDeclaration>; // inline styles
+  $styles?: Partial<CSSStyleDeclaration> & { [key: `--${string}`]: string }; // inline styles
   $attributes?: Record<string, string>; // static attributes
   $classes?: string | string[]; // added to classList
   $listeners?: Partial<EventListenerMap>; // addEventListener handlers
@@ -52,7 +52,8 @@ The examples below all use an inline `jig-calendar` — a control that composes 
 ### Styles
 
 Push inline styles into any scope. Here a booking UI brands the selected day as a primary
-pill and enlarges the day cells for touch.
+pill and enlarges the day cells for touch. Custom properties work too, for example
+`$styles: { '--icon-size': '10px' }`.
 
 {{ demo: Demo_Pt_Styles }}
 
