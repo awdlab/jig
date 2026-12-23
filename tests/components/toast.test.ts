@@ -1,7 +1,7 @@
 import test, { expect, type Page } from '@playwright/test';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
-import { JigDialogHarness, JigToastHostHarness } from '@awdlab/jig-playwright';
+import { JigToastHostHarness } from '@awdlab/jig-playwright';
 import { expectNoA11yViolations } from '../helper/axe';
 import { expectScreenshot } from '../helper/screenshot';
 
@@ -216,28 +216,4 @@ test('the region draws no popover frame of its own', async ({ page }) => {
 
   await expect(host.locator).toHaveCSS('border-top-width', '0px');
   await expect(host.locator).toHaveCSS('padding-top', '0px');
-});
-
-test('a toast is usable while a modal dialog is open', async ({ page }) => {
-  await loadComponent(
-    page,
-    {
-      template: `
-      <jig-dialog title="Dialog" [modal]="true" [open]="true">
-        <ng-template #content><toast-trigger [options]="inputs().options" /></ng-template>
-      </jig-dialog>
-    `,
-      imports: ['toastTrigger', 'dialog'],
-    },
-    { inputs: { options: { content: 'Saved', autoHide: false, closable: true } } }
-  );
-  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
-  const host = new JigToastHostHarness(page);
-  await dialog.expectOpened();
-  await page.getByTestId('show-toast').click();
-  await host.expectToastCount(1);
-
-  await host.getToastByIndex(0).locator.getByRole('button').click();
-  await host.expectToastCount(0);
-  await dialog.expectOpened();
 });

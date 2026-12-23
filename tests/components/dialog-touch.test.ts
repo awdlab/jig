@@ -1,6 +1,6 @@
 import test, { expect } from '@playwright/test';
 
-import { JigDialogHarness } from '@awdlab/jig-playwright';
+import { JigDialogHarness, JigSnackbarHostHarness } from '@awdlab/jig-playwright';
 
 import { expectOutput, loadComponent } from '../helper/load-component';
 
@@ -44,4 +44,26 @@ test('a backdrop tap closes the modal and never reaches the page behind', async 
   await dialog.expectOpened(false);
   await expectOutput(handle, 'open', [false]);
   expect((await handle.getOutputLog())['behind']).toBeUndefined();
+});
+
+test('a tap on a snackbar in front of the modal does not close it', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `<snackbar-trigger [options]="{ content: 'Saved', autoHide: false, closable: true }" /> ${MODAL_TEMPLATE}`,
+      imports: ['dialog', 'snackbarTrigger'],
+    },
+    { inputs: { title: 'My Dialog', open: true, closeBy: 'any' } }
+  );
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  const host = new JigSnackbarHostHarness(page);
+  await dialog.expectOpened();
+  // The trigger is inert behind the modal, but a script can still click it.
+  await page.getByTestId('show-snackbar').evaluate((button: HTMLElement) => button.click());
+
+  const snackbar = host.getSnackbarByIndex();
+  await snackbar.content.tap();
+  await snackbar.closeButton.tap();
+  await host.expectSnackbarCount(0);
+  await dialog.expectOpened();
 });

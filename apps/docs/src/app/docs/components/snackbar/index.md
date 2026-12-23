@@ -26,9 +26,9 @@ politely (`role="status"`), a visually-hidden severity prefix conveys the color'
 meaning, `Escape` dismisses a closable snackbar, and focus returns to where it
 was on close.
 
-While a modal `jig-dialog` is open, the snackbars move into that dialog so they stay
-usable, and back when it closes. A native `<dialog>` you open with `showModal()`
-yourself makes them inert.
+A snackbar shown while a modal dialog is open appears in front of that dialog and can
+be used without closing it. One that was already there when the dialog opened stays
+behind it until the dialog closes or another snackbar is shown.
 
 ### Basic Usage
 

@@ -8,8 +8,6 @@ import {
   untracked,
 } from '@angular/core';
 
-import { addOpenModal, removeOpenModal } from './open-modals';
-
 import type { Openable } from './openable';
 
 /**
@@ -94,7 +92,6 @@ export class OverlayLifecycle {
   private readonly _options: OverlayLifecycleOptions;
   private readonly _phase = signal<OverlayPhase>('closed');
   private _destroyed = false;
-  private _openModal: HTMLElement | null = null;
 
   /** Current phase. */
   public readonly phase = this._phase.asReadonly();
@@ -112,10 +109,7 @@ export class OverlayLifecycle {
 
     const injector = options.injector;
     const destroyRef = injector?.get(DestroyRef) ?? inject(DestroyRef);
-    destroyRef.onDestroy(() => {
-      this._destroyed = true;
-      this.releaseModal();
-    });
+    destroyRef.onDestroy(() => (this._destroyed = true));
 
     // Follows the open predicate or `open` model untracked, so phase writes in show/hide cannot re-run the effect.
     const isOpen = options.openWhen ?? options.control?.open;
@@ -224,8 +218,6 @@ export class OverlayLifecycle {
 
     if (mode === 'modal') {
       (element as HTMLDialogElement).showModal();
-      this._openModal = element;
-      addOpenModal(element);
     } else {
       // togglePopover over showPopover: a reopen during a deferred hide would still be
       // showing, and showPopover throws on that.
@@ -244,16 +236,8 @@ export class OverlayLifecycle {
     });
   }
 
-  private releaseModal(): void {
-    if (this._openModal) {
-      removeOpenModal(this._openModal);
-      this._openModal = null;
-    }
-  }
-
   /** Phase entered `closing`: sync the control's model and emit `closing`. */
   private startClosing(silent: boolean): void {
-    this.releaseModal();
     this.notify(() => {
       const control = this._options.control;
       control?.open.set(false);

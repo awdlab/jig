@@ -2,9 +2,9 @@ import { Component, ElementRef, inject, viewChildren } from '@angular/core';
 import { JigBase, provideSelf } from '@awdlab/jig/base';
 import { I18n } from '@awdlab/jig/i18n';
 import {
-  keepInTopmostModal,
   NotificationRegionController,
   OverlayLifecycle,
+  placeInTopmostModal,
 } from '@awdlab/jig/utils-ng';
 import { snackbarControlTemplate } from '@awdlab/jig-themes/templates/snackbar';
 
@@ -69,7 +69,7 @@ export class JigSnackbarHost extends JigBase<'snackbar'> {
 
   constructor() {
     super();
-    keepInTopmostModal(this._el.nativeElement, () => this.snackbars().length > 0);
+    placeInTopmostModal(this._el.nativeElement, this.snackbars);
   }
 
   protected removeSnackbar(id: number): void {

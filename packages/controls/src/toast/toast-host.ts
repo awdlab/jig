@@ -2,9 +2,9 @@ import { Component, ElementRef, inject, viewChildren } from '@angular/core';
 import { JigBase, provideSelf } from '@awdlab/jig/base';
 import { I18n } from '@awdlab/jig/i18n';
 import {
-  keepInTopmostModal,
   NotificationRegionController,
   OverlayLifecycle,
+  placeInTopmostModal,
 } from '@awdlab/jig/utils-ng';
 import { toastControlTemplate } from '@awdlab/jig-themes/templates/toast';
 
@@ -63,7 +63,7 @@ export class JigToastHost extends JigBase<'toast'> {
 
   constructor() {
     super();
-    keepInTopmostModal(this._el.nativeElement, () => this.toasts().length > 0);
+    placeInTopmostModal(this._el.nativeElement, this.toasts);
   }
 
   protected removeToast(id: number): void {
