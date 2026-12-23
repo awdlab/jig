@@ -31,10 +31,10 @@ test('names a select-button group by id and focuses its selected button', async 
     imports: ['for', 'selectButton'],
   });
 
-  await expect(page.getByRole('group', { name: 'View' })).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'View' })).toBeVisible();
 
   await page.locator('label').click();
-  await expect(page.getByRole('switch', { name: 'Grid' })).toBeFocused();
+  await expect(page.getByRole('radio', { name: 'Grid' })).toBeFocused();
   await expectNoA11yViolations(page);
 });
 
@@ -126,8 +126,8 @@ test('a wrapping label leaves focus on the clicked option', async ({ page }) => 
     imports: ['for', 'selectButton'],
   });
 
-  await page.getByRole('switch', { name: 'Grid' }).click();
-  await expect(page.getByRole('switch', { name: 'Grid' })).toBeFocused();
+  await page.getByRole('radio', { name: 'Grid' }).click();
+  await expect(page.getByRole('radio', { name: 'Grid' })).toBeFocused();
 });
 
 test('an unlabelled color-picker trigger keeps a fallback name', async ({ page }) => {

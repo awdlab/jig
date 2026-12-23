@@ -167,6 +167,7 @@ export class JigSwipeView extends SwipeViewTemplates {
   protected readonly _track = new SwipeTrack({
     element: () => this._trackElement().nativeElement,
     page: () => this._position() - this._rest(),
+    moving: () => this._moving(),
     blocked: () => this.disabled(),
     canPage: direction => this.canPage(direction),
     started: () => {
@@ -197,7 +198,7 @@ export class JigSwipeView extends SwipeViewTemplates {
       // Browsers only wait for a swipe to claim the touch if such a listener exists before the finger lands.
       this.element.nativeElement.addEventListener('touchmove', () => undefined, { passive: false });
     }
-    inject(DestroyRef).onDestroy(() => this._track.destroy());
+    inject(DestroyRef).onDestroy(() => this._track.release());
   }
 
   /** Glides to the next (`1`) or previous (`-1`) page; does nothing past the first or last one. */
@@ -221,6 +222,7 @@ export class JigSwipeView extends SwipeViewTemplates {
   /** Shows the page beside the current one and glides to it from wherever the view is. */
   private page(direction: 1 | -1, speed = 0): void {
     const focused = this._trackElement().nativeElement.contains(this._document.activeElement);
+    this._track.release();
     this._target = this._position() + direction;
     this._position.set(this._target);
     this._moving.set(true);

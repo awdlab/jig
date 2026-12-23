@@ -1,8 +1,14 @@
 <jig-button-group
+  [attr.role]="allowUnselect() ? 'group' : 'radiogroup'"
   [orientation]="orientation()"
   [attr.aria-label]="label()"
   [attr.aria-labelledby]="labelledBy()"
+  [attr.aria-readonly]="!allowUnselect() && readonly() ? 'true' : null"
+  [attr.aria-disabled]="disabled() ? 'true' : null"
+  [attr.aria-invalid]="!allowUnselect() && invalidState() ? 'true' : null"
+  [attr.aria-required]="!allowUnselect() && requiredState() ? 'true' : null"
   [id]="inputId()"
+  (itemNavigated)="onItemNavigated($event)"
   [ptInt]="this"
   [ptDep]="'group'"
 >
@@ -11,6 +17,7 @@
       [label]="maybeCallback(item.label)"
       [icon]="item.icon"
       [fixedWidth]="true"
+      [semantics]="allowUnselect() ? 'pressed' : 'radio'"
       (valueChange)="valueChange(item.value)"
       [value]="value() === item.value"
       [readonly]="readonly() || (value() === item.value && !allowUnselect())"

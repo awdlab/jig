@@ -35,8 +35,8 @@ export class JigSelectButton<V> extends ValueControlBase<'selectButton', V> {
    */
   public readonly options = input.required<readonly JigActionItemFlat<JigItem<unknown, V>>[]>();
   /**
-   * When `true`, allows unselecting the currently selected option by clicking on it again.
-   * If `false`, clicking on the selected option will not change the selection.
+   * When `true`, clicking the selected option again clears the value to `null`, and the options are
+   * exposed as pressed buttons. When `false`, they form a radio group in which arrow keys select.
    * @default false
    */
   public readonly allowUnselect = input(false, { transform: booleanAttribute });
@@ -59,10 +59,25 @@ export class JigSelectButton<V> extends ValueControlBase<'selectButton', V> {
   }
 
   protected valueChange(value: V) {
-    if (this.value() === value && !this.allowUnselect()) {
+    const selected = this.value() === value;
+    if (selected && !this.allowUnselect()) {
       return;
     }
-    this.value.set(value);
+    this.value.set(selected ? (null as V) : value);
     this.markTouched();
+  }
+
+  /** Selection follows the arrow keys, as in a radio group. */
+  protected onItemNavigated(element: HTMLElement) {
+    if (this.allowUnselect() || this.readonly() || this.disabled()) {
+      return;
+    }
+    const index = this._toggles().findIndex(toggle =>
+      toggle.element.nativeElement.contains(element)
+    );
+    const option = this.options()[index];
+    if (option) {
+      this.valueChange(option.value);
+    }
   }
 }

@@ -32,14 +32,14 @@ export const toggleButtonStyles = createThemePart({
           cursor: default;
           opacity: 0.5;
         }
-        &[aria-readonly='true'] {
+        &[data-readonly] {
           cursor: default;
         }
         &:focus-visible {
           ${focusRingStyles(v)}
         }
       }
-      ${c('root')} ${c('button')}:hover:not(:disabled):not([aria-readonly='true']) {
+      ${c('root')} ${c('button')}:hover:not(:disabled):not([data-readonly]) {
         background-color: ${v('color.accent.base')};
         color: ${v('color.accent.foreground')};
       }

@@ -12,9 +12,10 @@ picking a button replaces the previous choice.
 
 {{ demo: Demo_SelectButton_Base }}
 
-By default clicking the already-selected option does nothing. Set
-**`allowUnselect`** to `true` to let a second click on the active option clear
-the selection.
+By default the options form a radio group: clicking the already-selected option
+does nothing, and arrow keys select as they move. Set **`allowUnselect`** to
+`true` to let a second click on the active option clear the value to `null`; the
+options are then independent pressed buttons, and arrow keys only move focus.
 
 `orientation` accepts `'auto'` (default), `'horizontal'`, or `'vertical'`; in
 `auto` mode it lays out horizontally and falls back to vertical when the buttons
