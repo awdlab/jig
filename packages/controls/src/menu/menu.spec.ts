@@ -1,6 +1,6 @@
 import { Component, signal, viewChild } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideJigControls } from '@awdlab/jig/api/ng';
 import { withDefaultIcons } from '@awdlab/jig/default-icons';
 import { nova } from '@awdlab/jig-themes/nova';
@@ -40,7 +40,7 @@ describe('jig-menu toggle', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: '**', children: [] }]),
         provideJigControls(
           { theme: { preset: nova }, disableAnimations: true },
           withDefaultIcons()
@@ -125,5 +125,61 @@ describe('jig-menu toggle', () => {
     expect(document.activeElement).toBe(items[2]);
     press('ArrowUp');
     expect(document.activeElement).toBe(items[0]);
+  });
+
+  it('marks checkable items with their role and state', async () => {
+    const { fixture, menu } = setup();
+    const query = (id: string) =>
+      [...fixture.nativeElement.querySelectorAll('[role^="menuitem"]')].find(
+        (x: HTMLElement) => x.textContent?.trim() === id
+      ) as HTMLElement;
+    const state = (id: string) => [
+      query(id).getAttribute('role'),
+      query(id).getAttribute('aria-checked'),
+    ];
+    const items = (byName: boolean): MenuItem[] => [
+      { id: 'name', label: 'Name', type: 'radio', checked: byName },
+      { id: 'date', label: 'Date', type: 'radio', checked: !byName },
+      { id: 'hidden', label: 'Hidden', checked: false },
+      { id: 'unset', label: 'Unset', type: 'checkbox' },
+      { id: 'plain', label: 'Plain' },
+    ];
+    fixture.componentInstance.items.set(items(true));
+    menu.show();
+    await settle(fixture);
+
+    expect(state('Name')).toEqual(['menuitemradio', 'true']);
+    expect(state('Date')).toEqual(['menuitemradio', 'false']);
+    expect(state('Hidden')).toEqual(['menuitemcheckbox', 'false']);
+    expect(state('Unset')).toEqual(['menuitemcheckbox', 'false']);
+    expect(state('Plain')).toEqual(['menuitem', null]);
+    expect(query('Plain').querySelector('jig-icon')).toBeNull();
+
+    fixture.componentInstance.items.set(items(false));
+    await settle(fixture);
+    expect(state('Name')).toEqual(['menuitemradio', 'false']);
+    expect(state('Date')).toEqual(['menuitemradio', 'true']);
+  });
+
+  it('marks the item of the current route', async () => {
+    const { fixture, menu } = setup();
+    await TestBed.inject(Router).navigateByUrl('/docs/menu?tab=api#top');
+    fixture.componentInstance.items.set([
+      { id: 'home', label: 'Home', route: '/' },
+      { id: 'docs', label: 'Docs', route: '/docs' },
+      { id: 'menu', label: 'Menu', route: '/docs/menu' },
+      { id: 'plain', label: 'Plain' },
+    ]);
+    menu.show();
+    await settle(fixture);
+
+    const current = () =>
+      [...fixture.nativeElement.querySelectorAll('[aria-current="page"]')].map((x: HTMLElement) =>
+        x.textContent?.trim()
+      );
+    await vi.waitFor(() => expect(current()).toEqual(['Menu']));
+
+    await TestBed.inject(Router).navigateByUrl('/docs');
+    await vi.waitFor(() => expect(current()).toEqual(['Docs']));
   });
 });

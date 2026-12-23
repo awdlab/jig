@@ -30,6 +30,7 @@ export const JIG_ICON_KEYS = [
   'hint-warning',
   'hint-error',
   'input-clear',
+  'menu-checked',
   'menu-submenu',
   'paginator-previous',
   'paginator-next',

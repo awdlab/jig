@@ -75,26 +75,40 @@
       (allClosed)="doCloseAll()"
       [elementId]="elementId() + '_submenu_' + item.id"
       [openSubmenuOnHover]="appliedOpenSubmenuOnHover()"
+      [iconChecked]="iconChecked()"
     />
   } @else {
     <!-- The static tabindex keeps routerLink from managing this button's tab stop itself (it
          bails out when the element already declares one); the binding is the roving value. -->
+    @let checkType = this.checkType(item);
     <button
       type="button"
       #menuItem
-      role="menuitem"
+      [attr.role]="checkType ? 'menuitem' + checkType : 'menuitem'"
+      [attr.aria-checked]="checkType ? !!item.checked : null"
       tabindex="-1"
       [attr.tabindex]="index === tabStopIndex() ? 0 : -1"
       (focus)="focusedIndex.set(index)"
       [jigAutofocus]="open() && autofocus() && index === firstEnabledIndex()"
       [ptInt]="this"
-      [ptClass]="'item'"
+      [ptClass]="{ item: true, 'item-checked': !!checkType && !!item.checked }"
       [disabled]="item.disabled"
       (keydown)="handleKeydown($event)"
       (click)="itemClicked(item, $event)"
       (mouseenter)="closeChildMenus('hover', menuItem)"
       [routerLink]="item.route"
+      routerLinkActive
+      [routerLinkActiveOptions]="currentRouteMatch"
+      ariaCurrentWhenActive="page"
     >
+      @if (checkType) {
+        <jig-icon
+          [ptInt]="this"
+          [ptClass]="'icon-checked'"
+          defaultIcon="menu-checked"
+          [icon]="iconChecked()"
+        />
+      }
       <ng-container *ngTemplateOutlet="itemTemplate(); context: { $implicit: item }" />
     </button>
   }

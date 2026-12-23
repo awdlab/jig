@@ -52,6 +52,7 @@ const JIG_DEFAULT_ICON_REGISTRY: JigIconRegistry = {
   'hint-warning': { icon: tablerAlertTriangle, scale: 1.14 },
   'hint-error': { icon: tablerAlertCircle, scale: 1.14 },
   'input-clear': { icon: tablerX, scale: 1.71 },
+  'menu-checked': { icon: tablerCheck, scale: 1.41 },
   'menu-submenu': { icon: tablerChevronRight, scale: 1.71 },
   'paginator-previous': { icon: tablerChevronLeft, scale: 1.71 },
   'paginator-next': { icon: tablerChevronRight, scale: 1.71 },

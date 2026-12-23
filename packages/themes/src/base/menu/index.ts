@@ -15,6 +15,17 @@ export const menuStyles = createThemePart({
         align-items: center;
         gap: 0.5em;
       }
+      ${c('item')}[aria-current='page'] {
+        font-weight: 600;
+      }
+      /* Unchecked items keep the space, so the labels of a group line up. */
+      ${c('icon-checked')} {
+        flex-shrink: 0;
+        visibility: hidden;
+      }
+      ${c('item-checked')} ${c('icon-checked')} {
+        visibility: visible;
+      }
       ${c('item-icon')} {
         flex-shrink: 0;
       }

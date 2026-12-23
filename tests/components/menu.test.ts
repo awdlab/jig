@@ -265,6 +265,32 @@ test('accessibility (axe)', async ({ page }) => {
   await expectNoA11yViolations(page);
 });
 
+const CHECKED_ITEMS = [
+  { id: 'name', label: 'Name', type: 'radio', checked: true },
+  { id: 'date', label: 'Date', type: 'radio', checked: false },
+  { separator: true },
+  { id: 'hidden', label: 'Hidden files', checked: true },
+];
+
+test('checked items expose their state and show a check mark', async ({ page }) => {
+  await loadComponent(
+    page,
+    { template: `<jig-menu [items]="inputs().items" />`, imports: ['menu'] },
+    { inputs: { items: CHECKED_ITEMS } }
+  );
+
+  const menu = rootMenu(page);
+  const name = menu.getItemByLabel('Name');
+  const date = menu.getItemByLabel('Date');
+  await expect(name).toHaveRole('menuitemradio');
+  await expect(name).toBeChecked();
+  await expect(name.locator('jig-icon')).toBeVisible();
+  await expect(date).not.toBeChecked();
+  await expect(date.locator('jig-icon')).toBeHidden();
+  await expect(menu.getItemByLabel('Hidden files')).toHaveRole('menuitemcheckbox');
+  await expectNoA11yViolations(page);
+});
+
 test('visual', async ({ page }, testInfo) => {
   await loadComponent(
     page,
