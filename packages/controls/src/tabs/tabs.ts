@@ -152,7 +152,7 @@ export class JigTabs extends TabsTemplates implements AfterViewInit {
     super();
 
     afterRenderEffect(() => {
-      if (!this.activeTab() || !this._tabs().find(tab => tab.safeTabId() === this.activeTab())) {
+      if (!this.activeTab() || !this._tabs().some(tab => tab.tabId() === this.activeTab())) {
         this.activeTab.set(this._tabs()[0]?.tabId() ?? '');
       }
     });

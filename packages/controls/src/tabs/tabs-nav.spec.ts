@@ -31,6 +31,21 @@ class NavTabsHost {
   active = signal('overview');
 }
 
+// Static tabs share the host's view with `jig-tabs`, so their render effects run after its own.
+@Component({
+  imports: [JigTabs, JigTab],
+  template: `
+    <jig-tabs [activeTab]="active()" (activeTabChange)="emitted.push($event)">
+      <jig-tab tabId="a"><ng-template #header>A</ng-template></jig-tab>
+      <jig-tab tabId="b"><ng-template #header>B</ng-template></jig-tab>
+    </jig-tabs>
+  `,
+})
+class StaticTabsHost {
+  active = signal('b');
+  emitted: string[] = [];
+}
+
 describe('tabs as navigation (no tab content)', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -68,5 +83,24 @@ describe('tabs as navigation (no tab content)', () => {
     f.componentInstance.active.set('settings');
     f.detectChanges();
     expect(selected()?.textContent?.trim()).toBe('Settings');
+  });
+
+  it('keeps an initial activeTab other than the first tab', async () => {
+    const f = TestBed.createComponent(StaticTabsHost);
+    await f.whenStable();
+    const host: HTMLElement = f.nativeElement;
+
+    expect(host.querySelector('[aria-selected="true"]')?.textContent?.trim()).toBe('B');
+    expect(f.componentInstance.emitted).toEqual([]);
+  });
+
+  it('falls back to the first tab when no tab has the initial activeTab', async () => {
+    const f = TestBed.createComponent(StaticTabsHost);
+    f.componentInstance.active.set('missing');
+    await f.whenStable();
+    const host: HTMLElement = f.nativeElement;
+
+    expect(host.querySelector('[aria-selected="true"]')?.textContent?.trim()).toBe('A');
+    expect(f.componentInstance.emitted).toEqual(['a']);
   });
 });
