@@ -247,11 +247,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
       const parts = this._parts();
       if (!parts) return;
       const vals = this.values();
-      if (isComplete(parts, vals)) {
-        this.value.set(serialize(parts, vals));
-      } else {
-        this.value.set(null);
-      }
+      this.value.set(isComplete(parts, vals) ? serialize(parts, vals) : null);
     });
 
     // Wire DOM events on the proxy input.
@@ -293,8 +289,17 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
   /** Clears every section (invoked by a surrounding field's clear button). */
   public override clearValue(): boolean {
     if (this.disabled() || this.readonly()) return false;
-    this.values.set([]);
+    this._setValues([]);
     return true;
+  }
+
+  /** Applies user input, writing {@link value} within the event so a form read right after sees it. */
+  private _setValues(values: string[]): void {
+    this.values.set(values);
+    const parts = this._parts();
+    if (parts) {
+      this.value.set(isComplete(parts, values) ? serialize(parts, values) : null);
+    }
   }
 
   /** Field ordinal of the section nearest `clientX`, or -1 when there are none. */
@@ -316,7 +321,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
     if (event.inputType === 'insertFromPaste' || event.inputType === 'insertFromDrop') {
       const r = event.data ? paste(parts, event.data) : null;
       if (r) {
-        this.values.set(r.values);
+        this._setValues(r.values);
         // Advance to the next empty section or stay on last
         const fields = this._fields();
         const nextEmpty = r.values.findIndex(v => v === '');
@@ -337,7 +342,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
         // Immutable update of the values array
         const newValues = [...this.values()];
         newValues[ord] = r.value;
-        this.values.set(newValues);
+        this._setValues(newValues);
         if (r.advance) {
           this.rovingGroup().next();
         }
@@ -367,7 +372,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
           // fields after the newly-emptied one are also cleared.
           const newValues = [...this.values()];
           newValues[ord] = '';
-          this.values.set(truncateGaps(newValues));
+          this._setValues(truncateGaps(newValues));
         }
         break;
       }
@@ -383,7 +388,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
         const newVal = stepSection(f, this.values()[ord] ?? '', dir);
         const newValues = [...this.values()];
         newValues[ord] = newVal;
-        this.values.set(newValues);
+        this._setValues(newValues);
         this.liveAnnouncement.set(`${this._label(f.name)}: ${newVal}`);
         break;
       }
