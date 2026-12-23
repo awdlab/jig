@@ -14,7 +14,7 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { type IsActiveMatchOptions, RouterLink, RouterLinkActive } from '@angular/router';
 import {
   type Anchor,
   inlineArrowStep,
@@ -37,7 +37,7 @@ import { menuControlTemplate } from '@awdlab/jig-themes/templates/menu';
 
 import { MenuTemplates } from './menu-templates';
 
-import type { MenuItem } from './types';
+import type { MenuItem, MenuItemDefault } from './types';
 import type { Placement } from '@floating-ui/dom';
 import type { IconType } from '@awdlab/jig-custom-types';
 
@@ -46,7 +46,16 @@ import type { IconType } from '@awdlab/jig-custom-types';
  */
 @Component({
   selector: 'jig-menu',
-  imports: [JigPt, NgTemplateOutlet, JigTemplate, JigAutofocus, JigPopover, JigIcon, RouterLink],
+  imports: [
+    JigPt,
+    NgTemplateOutlet,
+    JigTemplate,
+    JigAutofocus,
+    JigPopover,
+    JigIcon,
+    RouterLink,
+    RouterLinkActive,
+  ],
   templateUrl: './menu.html',
 
   providers: [provideSelf(JigMenu)],
@@ -84,6 +93,10 @@ export class JigMenu extends MenuTemplates implements Openable {
    */
   public readonly iconSubmenuIndicator = input<IconType>();
   /**
+   * Icon type for the check mark of checked items. If not set, a default icon will be used.
+   */
+  public readonly iconChecked = input<IconType>();
+  /**
    * Whether this menu is a submenu. Used internally.
    * @internal
    */
@@ -115,6 +128,12 @@ export class JigMenu extends MenuTemplates implements Openable {
   public readonly open = model(false);
 
   protected readonly maybeCallback = maybeCallback;
+  protected readonly currentRouteMatch: IsActiveMatchOptions = {
+    paths: 'exact',
+    queryParams: 'ignored',
+    fragment: 'ignored',
+    matrixParams: 'ignored',
+  };
 
   /**
    * Roving focus: exactly one item is a tab stop, the arrow keys move focus between them.
@@ -280,6 +299,10 @@ export class JigMenu extends MenuTemplates implements Openable {
       }
       this.allClosed.emit();
     });
+  }
+
+  protected checkType(item: MenuItemDefault) {
+    return item.type ?? (item.checked === undefined ? null : 'checkbox');
   }
 
   protected itemClicked(item: MenuItem, event: Event) {

@@ -37,7 +37,10 @@ export class JigMenuHarness extends JigHarness {
 
   /** A menu item of this menu or one of its open submenus, by accessible name. */
   public getItemByLabel(label: string): Locator {
-    return this.locator.getByRole('menuitem', { name: label });
+    return this.locator
+      .getByRole('menuitem', { name: label })
+      .or(this.locator.getByRole('menuitemradio', { name: label }))
+      .or(this.locator.getByRole('menuitemcheckbox', { name: label }));
   }
 
   public async openChildMenuByIndex(index: number) {

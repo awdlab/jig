@@ -46,3 +46,19 @@ expose `aria-haspopup="menu"` and `aria-expanded`.
 Insert a `{ separator: true }` entry to render a divider between groups of items.
 
 {{ demo: Demo_Menu_Separator }}
+
+### Checked Items
+
+Give an item a `type` to turn it into a choice: `radio` for one of several,
+`checkbox` for an on/off setting. `checked` shows the check mark and tells screen
+readers the state; an item with `checked` but no `type` is a checkbox. The menu
+never changes `checked` itself, so update it in the item's `callback`. Put a
+separator around each group of radio items. Replace the check mark with
+`iconChecked`. Items with `children` cannot be checked.
+
+{{ demo: Demo_Menu_Checked }}
+
+### Current Page
+
+An item whose `route` is the current page is marked with `aria-current="page"` and
+bold text. Only the exact path counts; query parameters and the fragment are ignored.

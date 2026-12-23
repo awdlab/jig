@@ -1,5 +1,6 @@
 import { JigDocsMenuPlayground } from './playground';
 import { Demo_Menu_Base } from '../../../demos/menu/base';
+import { Demo_Menu_Checked } from '../../../demos/menu/checked';
 import { Demo_Menu_ContextMenu } from '../../../demos/menu/context-menu';
 import { Demo_Menu_Popover } from '../../../demos/menu/popover';
 import { Demo_Menu_Separator } from '../../../demos/menu/separator';
@@ -20,6 +21,7 @@ export const MenuPage: JigDocsPage = {
       mdFile: 'components/menu/index.md',
       components: [
         Demo_Menu_Base,
+        Demo_Menu_Checked,
         Demo_Menu_ContextMenu,
         Demo_Menu_Popover,
         Demo_Menu_Separator,

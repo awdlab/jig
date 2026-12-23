@@ -87,6 +87,7 @@ const ICON_MAPPINGS: IconMapping[] = [
   },
   { key: 'filter-remove', importName: 'tablerX', importPath: '@iconify/icons-tabler/x.js' },
   { key: 'input-clear', importName: 'tablerX', importPath: '@iconify/icons-tabler/x.js' },
+  { key: 'menu-checked', importName: 'tablerCheck', importPath: '@iconify/icons-tabler/check.js' },
   {
     key: 'menu-submenu',
     importName: 'tablerChevronRight',

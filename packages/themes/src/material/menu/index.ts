@@ -51,6 +51,9 @@ export const menuStyles = createThemePart({
           background: transparent;
         }
       }
+      ${c('item')}[aria-current='page'] {
+        font-weight: 600;
+      }
       ${c('item-opened')} {
         background: color-mix(in srgb, ${v('color.primary.500')} 12%, transparent);
       }
