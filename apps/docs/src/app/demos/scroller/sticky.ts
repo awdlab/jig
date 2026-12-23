@@ -8,7 +8,14 @@ import { exampleData } from '../../utils/sample-data/data';
   imports: [JigScroller, JigTemplate, JigScrollerItem],
   selector: 'jig-demo-scroller-sticky',
   template: `
-    <jig-scroller #scroller style="height: 300px" [items]="items" [fieldSticky]="'items'">
+    <jig-scroller
+      #scroller
+      focusable
+      label="Grouped items"
+      style="height: 300px"
+      [items]="items"
+      [fieldSticky]="'items'"
+    >
       <ng-template #item [jigTemplate]="scroller.templateTypes.item" let-item>
         <span [jigScrollerItem]="item">
           {{ item.label }}

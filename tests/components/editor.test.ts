@@ -3,6 +3,7 @@ import { JigEditorHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
 import { loadComponent } from '../helper/load-component';
+import { overflows, pressTab } from '../helper/tab';
 import { expectScreenshot } from '../helper/screenshot';
 
 type Handle = Awaited<ReturnType<typeof loadComponent>>;
@@ -34,6 +35,39 @@ test('typing emits the HTML value', async ({ page }) => {
   await editor.type('Hello');
   await editor.expectContent('Hello');
   await expectValue(handle, '<p>Hello</p>');
+});
+
+test('overflowing content adds no tab stop of its own', async ({ page }) => {
+  const inputs = { value: '<p>Line</p>'.repeat(40), readonly: false, disabled: false };
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<button id="before">Before</button><div style="display: grid; height: 14rem">${TEMPLATE}</div>`,
+      imports: ['editor'],
+    },
+    { inputs }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  const scroller = editor.content.locator('..');
+  await expect.poll(() => scroller.evaluate(overflows)).toBe(true);
+
+  for (const readonly of [false, true]) {
+    await test.step(readonly ? 'readonly' : 'editable', async () => {
+      await handle.setInputs({ ...inputs, readonly });
+      await expect(editor.content).toHaveAttribute('contenteditable', String(!readonly));
+      // The last toolbar button is the stop before the document while the toolbar is enabled.
+      const before = readonly ? page.locator('#before') : editor.toolbar.getByRole('button').last();
+      await before.focus();
+      await pressTab(page);
+      await expect(editor.content).toBeFocused();
+    });
+  }
+
+  await test.step('disabled content keeps the native stop', async () => {
+    await handle.setInputs({ ...inputs, disabled: true });
+    await expect(scroller).not.toHaveAttribute('tabindex');
+  });
 });
 
 test('toolbar formats the selection and reports its state', async ({ page }, testInfo) => {

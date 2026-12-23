@@ -8,7 +8,7 @@ import { exampleData } from '../../utils/sample-data/data';
   imports: [JigScroller, JigTemplate, JigScrollerItem],
   selector: 'jig-demo-scroller-base',
   template: `
-    <jig-scroller #scroller style="height: 300px" [items]="items">
+    <jig-scroller #scroller focusable label="Items" style="height: 300px" [items]="items">
       <ng-template #item [jigTemplate]="scroller.templateTypes.item" let-item>
         <span [jigScrollerItem]="item">
           {{ item.label }}

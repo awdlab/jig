@@ -1,6 +1,7 @@
 import test, { expect } from '@playwright/test';
 import { JigUploadHarness } from '@awdlab/jig-playwright';
 import { loadComponent } from '../helper/load-component';
+import { overflows, pressTab } from '../helper/tab';
 import { useRtl } from '../helper/direction';
 import { expectNoA11yViolations } from '../helper/axe';
 import { expectScreenshot } from '../helper/screenshot';
@@ -201,4 +202,19 @@ test('rtl', async ({ page }, testInfo) => {
     imports: ['upload'],
   });
   await expectScreenshot(page, testInfo);
+});
+
+test('an overflowing file list adds no tab stop of its own', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-upload><input type="file" multiple /></jig-upload>`,
+    imports: ['upload'],
+  });
+  const upload = new JigUploadHarness(page.locator('jig-upload'));
+  await upload.selectFiles(Array.from({ length: 12 }, (_, i) => textFile(`file-${i}.txt`)));
+  await upload.expectItemCount(12);
+  await expect.poll(() => upload.list.evaluate(overflows)).toBe(true);
+
+  await upload.input.focus();
+  await pressTab(page);
+  await expect(upload.getActionButtonByIndex(0, 'cancel')).toBeFocused();
 });
