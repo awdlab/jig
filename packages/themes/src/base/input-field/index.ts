@@ -9,6 +9,9 @@ export const inputFieldStyles = createThemePart({
       ${c('host')} {
         display: block;
       }
+      ${c('root')}, ${c('label')} {
+        box-sizing: border-box;
+      }
       ${c('root')} {
         cursor: text;
         display: flex;

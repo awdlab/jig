@@ -563,3 +563,31 @@ for (const labelKind of ['in', 'floatIn']) {
     await expect(textarea).toBeFocused();
   });
 }
+
+test('fits its container without a global border-box reset', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <div style="width: 320px">
+        <jig-input-field labelKind="over" [label]="'A label that is far too long for its field '.repeat(3)">
+          <input jigInput />
+        </jig-input-field>
+      </div>`,
+    imports: ['inputField', 'input'],
+  });
+  await page.evaluate(() => {
+    for (const sheet of document.styleSheets) {
+      const index = [...sheet.cssRules].findIndex(
+        rule => rule instanceof CSSStyleRule && rule.selectorText.startsWith('*')
+      );
+      if (index >= 0) sheet.deleteRule(index);
+    }
+  });
+  await expect(page.locator('body')).toHaveCSS('box-sizing', 'content-box');
+
+  const { root, label } = inputField(page);
+  const { width, height } = (await root.boundingBox())!;
+  expect(width).toBe(320);
+  const controlHeight = await root.evaluate(el => parseFloat(getComputedStyle(el).minHeight));
+  expect(height).toBeCloseTo(controlHeight, 0);
+  expect((await label.boundingBox())!.width).toBeLessThanOrEqual(320);
+});
