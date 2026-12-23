@@ -59,6 +59,21 @@ view hides it. To build your own header, call `step(-1)`, `step(1)`, `goToToday(
 
 {{ demo: Demo_Planner_Views }}
 
+### Swiping between months
+
+With `swipe` on, a sideways swipe on a touch screen pages the month view: the neighbouring
+month follows the finger and `date` changes once, when a swipe that pages is released. `step()`,
+and with it the header's buttons, slides too.
+
+- `swipe="full"` shows the neighbouring month with its items. The months next to the shown one
+  are rendered while the browser is idle, so have their items loaded.
+- `swipe="grid"` shows only the days of the neighbouring month and fills in its items once the
+  month has come to rest. Use it when months hold many items.
+
+Neighbouring months render your item templates as well, so avoid fixed `id`s in them.
+
+{{ demo: Demo_Planner_Swipe }}
+
 ### Agenda
 
 The agenda lists the items of the next `agendaDays` days (30 by default) in time order,
@@ -169,7 +184,7 @@ saves.
   drag across empty slots to select a range. Moves snap to `snap` (15 minutes by
   default). Escape cancels a drag.
 - **Touch**: press and hold an item or a slot to start a drag; a short touch
-  scrolls as usual.
+  scrolls as usual, or pages the month view with `swipe` on.
 - **Keyboard**: arrow keys move between slots and days, Shift with the arrow
   keys selects a range in the time grid, and Enter activates it. On an item,
   Shift with the arrow keys moves it and Shift+Alt with the arrow keys resizes

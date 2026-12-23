@@ -1,4 +1,4 @@
-import test, { expect, type Page } from '@playwright/test';
+import test, { expect, type CDPSession, type Page } from '@playwright/test';
 import { JigPlannerHarness, JigPlannerHeaderHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
@@ -41,13 +41,14 @@ const OUTPUTS = [
   `(dayClicked)="output('day', $event.date.toString())"`,
   `(itemActionTriggered)="output('action', $event.item.id + ' ' + $event.action)"`,
   `(viewChange)="output('view', $event)"`,
+  `(dateChange)="output('date', $event?.toString())"`,
 ].join(' ');
 
 /** Loads a header and a planner on 2026-12-15 11:20 UTC; outputs are logged as JSON with ids for items. */
 async function load(
   page: Page,
   inputs: Record<string, unknown> = {},
-  { attrs = '', content = '' }: { attrs?: string; content?: string } = {}
+  { attrs = '', content = '', search }: { attrs?: string; content?: string; search?: string } = {}
 ) {
   await page.clock.setFixedTime(new Date('2026-12-15T11:20:00Z'));
   const bindings = Object.keys(inputs)
@@ -77,7 +78,8 @@ async function load(
           'v => JSON.parse(JSON.stringify(v, (k, x) => (k === "item" && x && x.id ? x.id : x)))'
         ),
       },
-    }
+    },
+    { search }
   );
   return {
     handle,
@@ -578,5 +580,278 @@ test.describe('rtl', () => {
       },
     ]);
     await expectScreenshot(page, testInfo);
+  });
+});
+
+test.describe('swipe', () => {
+  const WIDTH = 1100;
+  const january = '[data-day="2027-01-15"]';
+
+  async function loadMonth(
+    page: Page,
+    swipe: 'full' | 'grid' = 'full',
+    options: { search?: string } = {}
+  ) {
+    const items = `[...${ITEMS}, { id: 'skating', type: 'event', calendarId: 'me', title: 'Skating', start: Temporal.PlainDate.from('2027-01-13') }]`;
+    const loaded = await load(page, { view: 'month', swipe, items: evalValue(items) }, options);
+    await expect(loaded.planner.months).toHaveCount(3);
+    const start = await loaded.planner.shownMonth.boundingBox();
+    const dates = async () => (await loaded.handle.getOutputLog())['date'] ?? [];
+    const left = async () =>
+      ((await loaded.planner.shownMonth.boundingBox())?.x ?? 0) - (start?.x ?? 0);
+    return { ...loaded, dates, left };
+  }
+
+  test('is off by default', async ({ page }) => {
+    const { planner, header } = await load(page, { view: 'month' });
+    await planner.swipe(-600);
+    await header.expectTitle('December 2026');
+    await expect(planner.months).toHaveCount(1);
+  });
+
+  test('the next month follows the finger and shows once released', async ({ page }) => {
+    const { planner, header, dates, left } = await loadMonth(page);
+    await planner.swipe(-500, { release: false });
+    await expect(planner.locator).toHaveAttribute('data-swiping', '');
+    expect(await left()).toBeCloseTo(-500, 0);
+    const next = planner.months.nth(2);
+    expect((await next.boundingBox())?.x).toBeCloseTo(
+      ((await planner.shownMonth.boundingBox())?.x ?? 0) + WIDTH,
+      0
+    );
+    await expect(next.locator('[data-item-id="skating"]')).toHaveCount(1);
+    await expect(next).toHaveAttribute('inert', '');
+    await header.expectTitle('December 2026');
+    expect(await dates()).toEqual([]);
+
+    await planner.touch('pointerup', { x: 50, y: 400 });
+    await header.expectTitle('January 2027');
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    expect(await dates()).toEqual(['2027-01-15']);
+    expect(await left()).toBeCloseTo(0, 0);
+    await expect(planner.item('skating')).toBeVisible();
+    await expect(planner.months).toHaveCount(3);
+  });
+
+  test('a short slow swipe springs back and a flick pages', async ({ page }) => {
+    const { planner, header, dates, left } = await loadMonth(page);
+    await planner.swipe(-300, { hold: 200 });
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    expect(await left()).toBeCloseTo(0, 0);
+    expect(await dates()).toEqual([]);
+    await planner.swipe(300);
+    await header.expectTitle('November 2026');
+  });
+
+  test('a slow drag that catches a moving month does not turn it back', async ({ page }) => {
+    const { planner, header } = await loadMonth(page, 'full', { search: '?animations' });
+    await planner.holdGlide(0.1, () => header.next.click());
+    await planner.swipe(-60, { hold: 200 });
+    await header.expectTitle('January 2027');
+  });
+
+  test('grid shows the items once the month has come to rest', async ({ page }) => {
+    const { planner } = await loadMonth(page, 'grid');
+    await planner.swipe(-500, { release: false });
+    const next = planner.months.nth(2);
+    await expect(next.locator(january)).toHaveCount(1);
+    await expect(next.locator('[data-item-id]')).toHaveCount(0);
+    await expect(planner.item('trip')).toHaveCount(1);
+    await planner.touch('pointerup', { x: 50, y: 400 });
+    await expect(planner.item('skating')).toBeVisible();
+  });
+
+  test('a vertical touch and a second finger are no swipe', async ({ page }) => {
+    const { planner, dates, left } = await loadMonth(page);
+    await planner.touch('pointerdown', { x: 700, y: 300 });
+    await planner.touch('pointermove', { x: 690, y: 340 });
+    await planner.touch('pointermove', { x: 100, y: 340 });
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    await planner.touch('pointerup', { x: 100, y: 340 });
+
+    await planner.swipe(-500, { release: false });
+    await planner.touch('pointerdown', { x: 300, y: 500 }, 2);
+    await planner.touch('pointerup', { x: 200, y: 400 });
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    expect(await left()).toBeCloseTo(0, 0);
+    expect(await dates()).toEqual([]);
+  });
+
+  test('a long press still moves an item', async ({ page }) => {
+    const { handle, planner, header } = await loadMonth(page);
+    const box = await planner.item('retro').boundingBox();
+    const from = { x: (box?.x ?? 0) + 20, y: (box?.y ?? 0) + 8 };
+    await planner.touch('pointerdown', from);
+    await expect(planner.locator).toHaveAttribute('data-dragging', 'move');
+    const to = { x: from.x - WIDTH / 7, y: from.y };
+    await planner.touch('pointermove', to);
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    await planner.touch('pointerup', to);
+    await expectOutput(handle, 'moved', [
+      expect.objectContaining({ item: 'retro' }) as unknown as string,
+    ]);
+    await header.expectTitle('December 2026');
+  });
+
+  test('is mirrored in right-to-left layouts', async ({ page }) => {
+    await useRtl(page);
+    const { planner, header, left } = await loadMonth(page);
+    await planner.swipe(600);
+    await header.expectTitle('January 2027');
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    expect(await left()).toBeCloseTo(0, 0);
+  });
+
+  test('quick swipes and steps in a row all count', async ({ page }) => {
+    const { planner, header, dates, left } = await loadMonth(page, 'full', {
+      search: '?animations',
+    });
+    await page.addStyleTag({
+      content: 'jig-planner { --jig-planner-swipe-duration: 2s !important; }',
+    });
+    await header.next.click();
+    await expect(planner.locator).toHaveAttribute('data-swiping', '');
+    expect(await left()).toBeGreaterThan(0);
+    await planner.swipe(-300);
+    await planner.swipe(-300);
+    await header.next.click();
+    await header.expectTitle('April 2027');
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    expect(await left()).toBeCloseTo(0, 0);
+    expect(await dates()).toHaveLength(4);
+    await expect(planner.months).toHaveCount(3);
+  });
+
+  test('nothing glides under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const { planner, header, left } = await loadMonth(page, 'full', { search: '?animations' });
+    await page.addStyleTag({
+      content: 'jig-planner { --jig-planner-swipe-duration: 60s !important; }',
+    });
+    await header.next.click();
+    await header.expectTitle('January 2027');
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    expect(await left()).toBeCloseTo(0, 0);
+  });
+
+  test('keyboard paging and Today land on the shown month', async ({ page }) => {
+    const { planner, header } = await loadMonth(page);
+    await planner.day('2026-12-31').focus();
+    await page.keyboard.press('PageDown');
+    await header.expectTitle('January 2027');
+    await expect(planner.day('2027-01-31')).toBeFocused();
+    await header.today.click();
+    await header.expectTitle('December 2026');
+    await expect(planner.months).toHaveCount(3);
+  });
+
+  test('has no violations', async ({ page }) => {
+    await loadMonth(page);
+    await expectNoA11yViolations(page, A11Y);
+  });
+
+  test.describe('with real touches', () => {
+    test.use({ hasTouch: true });
+
+    /** Sends a touch from (700, 400) through points relative to it. */
+    async function drag(cdp: CDPSession, points: [number, number][], fromX = 700) {
+      const at = ([x, y]: [number, number]) => [{ x: fromX + x, y: 400 + y }];
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at([0, 0]) });
+      for (const point of points) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(point) });
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+
+    /** Ten evenly spaced points on the way to (x, y). */
+    const line = (x: number, y: number) =>
+      Array.from({ length: 10 }, (_, i): [number, number] => [
+        (x * (i + 1)) / 10,
+        (y * (i + 1)) / 10,
+      ]);
+
+    test('sideways pages, up and down does not', async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'only Chromium can send real touches');
+      const { planner, header, handle } = await loadMonth(page);
+      const cdp = await page.context().newCDPSession(page);
+      await drag(cdp, line(20, -300));
+      await header.expectTitle('December 2026');
+      await drag(cdp, line(-500, 30));
+      await header.expectTitle('January 2027');
+      await expect(planner.locator).not.toHaveAttribute('data-swiping');
+      const log = await handle.getOutputLog();
+      expect([log['slot'], log['click'], log['day'], log['range']]).toEqual(
+        Array(4).fill(undefined)
+      );
+    });
+
+    for (const [name, x, travel, title] of [
+      ['outgoing', 100, 700, 'December 2026'],
+      ['incoming', 1000, -980, 'February 2027'],
+    ] as const) {
+      test(`a steep swipe on the moving ${name} month does not scroll the page`, async ({
+        page,
+        browserName,
+      }) => {
+        test.skip(browserName !== 'chromium', 'only Chromium can send real touches');
+        const { planner, header } = await loadMonth(page, 'full', { search: '?animations' });
+        await page.addStyleTag({ content: 'body { height: 3000px !important; }' });
+        const cdp = await page.context().newCDPSession(page);
+        await planner.holdGlide(0.5, () => header.next.click());
+        const side = Math.sign(travel);
+        await drag(cdp, [[16 * side, -20], [32 * side, -28], ...line(travel, -60).slice(3)], x);
+        await page.waitForTimeout(200);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        await header.expectTitle(title);
+      });
+    }
+
+    test('a swipe that starts in a steep arc does not scroll the page', async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== 'chromium', 'only Chromium can send real touches');
+      const { header } = await loadMonth(page);
+      await page.addStyleTag({ content: 'body { height: 3000px !important; }' });
+      const cdp = await page.context().newCDPSession(page);
+      await drag(cdp, [[-5, -9], [-9, -18], [-16, -24], [-33, -28], ...line(-500, -40).slice(1)]);
+      await page.waitForTimeout(200);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await header.expectTitle('January 2027');
+    });
+
+    test('up and down scrolls the page, even right after a swipe', async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== 'chromium', 'only Chromium can send real touches');
+      const { planner, header } = await loadMonth(page, 'full', { search: '?animations' });
+      await page.addStyleTag({ content: 'body { height: 3000px !important; }' });
+      const cdp = await page.context().newCDPSession(page);
+      await planner.holdGlide(0.5, () => header.next.click());
+      await drag(cdp, line(-60, -300), 1000);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+      await header.expectTitle('January 2027');
+      await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    });
+
+    test('a swipe that curves away keeps the page in place', async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'only Chromium can send real touches');
+      const { header } = await loadMonth(page);
+      await page.addStyleTag({ content: 'body { height: 3000px !important; }' });
+      const cdp = await page.context().newCDPSession(page);
+      await drag(cdp, [
+        [-7, -5],
+        [-9, -8],
+        [-11, -40],
+        [-60, -90],
+        [-200, -100],
+        [-400, -100],
+        [-560, -100],
+      ]);
+      await page.waitForTimeout(200);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      await header.expectTitle('January 2027');
+    });
   });
 });

@@ -43,6 +43,7 @@ export const plannerControlTemplate = createControlTemplate({
     'selection',
     'decoration',
     // Month view
+    'month-track',
     'month',
     'month-head',
     'month-weekday',
