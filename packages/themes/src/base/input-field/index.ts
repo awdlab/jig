@@ -9,6 +9,9 @@ export const inputFieldStyles = createThemePart({
       ${c('host')} {
         display: block;
       }
+      ${c('root')}, ${c('label')} {
+        box-sizing: border-box;
+      }
       ${c('root')} {
         cursor: text;
         display: flex;
@@ -40,6 +43,10 @@ export const inputFieldStyles = createThemePart({
           margin-inline: calc(-1 * var(--fieldClaimStart)) calc(-1 * var(--fieldClaimEnd));
           padding-block: var(--fieldClaimTop) var(--fieldPadY, 0px);
           padding-inline: var(--fieldClaimStart) var(--fieldClaimEnd);
+        }
+        /* A textarea scrolls its padding away, so its text would run through the label strip. */
+        :is(${c('label-kind-in')}, ${c('label-kind-floatIn')}) & textarea${d('input', 'root')} {
+          --fieldClaimTop: 0px;
         }
         /* Anything following the input — a sibling (select's dropdown icon) or a sibling of
            one of its wrappers (the field's clear button) — owns the trailing strip. */
