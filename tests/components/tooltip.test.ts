@@ -121,6 +121,47 @@ test('position change', async ({ page }, testInfo) => {
   }
 });
 
+test('is never painted before it is positioned', async ({ page }) => {
+  // Hold the floating-ui module back so the unpositioned window spans several frames.
+  let held = false;
+  await page.route(/\.js(\?|$)/, async route => {
+    const response = await route.fetch();
+    if ((await response.text()).includes('computePosition')) {
+      held = true;
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+    await route.fulfill({ response });
+  });
+
+  await loadComponent(page, {
+    template: `<button class="page-center" jigTooltip="Hello World!" [jigTooltipShowDelay]="0">Button</button>`,
+    imports: ['tooltip'],
+  });
+
+  // Record the tooltip's place on every frame it is actually painted.
+  await page.evaluate(() => {
+    const frames: string[] = [];
+    (window as any).__frames = frames;
+    const sample = () => {
+      const element = document.querySelector('jig-tooltip:popover-open');
+      if (element && getComputedStyle(element).visibility !== 'hidden') {
+        const box = element.getBoundingClientRect();
+        frames.push(`${Math.round(box.x)},${Math.round(box.y)}`);
+      }
+      requestAnimationFrame(sample);
+    };
+    requestAnimationFrame(sample);
+  });
+
+  await page.getByRole('button').focus();
+  const frames = () => page.evaluate(() => (window as any).__frames as string[]);
+  await expect
+    .poll(async () => (await frames()).filter(f => f !== '0,0').length)
+    .toBeGreaterThan(5);
+  expect(held).toBe(true);
+  expect(new Set(await frames()).size).toBe(1);
+});
+
 test('positioning on scroll', async ({ page }, testInfo) => {
   const handle = await loadComponent(page, {
     template: `

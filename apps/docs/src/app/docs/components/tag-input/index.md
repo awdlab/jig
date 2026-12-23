@@ -55,6 +55,13 @@ the field is focused.
 
 {{ demo: Demo_TagInput_SuggestionsStatic }}
 
+When tags are mostly free text, set `suggestionsMinLength` so the list opens only after typing. It
+then also closes after each added tag, and a callback is not asked before that length is reached:
+
+```html
+<jig-tag-input [suggestions]="suggestions" [suggestionsMinLength]="1" />
+```
+
 A callback may be async. It is debounced by `suggestionsDebounce` (200ms by default, 300ms
 below), a spinner shows in the suggestion list while it runs, and out-of-order answers are
 discarded.

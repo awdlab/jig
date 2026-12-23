@@ -11,7 +11,7 @@ import { generateElementId, toggleIdRefs } from '@awdlab/jig/utils-ng';
 
 /** The target itself when it is a tab stop, else its first enabled descendant tab stop (a group's active item). */
 function tabStop(target: HTMLElement): HTMLElement | undefined {
-  if (target.tabIndex >= 0) {
+  if (target.tabIndex >= 0 || target.isContentEditable) {
     return target;
   }
   return [...target.querySelectorAll<HTMLElement>('*')].find(

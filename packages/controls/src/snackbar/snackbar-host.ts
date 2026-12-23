@@ -42,8 +42,10 @@ export class JigSnackbarHost extends JigBase<'snackbar'> {
    * Drives keyboard access to the region: `F6` jumps focus to the newest snackbar,
    * arrow keys rove between them, and focus anywhere inside pauses every timer.
    */
-  protected readonly region = new NotificationRegionController(this._el.nativeElement, () =>
-    this._items()
+  protected readonly region = new NotificationRegionController(
+    this._el.nativeElement,
+    () => this._items(),
+    true
   );
 
   /**

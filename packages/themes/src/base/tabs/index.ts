@@ -64,6 +64,19 @@ export const tabsStyles = createThemePart({
           inset-inline-start: -0.625rem;
         }
       }
+      /* Forced colours drop backgrounds and shadows, so states need system colours; !important beats the themes. */
+      @media (forced-colors: active) {
+        ${c('header-active')} {
+          forced-color-adjust: none;
+          background: Highlight !important;
+          color: HighlightText !important;
+        }
+        /* Inset, because the headers strip clips its overflow. */
+        ${c('header')}:focus-visible {
+          outline: 2px solid currentColor !important;
+          outline-offset: -4px !important;
+        }
+      }
     `,
   },
 });

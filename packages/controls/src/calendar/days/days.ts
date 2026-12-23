@@ -98,7 +98,9 @@ export class JigCalendarDays {
   public readonly timeChange = output<Date | null>();
 
   protected readonly MONTHS = MONTHS;
-  protected readonly i18n = inject(I18n).translations;
+  private readonly _i18n = inject(I18n);
+  private readonly _locale = computed(() => this._i18n.language() || 'en');
+  protected readonly i18n = this._i18n.translations;
   protected readonly todaysDay = new Date().getDate();
   protected readonly todaysMonth = new Date().getMonth();
   protected readonly todaysYear = new Date().getFullYear();
@@ -189,7 +191,7 @@ export class JigCalendarDays {
 
   /** Accessible name of the day grid — the visible month and year. */
   protected readonly gridLabel = computed(() =>
-    new Date(this.year(), this.month(), 1).toLocaleDateString(undefined, {
+    new Date(this.year(), this.month(), 1).toLocaleDateString(this._locale(), {
       month: 'long',
       year: 'numeric',
     })
@@ -201,7 +203,7 @@ export class JigCalendarDays {
 
   /** Full, localized date used as each day cell's accessible name (e.g. "Thursday, 15 January 2026"). */
   protected dayLabel(day: DayModel): string {
-    return this._dateOf(day).toLocaleDateString(undefined, {
+    return this._dateOf(day).toLocaleDateString(this._locale(), {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
