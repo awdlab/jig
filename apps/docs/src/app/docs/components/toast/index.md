@@ -6,6 +6,10 @@ template: register the feature once with `withToasts()` in your app providers
 the app root in the top layer, so toasts stack there wherever they were
 triggered from.
 
+A toast shown while a modal dialog is open appears in front of that dialog and can be
+used without closing it. One that was already there when the dialog opened stays behind
+it until the dialog closes or another toast is shown.
+
 ### Basic Usage
 
 Each toast takes a `header` and `content` string (or `headerTemplate` /

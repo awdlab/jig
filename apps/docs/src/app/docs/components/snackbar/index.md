@@ -26,6 +26,10 @@ politely (`role="status"`), a visually-hidden severity prefix conveys the color'
 meaning, `Escape` dismisses a closable snackbar, and focus returns to where it
 was on close.
 
+A snackbar shown while a modal dialog is open appears in front of that dialog and can
+be used without closing it. One that was already there when the dialog opened stays
+behind it until the dialog closes or another snackbar is shown.
+
 ### Basic Usage
 
 The minimal call takes a `header` and `content`.

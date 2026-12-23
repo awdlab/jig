@@ -35,7 +35,7 @@ import type { IconType } from '@awdlab/jig-custom-types';
     '(mouseleave)': 'mouseLeave()',
     '(focusin)': 'focusEnter($event)',
     '(focusout)': 'focusLeave($event)',
-    '(keydown.escape)': 'onEscape()',
+    '(keydown.escape)': 'onEscape($event)',
     '[animate.enter]': "theme.class('anim-enter')",
     '[animate.leave]': "theme.class('anim-leave')",
     '[attr.role]': 'role()',
@@ -237,6 +237,14 @@ export class JigSnackbar extends SnackbarTemplates implements OnInit {
     }
   }
 
+  /** Moving the snackbar in the DOM restarts the bar's animation, so align it with the timer. */
+  protected syncProgress(event: AnimationEvent): void {
+    const running = this._closeTimeout === undefined ? 0 : performance.now() - this._startedAt;
+    for (const animation of (event.target as HTMLElement).getAnimations()) {
+      animation.currentTime = this.autoHideMs() - this._remaining + running;
+    }
+  }
+
   /** Return focus to the pre-snackbar element when it is dismissed while focused within. */
   private restoreFocus(): void {
     const host = this._host.nativeElement;
@@ -245,8 +253,10 @@ export class JigSnackbar extends SnackbarTemplates implements OnInit {
     }
   }
 
-  protected onEscape(): void {
+  protected onEscape(event: Event): void {
     if (this.closable()) {
+      // Keeps a surrounding modal dialog open.
+      event.preventDefault();
       this.close();
     }
   }
