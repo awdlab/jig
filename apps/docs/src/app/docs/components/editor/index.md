@@ -70,6 +70,15 @@ editor with its current content.
 
 {{ demo: Demo_Editor_Features }}
 
+### Indenting lists
+
+Tab and Shift + Tab move the focus out of the editor, also inside a list. Set `captureTab` to
+let them indent and outdent list items instead.
+
+```html
+<jig-editor captureTab [(value)]="html" />
+```
+
 ### Overflow
 
 `toolbarOverflow` passes through to the toolbar. `'wrap'`, the default, adds rows when the

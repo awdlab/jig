@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
+  booleanAttribute,
   Component,
   computed,
   DestroyRef,
@@ -75,6 +76,11 @@ export class JigEditor extends EditorTemplates {
    * @default []
    */
   public readonly features = input<readonly EditorFeature[]>([]);
+  /**
+   * Tab and Shift+Tab indent and outdent list items. Otherwise they always move the focus, so keyboard users can leave the editor without changing the text.
+   * @default false
+   */
+  public readonly captureTab = input(false, { transform: booleanAttribute });
   /**
    * What the built-in toolbar does when its tools don't fit: `'wrap'` adds rows, `'popover'` collapses the rest behind a `…` button.
    * @default wrap
@@ -282,6 +288,10 @@ export class JigEditor extends EditorTemplates {
           class: this.theme.class('editable'),
           role: 'textbox',
           'aria-multiline': 'true',
+        },
+        handleDOMEvents: {
+          // Keeps Tab from ProseMirror, so the browser moves the focus.
+          keydown: (view, event) => event.key === 'Tab' && !this.captureTab() && !view.composing,
         },
       },
       onTransaction: () => this._transactions.update(count => count + 1),
