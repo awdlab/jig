@@ -69,6 +69,10 @@ export type JigConfig = {
       /** Mark the label of a field whose control is required. */
       readonly showRequiredMarker: boolean;
     };
+    readonly dialog: {
+      /** Default `fullscreen` of every dialog: `'auto'` fills the screen only on compact viewports. */
+      readonly fullscreen: boolean | 'auto';
+    };
     readonly tooltip: TooltipOptions;
   };
 };
@@ -102,6 +106,9 @@ export const defaultJigConfig: JigConfig = {
     stateStorage: 'localstorage',
     inputField: {
       showRequiredMarker: false,
+    },
+    dialog: {
+      fullscreen: 'auto',
     },
     tooltip: {
       placement: 'bottom',
@@ -148,6 +155,10 @@ export function provideJigConfig(config?: JigConfigInit): EnvironmentProviders {
             showRequiredMarker:
               config?.defaults?.inputField?.showRequiredMarker ??
               defaultJigConfig.defaults.inputField.showRequiredMarker,
+          },
+          dialog: {
+            fullscreen:
+              config?.defaults?.dialog?.fullscreen ?? defaultJigConfig.defaults.dialog.fullscreen,
           },
           tooltip: {
             placement:

@@ -5,6 +5,8 @@ import { JigButton } from '@awdlab/jig/button';
 import { nova } from '@awdlab/jig-themes/nova';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { JigPassthrough } from '@awdlab/jig/base';
+
 @Component({
   imports: [JigButton],
   template: `<button jigButton [pt]="{ root: { $classes: classes() } }">Save</button>`,
@@ -45,5 +47,37 @@ describe('pt $classes', () => {
     await fixture.whenStable();
     expect(applied()).toEqual(['pt-other']);
     expect(console.warn).not.toHaveBeenCalled();
+  });
+});
+
+@Component({
+  imports: [JigButton],
+  template: `<button jigButton [pt]="pt()">Save</button>`,
+})
+class PtStylesHost {
+  public readonly pt = signal<JigPassthrough<'button'>>({
+    root: { $styles: { '--icon-size': '10px', marginLeft: '20px' } },
+  });
+}
+
+describe('pt $styles', () => {
+  it('sets, changes and removes custom properties next to other styles', async () => {
+    TestBed.configureTestingModule({
+      providers: [provideJigControls({ theme: { preset: nova } })],
+    });
+    const fixture = TestBed.createComponent(PtStylesHost);
+    const { style } = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    await fixture.whenStable();
+    expect(style.getPropertyValue('--icon-size')).toBe('10px');
+    expect(style.marginLeft).toBe('20px');
+
+    fixture.componentInstance.pt.set({ root: { $styles: { '--icon-size': '12px' } } });
+    await fixture.whenStable();
+    expect(style.getPropertyValue('--icon-size')).toBe('12px');
+    expect(style.marginLeft).toBe('');
+
+    fixture.componentInstance.pt.set({});
+    await fixture.whenStable();
+    expect(style.length).toBe(0);
   });
 });
