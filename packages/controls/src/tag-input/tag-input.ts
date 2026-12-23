@@ -164,6 +164,12 @@ export class JigTagInput extends TagInputTemplates {
    */
   public readonly suggestionsDebounce = input(200, { transform: numberAttribute });
   /**
+   * The fewest characters to type before {@link suggestions} are shown or a callback is asked,
+   * ignoring surrounding blanks. With `0` the list opens on focus.
+   * @default 0
+   */
+  public readonly suggestionsMinLength = input(0, { transform: numberAttribute });
+  /**
    * Options for the suggestion dropdown's popover. Defaults to matching the
    * field's width.
    * @default { sizeConstraints: { width: 1, maxWidth: 1 } }
@@ -271,7 +277,8 @@ export class JigTagInput extends TagInputTemplates {
     if (typeof suggestions !== 'function') {
       return suggestions;
     }
-    return await suggestions(this._debouncedText(), this.tags());
+    const text = this._debouncedText();
+    return this._tooShortForSuggestions(text) ? [] : await suggestions(text, this.tags());
   }, []);
 
   /**
@@ -281,6 +288,9 @@ export class JigTagInput extends TagInputTemplates {
    * the list box keeps {@link suggestionsOpen} honest about what is on screen.
    */
   public readonly resolvedSuggestions = computed<JigItem<unknown, string>[]>(() => {
+    if (this._tooShortForSuggestions(this.pendingText())) {
+      return [];
+    }
     const current = new Set(this.tags());
     const items = this._offeredSuggestions()
       .map(entry => (typeof entry === 'string' ? { label: entry, value: entry } : entry))
@@ -300,9 +310,9 @@ export class JigTagInput extends TagInputTemplates {
   protected readonly suggestionsLoading = this._offeredSuggestions.isRunning;
 
   /**
-   * Whether the suggestion dropdown should be open: only while focused, and only
-   * with something to show — a pending request (so the spinner is visible) or a
-   * non-empty result.
+   * Whether the suggestion dropdown should be open: only while focused, with at least
+   * {@link suggestionsMinLength} characters typed and something to show — a pending
+   * request (so the spinner is visible) or a non-empty result.
    */
   protected readonly suggestionsOpen = computed(
     () =>
@@ -311,6 +321,7 @@ export class JigTagInput extends TagInputTemplates {
       !this.disabled() &&
       !this.readonly() &&
       !!this.suggestions() &&
+      !this._tooShortForSuggestions(this.pendingText()) &&
       (this._offeredSuggestions.isRunning() || this.resolvedSuggestions().length > 0)
   );
 
@@ -541,6 +552,10 @@ export class JigTagInput extends TagInputTemplates {
     this._dismissed.set(false);
     this.addTag(this._currentText());
     this.markTouched();
+  }
+
+  private _tooShortForSuggestions(text: string): boolean {
+    return text.trim().length < this.suggestionsMinLength();
   }
 
   private _reject(text: string, reason: TagRejectionReason): false {
