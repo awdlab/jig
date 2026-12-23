@@ -41,6 +41,10 @@ export const inputFieldStyles = createThemePart({
           padding-block: var(--fieldClaimTop) var(--fieldPadY, 0px);
           padding-inline: var(--fieldClaimStart) var(--fieldClaimEnd);
         }
+        /* A textarea scrolls its padding away, so its text would run through the label strip. */
+        :is(${c('label-kind-in')}, ${c('label-kind-floatIn')}) & textarea${d('input', 'root')} {
+          --fieldClaimTop: 0px;
+        }
         /* Anything following the input — a sibling (select's dropdown icon) or a sibling of
            one of its wrappers (the field's clear button) — owns the trailing strip. */
         & ${d('input', 'root')}:not(:last-child), & :not(:last-child) ${d('input', 'root')} {

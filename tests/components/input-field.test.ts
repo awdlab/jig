@@ -539,3 +539,27 @@ test('a click on the empty area focuses custom content without pressing it', asy
   await page.locator('#second').click();
   await expect.poll(() => handle.getOutputLog()).toEqual({ pressed: ['second'] });
 });
+
+for (const labelKind of ['in', 'floatIn']) {
+  test(`scrolled textarea text stays out of the label strip (${labelKind})`, async ({ page }) => {
+    await loadComponent(page, {
+      template: `
+        <jig-input-field style="width: 240px" [label]="'Notes'" labelKind="${labelKind}">
+          <textarea jigInput rows="3" [value]="'a\\nb\\nc\\nd\\ne\\nf\\ng'"></textarea>
+        </jig-input-field>`,
+      imports: ['inputField', 'input'],
+    });
+    const { root } = inputField(page);
+    const textarea = page.locator('textarea');
+    await textarea.evaluate(el => (el.scrollTop = 20));
+
+    const padding = await root.evaluate(el => parseFloat(getComputedStyle(el).paddingTop));
+    const field = (await root.boundingBox())!;
+    const text = (await textarea.boundingBox())!;
+    expect(padding).toBeGreaterThan(15);
+    expect(text.y).toBeGreaterThanOrEqual(field.y + padding);
+
+    await root.click({ position: { x: field.width - 20, y: 6 } });
+    await expect(textarea).toBeFocused();
+  });
+}
