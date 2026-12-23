@@ -80,11 +80,9 @@ function create(
 describe('OverlayLifecycle', () => {
   beforeEach(() => {
     // Elements the suite does not stub must not enter the real top layer.
-    Object.assign(HTMLElement.prototype, {
-      showPopover: () => undefined,
-      hidePopover: () => undefined,
-      togglePopover: () => undefined,
-    });
+    vi.spyOn(HTMLElement.prototype, 'showPopover').mockReturnValue(undefined);
+    vi.spyOn(HTMLElement.prototype, 'hidePopover').mockReturnValue(undefined);
+    vi.spyOn(HTMLElement.prototype, 'togglePopover').mockReturnValue(false);
     rafQueue = [];
     vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
       rafQueue.push(callback);
@@ -93,7 +91,10 @@ describe('OverlayLifecycle', () => {
     document.body.innerHTML = '';
   });
 
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('starts closed and opens on demand', () => {
     const element = createElement();
