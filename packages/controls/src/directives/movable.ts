@@ -11,9 +11,9 @@ import {
   untracked,
 } from '@angular/core';
 import { domEventHandler, domEventSignal } from '@awdlab/jig/api/ng';
-import { JigBase, provideSelf } from '@awdlab/jig/base';
-import { clamp } from '@awdlab/jig/utils';
-import { signalWithPrevious } from '@awdlab/jig/utils-ng';
+import { JigBase } from '@awdlab/jig/base';
+import { clamp, toggleClass } from '@awdlab/jig/utils';
+import { effectWithPrevious } from '@awdlab/jig/utils-ng';
 import { movableDirectiveTemplate } from '@awdlab/jig-themes/templates/api';
 
 /**
@@ -28,7 +28,6 @@ import { movableDirectiveTemplate } from '@awdlab/jig-themes/templates/api';
  */
 @Directive({
   selector: '[jigMovable]',
-  providers: [provideSelf(JigMovable)],
 })
 export class JigMovable extends JigBase<'movable'> {
   protected readonly theme = this.injectThemeTemplate(movableDirectiveTemplate, {
@@ -72,8 +71,6 @@ export class JigMovable extends JigBase<'movable'> {
     alias: 'jigMovableLimitToViewport',
   });
 
-  private readonly _jigMovableDragHandleWithPrevious = signalWithPrevious(this.dragHandle, null);
-
   private readonly _eventElement = computed(() => {
     const handle = this.dragHandle();
     return handle ?? this._el.nativeElement;
@@ -87,6 +84,17 @@ export class JigMovable extends JigBase<'movable'> {
   private readonly _pointerCancelSignal = domEventSignal(this._document, 'pointercancel');
 
   private readonly _isDragging = signal(false);
+  /** The drag handle and the cursor classes it carries, or `null` when it shows no cursor. */
+  private readonly _handleClass = computed(() => {
+    const handle = this.dragHandle();
+    if (!handle || !this.enabled() || !this.changeCursor()) {
+      return null;
+    }
+    const classes = this.theme.class(
+      this._isDragging() ? 'drag-handle-grabbing' : 'drag-handle-grab'
+    );
+    return { handle, classes };
+  });
   private _startX = 0;
   private _startY = 0;
   private _blockedDown: PointerEvent | null = null;
@@ -179,8 +187,13 @@ export class JigMovable extends JigBase<'movable'> {
       }
     });
 
-    effect(() => {
-      this.refreshCursor();
+    effectWithPrevious(this._handleClass, (current, previous) => {
+      if (previous) {
+        toggleClass(previous.handle, previous.classes, false);
+      }
+      if (current) {
+        toggleClass(current.handle, current.classes, true);
+      }
     });
   }
 
@@ -210,29 +223,5 @@ export class JigMovable extends JigBase<'movable'> {
     }
     this._isDragging.set(false);
     this.dragged.set(false);
-  }
-
-  private refreshCursor() {
-    const handle = this._jigMovableDragHandleWithPrevious();
-    if (handle.previous && handle.previous !== handle.current) {
-      handle.previous.classList.remove(
-        this.theme.class('drag-handle-grab'),
-        this.theme.class('drag-handle-grabbing')
-      );
-    }
-    if (!this.enabled() || !this.changeCursor()) {
-      handle.current?.classList.remove(
-        this.theme.class('drag-handle-grab'),
-        this.theme.class('drag-handle-grabbing')
-      );
-      return;
-    }
-    if (this._isDragging()) {
-      handle.current?.classList.add(this.theme.class('drag-handle-grabbing'));
-      handle.current?.classList.remove(this.theme.class('drag-handle-grab'));
-    } else {
-      handle.current?.classList.add(this.theme.class('drag-handle-grab'));
-      handle.current?.classList.remove(this.theme.class('drag-handle-grabbing'));
-    }
   }
 }
