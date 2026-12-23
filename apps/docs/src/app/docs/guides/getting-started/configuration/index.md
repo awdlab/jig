@@ -28,6 +28,7 @@ provideJigControls({
   defaults: {
     stateStorage: 'localstorage',
     inputField: { showRequiredMarker: false },
+    dialog: { fullscreen: 'auto' },
     tooltip: {/* … */},
   },
 });
@@ -72,11 +73,12 @@ larger page you do not own.
 
 #### `defaults`
 
-| Option                          | Type                                             | Default          | Description                                                                                                     |
-| ------------------------------- | ------------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| `stateStorage`                  | `'localstorage' \| 'sessionstorage' \| 'cookie'` | `'localstorage'` | Default backing store for every control's `storage` config. See [State Persistence](/guides/state-persistence). |
-| `inputField.showRequiredMarker` | `boolean`                                        | `false`          | Mark the label of every input field whose control is required. Override per field with `[showRequiredMarker]`.  |
-| `tooltip`                       | `TooltipOptions`                                 | see below        | Default options for every `jigTooltip`.                                                                         |
+| Option                          | Type                                             | Default          | Description                                                                                                           |
+| ------------------------------- | ------------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `stateStorage`                  | `'localstorage' \| 'sessionstorage' \| 'cookie'` | `'localstorage'` | Default backing store for every control's `storage` config. See [State Persistence](/guides/state-persistence).       |
+| `inputField.showRequiredMarker` | `boolean`                                        | `false`          | Mark the label of every input field whose control is required. Override per field with `[showRequiredMarker]`.        |
+| `dialog.fullscreen`             | `boolean \| 'auto'`                              | `'auto'`         | Whether dialogs fill the screen; `'auto'` does so only on compact viewports. Override per dialog with `[fullscreen]`. |
+| `tooltip`                       | `TooltipOptions`                                 | see below        | Default options for every `jigTooltip`.                                                                               |
 
 Tooltip defaults:
 
