@@ -60,6 +60,7 @@ import { SpinnerPage } from './spinner/page';
 import { SplitterPage } from './splitter/page';
 import { StatePage } from './state/page';
 import { StepperPage } from './stepper/page';
+import { SwipeViewPage } from './swipe-view/page';
 import { SwitchPage } from './switch/page';
 import { TablePage } from './table/page';
 import { TabsPage } from './tabs/page';
@@ -148,6 +149,7 @@ export const COMPONENT_GROUPS: JigDocsGroup[] = [
       ScrollerPage,
       SplitterPage,
       StepperPage,
+      SwipeViewPage,
       TabsPage,
       ToolbarPage,
       TooltipPage,

@@ -91,6 +91,7 @@
     "./splitter": "./src/splitter/index.ts",
     "./state": "./src/state/index.ts",
     "./stepper": "./src/stepper/index.ts",
+    "./swipe-view": "./src/swipe-view/index.ts",
     "./switch": "./src/switch/index.ts",
     "./table": "./src/table/index.ts",
     "./tabs": "./src/tabs/index.ts",

@@ -70,7 +70,8 @@ and with it the header's buttons, slides too.
 - `swipe="grid"` shows only the days of the neighbouring month and fills in its items once the
   month has come to rest. Use it when months hold many items.
 
-Neighbouring months render your item templates as well, so avoid fixed `id`s in them.
+Neighbouring months render your item templates as well, so avoid fixed `id`s in them. To swipe
+your own content, use the [Swipe View](/components/swipe-view).
 
 {{ demo: Demo_Planner_Swipe }}
 

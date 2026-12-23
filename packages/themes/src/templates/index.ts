@@ -69,6 +69,7 @@ export interface ThemeTemplate {
   splitter: Awaited<typeof import('./splitter/index.js')>['splitterControlTemplate'];
   state: Awaited<typeof import('./state/index.js')>['stateControlTemplate'];
   stepper: Awaited<typeof import('./stepper/index.js')>['stepperControlTemplate'];
+  swipeView: Awaited<typeof import('./swipe-view/index.js')>['swipeViewControlTemplate'];
   switch: Awaited<typeof import('./switch/index.js')>['switchControlTemplate'];
   tabs: Awaited<typeof import('./tabs/index.js')>['tabsControlTemplate'];
   table: Awaited<typeof import('./table/index.js')>['tableControlTemplate'];
