@@ -1,8 +1,12 @@
-import test, { expect } from '@playwright/test';
+import test, { expect, type Page } from '@playwright/test';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';
-import { JigCalendarHarness, JigMaskInputHarness } from '@awdlab/jig-playwright';
+import {
+  JigCalendarHarness,
+  JigMaskInputHarness,
+  JigTimeInputHarness,
+} from '@awdlab/jig-playwright';
 import { expectNoA11yViolations } from '../helper/axe';
 
 test('IO', async ({ page }, testInfo) => {
@@ -846,6 +850,70 @@ test('the popup time field is a masked time input with native="never"', async ({
     .poll(() => handle.getOutputLog())
     .toEqual({ value: [new Date(2025, 7, 18, 10, 30)] });
 });
+
+for (const inline of [true, false]) {
+  test.describe(`clearing part of the time ${inline ? 'inline' : 'in the popup'}`, () => {
+    async function setup(page: Page, native: 'always' | 'never') {
+      const handle = await loadComponent(
+        page,
+        {
+          template: `<jig-calendar native="${native}" [inline]="${inline}" [showTime]="true" [value]="inputs().value" (valueChange)="output('value', $event)" />
+            <button>elsewhere</button>`,
+          imports: ['calendar'],
+        },
+        { inputs: { value: new Date(2026, 0, 15, 9, 30) } }
+      );
+      const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+      if (!inline) await calendar.trigger.click();
+      const time = new JigTimeInputHarness(page.locator('jig-calendar-time jig-time-input'));
+      return { handle, calendar, time };
+    }
+
+    test('masked: keeps the date, and completing the time updates it', async ({ page }) => {
+      const { handle, time } = await setup(page, 'never');
+      await time.mask.press('Home');
+      await time.mask.press('Backspace');
+      await time.mask.expectText('HH:MM');
+      await expect(page.locator('[aria-selected="true"]')).toHaveText('15');
+      expect(await handle.getOutputLog()).toEqual({});
+
+      await time.mask.pressSequentially('1045');
+      await expect
+        .poll(() => handle.getOutputLog())
+        .toEqual({ value: [new Date(2026, 0, 15, 10, 45)] });
+      await expect(page.locator('[aria-selected="true"]')).toHaveText('15');
+    });
+
+    test('masked: leaving the field restores the time still set', async ({ page }) => {
+      const { handle, time } = await setup(page, 'never');
+      await time.mask.press('Home');
+      await time.mask.press('Backspace');
+      await time.mask.expectText('HH:MM');
+
+      await page.locator('[aria-selected="true"] button').focus();
+      await time.mask.expectText('09:30');
+      expect(await handle.getOutputLog()).toEqual({});
+    });
+
+    if (inline) {
+      test('native: keeps the date and restores the time on leave', async ({ page }) => {
+        const { handle, time } = await setup(page, 'always');
+        await time.native.fill('');
+        await time.native.expectValue('');
+        await expect(page.locator('[aria-selected="true"]')).toHaveText('15');
+
+        await page.getByRole('button', { name: 'elsewhere' }).focus();
+        await time.native.expectValue('09:30');
+        expect(await handle.getOutputLog()).toEqual({});
+
+        await time.native.fill('10:45');
+        await expect
+          .poll(() => handle.getOutputLog())
+          .toEqual({ value: [new Date(2026, 0, 15, 10, 45)] });
+      });
+    }
+  });
+}
 
 for (const { name, attributes, value } of [
   { name: 'milliseconds', attributes: '', value: new Date(2025, 7, 18, 12, 13, 14, 567) },

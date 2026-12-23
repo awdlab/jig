@@ -1,4 +1,4 @@
-import { booleanAttribute, Component, computed, input, output } from '@angular/core';
+import { booleanAttribute, Component, computed, input, output, viewChild } from '@angular/core';
 import { JigInputField } from '@awdlab/jig/input-field';
 import { type JigNativePicker, JigTimeInput } from '@awdlab/jig/time-input';
 
@@ -20,8 +20,10 @@ export class JigCalendarTime {
   public readonly showSeconds = input.required({ transform: booleanAttribute });
   /** When the time field uses the platform's own picker, as the calendar's `native`. */
   public readonly native = input<JigNativePicker>('auto');
-  /** Emitted with the new date when the time is edited, or `null` when cleared. */
-  public readonly timeChange = output<Date | null>();
+  /** Emitted with the new date when a complete time is entered. */
+  public readonly timeChange = output<Date>();
+
+  private readonly _timeInput = viewChild.required(JigTimeInput);
 
   protected readonly value = computed(() => {
     const date = this.currentValue();
@@ -31,16 +33,20 @@ export class JigCalendarTime {
   });
 
   protected onValueChange(value: string | null) {
-    if (!value) {
-      this.timeChange.emit(null);
-      return;
-    }
-    if (value === this.value()) {
+    if (!value || value === this.value()) {
       return;
     }
     const [hours = 0, minutes = 0, seconds = 0] = value.split(':').map(Number);
     const date = new Date(this.currentValue() ?? new Date());
     date.setHours(hours, minutes, seconds);
     this.timeChange.emit(date);
+  }
+
+  /** Replaces a cleared time with the one that is still set. */
+  protected restoreTime() {
+    const value = this.value();
+    if (value) {
+      this._timeInput().value.set(value);
+    }
   }
 }
