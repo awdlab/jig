@@ -51,7 +51,7 @@
       tabindex="-1"
       [attr.tabindex]="index === tabStopIndex() ? 0 : -1"
       (focus)="focusedIndex.set(index)"
-      [jigAutofocus]="open() && autofocus() && index === 0"
+      [jigAutofocus]="open() && autofocus() && index === firstEnabledIndex()"
       [ptInt]="this"
       [ptClass]="{
         item: true,
@@ -86,7 +86,7 @@
       tabindex="-1"
       [attr.tabindex]="index === tabStopIndex() ? 0 : -1"
       (focus)="focusedIndex.set(index)"
-      [jigAutofocus]="open() && autofocus() && index === 0"
+      [jigAutofocus]="open() && autofocus() && index === firstEnabledIndex()"
       [ptInt]="this"
       [ptClass]="'item'"
       [disabled]="item.disabled"

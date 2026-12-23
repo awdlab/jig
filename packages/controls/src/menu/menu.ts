@@ -121,11 +121,10 @@ export class JigMenu extends MenuTemplates implements Openable {
    * Defaults to the first enabled item and follows the focused one from there.
    */
   protected readonly focusedIndex = signal<number | null>(null);
-  protected readonly tabStopIndex = computed(
-    () =>
-      this.focusedIndex() ??
-      this.items().findIndex(item => !('separator' in item) && !item.disabled)
+  protected readonly firstEnabledIndex = computed(() =>
+    this.items().findIndex(item => !('separator' in item) && !item.disabled)
   );
+  protected readonly tabStopIndex = computed(() => this.focusedIndex() ?? this.firstEnabledIndex());
 
   private readonly _isTouchDevice = inject(Platform).isTouchDevice;
   private readonly _popover = viewChild(JigPopover);
