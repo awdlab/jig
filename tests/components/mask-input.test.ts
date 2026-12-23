@@ -297,6 +297,69 @@ test('clicking a section makes it active', async ({ page }, testInfo) => {
 });
 
 // ---------------------------------------------------------------------------
+// Focus entry: keyboard focus starts at the first section, a click at its own.
+// ---------------------------------------------------------------------------
+
+test('every keyboard entry starts at the first section', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<button>before</button>
+      <jig-mask-input mask="time" />
+      <button>after</button>`,
+    imports: ['maskInput'],
+  });
+  const mask = new JigMaskInputHarness(page.locator('jig-mask-input'));
+  const active = page.locator(mask.classes['section-active']);
+
+  await page.getByRole('button', { name: 'before' }).focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('093000');
+  await mask.expectText('09:30:00');
+
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('button', { name: 'before' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(active).toHaveText('09');
+  await page.keyboard.type('213000');
+  await mask.expectText('21:30:00');
+
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'after' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(active).toHaveText('21');
+});
+
+test('re-entering by click activates the clicked section', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-mask-input mask="time" /> <button>after</button>`,
+    imports: ['maskInput'],
+  });
+  const mask = new JigMaskInputHarness(page.locator('jig-mask-input'));
+  const active = page.locator(mask.classes['section-active']);
+
+  await mask.pressSequentially('093015');
+  await page.getByRole('button', { name: 'after' }).focus();
+  await mask.sections.nth(1).click();
+  await expect(active).toHaveText('30');
+});
+
+test('returning to the window keeps the active section', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-mask-input mask="time" />`,
+    imports: ['maskInput'],
+  });
+  const mask = new JigMaskInputHarness(page.locator('jig-mask-input'));
+  const active = page.locator(mask.classes['section-active']);
+
+  await mask.pressSequentially('093015');
+  await expect(active).toHaveText('15');
+  // A window switch fires blur and focus while the input stays the document's active element.
+  await mask.proxy.dispatchEvent('blur');
+  await expect(active).toHaveCount(0);
+  await mask.proxy.dispatchEvent('focus');
+  await expect(active).toHaveText('15');
+});
+
+// ---------------------------------------------------------------------------
 // 9. Full time mask scenario with segment validation.
 // ---------------------------------------------------------------------------
 

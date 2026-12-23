@@ -24,8 +24,8 @@ import type { JigActionButtonConfig } from '@awdlab/jig/api';
  * tooltip, keyboard shortcut and the action callback — so action lists can be
  * driven by data instead of markup.
  *
- * An icon-only button takes its accessible name from the config's label via a
- * tooltip, and a configured `shortcut` is registered against the nearest
+ * An icon-only button shows its label as a tooltip and takes its accessible name
+ * from it unless the config has an `ariaLabel`, and a configured `shortcut` is registered against the nearest
  * shortcut scope and mirrored into `aria-keyshortcuts`.
  *
  * @category control
@@ -68,10 +68,16 @@ export class JigActionButton<T> extends JigBase<null> {
   /** The shortcut rendered as a hidden keycap inside the button, for every kind. */
   protected readonly shortcutHint = computed(() => this.config().shortcut ?? null);
 
-  /** Icon-only buttons get a tooltip carrying the plain label as their accessible name. */
+  /** Icon-only buttons get a tooltip carrying the plain label. */
   protected readonly tooltip = computed(() =>
     this._hasIcon() ? maybeCallback(this.config().label) : null
   );
+
+  /** The configured name, else the label of an icon-only button; visible text needs no attribute. */
+  protected readonly ariaLabel = computed(() => {
+    const { ariaLabel } = this.config();
+    return ariaLabel ? maybeCallback(ariaLabel) : this.tooltip();
+  });
 
   /** Live shortcut, i.e. one that actually resolved an ancestor scope — drives `aria-keyshortcuts`. */
   private readonly _activeShortcut = signal<string | null>(null);

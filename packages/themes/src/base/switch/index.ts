@@ -26,6 +26,43 @@ export const switchStyles = createThemePart({
         display: flex;
         align-items: center;
       }
+      /* Forced colours drop backgrounds and shadows, so states need system colours; !important beats the themes. */
+      @media (forced-colors: active) {
+        ${c('track')} {
+          forced-color-adjust: none;
+          background-color: Canvas !important;
+          border: 1px solid ButtonText !important;
+        }
+        ${c('thumb')} {
+          background-color: ButtonText !important;
+          box-shadow: none !important;
+        }
+        ${c('track-checked')} {
+          background-color: Highlight !important;
+          border-color: Highlight !important;
+          ${c('thumb')} {
+            background-color: HighlightText !important;
+          }
+        }
+        ${c('root')}:has(${c('input')}[disabled]) {
+          ${c('track')} {
+            border-color: GrayText !important;
+          }
+          ${c('thumb')} {
+            background-color: GrayText !important;
+          }
+          ${c('track-checked')} {
+            background-color: GrayText !important;
+            ${c('thumb')} {
+              background-color: Canvas !important;
+            }
+          }
+        }
+        ${c('root')}:has(${c('input')}:focus-visible) ${c('track')} {
+          outline: 2px solid CanvasText !important;
+          outline-offset: 2px !important;
+        }
+      }
     `,
   },
 });
