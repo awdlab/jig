@@ -68,7 +68,7 @@
       <ng-container *ngComponentOutlet="component; inputs: contentComponentInputs()" />
     </div>
   } @else {
-    <ng-content />
+    <div [ptInt]="this" [ptClass]="'content'"><ng-content /></div>
   }
   @if (showFooter()) {
     <footer [ptInt]="this" [ptClass]="'footer'">
