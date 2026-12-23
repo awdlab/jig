@@ -13,11 +13,15 @@ import {
   inject,
   input,
   isDevMode,
+  linkedSignal,
   model,
   output,
+  type Signal,
   signal,
   untracked,
   viewChild,
+  viewChildren,
+  type WritableSignal,
 } from '@angular/core';
 import { isRtl, Platform } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
@@ -206,6 +210,15 @@ interface MonthWeekView<T extends PlannerItem> {
   lanes: number;
 }
 
+/** One rendered month, with its own items, weeks and lane limit. */
+interface MonthPane<T extends PlannerItem> {
+  key: string;
+  entries: Signal<PlannerEntry<T>[]>;
+  weeks: Signal<MonthWeekView<T>[]>;
+  /** The rows that fit a week of this month. */
+  fitLanes: WritableSignal<number>;
+}
+
 interface YearDayView {
   key: string;
   date: Temporal.PlainDate | null;
@@ -387,7 +400,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   private readonly _destroyRef = inject(DestroyRef);
 
   private readonly _timeScroller = viewChild<ElementRef<HTMLElement>>('timeScroller');
-  private readonly _monthElement = viewChild<ElementRef<HTMLElement>>('monthView');
+  private readonly _monthElements = viewChildren<ElementRef<HTMLElement>>('monthView');
   private readonly _morePopover = viewChild<JigPopover>('morePopover');
 
   // ---- Settings -------------------------------------------------------------------------------
@@ -452,19 +465,29 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   });
 
   /** What features see of the planner's state. */
-  public readonly rangeContext = computed<PlannerRangeContext>(() => ({
-    view: this.view(),
-    start: this.range().start,
-    end: this.range().end,
-    timeZone: this.appliedTimeZone(),
-    calendars: this.calendars(),
-  }));
+  public readonly rangeContext = computed(() => this.contextOf(this.range()));
+
+  private contextOf(range: {
+    start: Temporal.PlainDate;
+    end: Temporal.PlainDate;
+  }): PlannerRangeContext {
+    return {
+      view: this.view(),
+      start: range.start,
+      end: range.end,
+      timeZone: this.appliedTimeZone(),
+      calendars: this.calendars(),
+    };
+  }
 
   private readonly _warned = new Set<string>();
 
   /** The visible items with their type, span and calendar, after the feature transforms. */
-  protected readonly entries = computed<PlannerEntry<T>[]>(() => {
-    const context = this.rangeContext();
+  protected readonly entries = computed(
+    () => this._monthPane()?.entries() ?? this.entriesIn(this.rangeContext())
+  );
+
+  private entriesIn(context: PlannerRangeContext): PlannerEntry<T>[] {
     let items: readonly PlannerItem[] = this.items();
     for (const feature of this._features()) {
       if (feature.transformItems) items = feature.transformItems(items, context);
@@ -493,7 +516,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       entries.push({ item, definition, span, calendar });
     }
     return entries;
-  });
+  }
 
   // ---- Day and week views ---------------------------------------------------------------------
 
@@ -655,8 +678,38 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   // ---- Month view -----------------------------------------------------------------------------
 
-  private readonly _fitLanes = signal(3);
-  protected readonly monthLaneLimit = computed(() => this.maxMonthItems() ?? this._fitLanes());
+  /** The first days of the rendered months, in order. */
+  private readonly _months = computed(
+    () => (this.view() === 'month' ? [this.anchor().with({ day: 1 })] : []),
+    { equal: (a, b) => a.length === b.length && a.every((month, i) => temporalEquals(month, b[i])) }
+  );
+
+  /** The rendered months; a pane is kept while its month stays rendered. */
+  protected readonly monthPanes = linkedSignal<Temporal.PlainDate[], MonthPane<T>[]>({
+    source: this._months,
+    computation: (months, previous) =>
+      months.map(
+        month =>
+          previous?.value.find(pane => pane.key === month.toString()) ??
+          this.createMonthPane(month, untracked(() => previous?.value[0]?.fitLanes()) ?? 3)
+      ),
+  });
+
+  /** The pane of the month `date` is in; unset outside the month view. */
+  private readonly _monthPane = computed(() => {
+    const key = this.anchor().with({ day: 1 }).toString();
+    return this.monthPanes().find(pane => pane.key === key);
+  });
+
+  private createMonthPane(month: Temporal.PlainDate, lanes: number): MonthPane<T> {
+    const range = computed(() => viewRange('month', month, this._firstDay()));
+    const entries = computed(() => this.entriesIn(this.contextOf(range())));
+    const fitLanes = signal(lanes);
+    const weeks = computed(() =>
+      this.weeksOf(month, range(), entries(), Math.max(1, this.maxMonthItems() ?? fitLanes()))
+    );
+    return { key: month.toString(), entries, weeks, fitLanes };
+  }
 
   protected readonly monthWeekdays = computed(() => {
     const locale = this.appliedLocale();
@@ -671,16 +724,19 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       }));
   });
 
-  protected readonly monthWeeks = computed<MonthWeekView<T>[]>(() => {
-    if (this.view() !== 'month') return [];
-    const { start, end } = this.range();
+  /** The weeks of the month `date` is in. */
+  protected readonly monthWeeks = computed(() => this._monthPane()?.weeks() ?? []);
+
+  private weeksOf(
+    month: Temporal.PlainDate,
+    { start, end }: { start: Temporal.PlainDate; end: Temporal.PlainDate },
+    entries: readonly PlannerEntry<T>[],
+    limit: number
+  ): MonthWeekView<T>[] {
     const hidden = this._hidden();
     const locale = this.appliedLocale();
     const tz = this.appliedTimeZone();
-    const anchorMonth = this.anchor().month;
     const today = this.today();
-    const limit = Math.max(1, this.monthLaneLimit());
-    const entries = this.entries();
     const source = this.sourceId();
     const weeks: MonthWeekView<T>[] = [];
     for (
@@ -704,7 +760,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
           date,
           column,
           today: !!today && date.equals(today),
-          otherMonth: date.month !== anchorMonth,
+          otherMonth: date.month !== month.month,
           dayNumber: formatDate(
             date,
             locale,
@@ -739,7 +795,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       });
     }
     return weeks;
-  });
+  }
 
   /** The day whose hidden items the "+N more" popover lists. */
   protected readonly moreDate = signal<Temporal.PlainDate | null>(null);
@@ -2324,22 +2380,25 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     });
   }
 
-  /** Fits the month lane limit to the row height. */
+  /** Fits each month's lane limit to its row height. */
   private measureMonthLanes(): void {
     afterRenderEffect({
       earlyRead: () => {
-        this.monthWeeks();
-        const week =
-          this._monthElement()?.nativeElement.querySelector<HTMLElement>('[data-month-week]');
-        if (!week) return null;
-        const styles = getComputedStyle(week);
-        const lane = this.lengthPx(styles, '--jig-planner-lane-height') || 22;
-        const header = this.lengthPx(styles, '--jig-planner-month-day-header') || 28;
-        return Math.max(1, Math.floor((week.clientHeight - header) / lane));
+        const elements = this._monthElements();
+        return this.monthPanes().map((pane, index) => {
+          pane.weeks();
+          const week =
+            elements[index]?.nativeElement.querySelector<HTMLElement>('[data-month-week]');
+          if (!week) return null;
+          const styles = getComputedStyle(week);
+          const lane = this.lengthPx(styles, '--jig-planner-lane-height') || 22;
+          const header = this.lengthPx(styles, '--jig-planner-month-day-header') || 28;
+          const lanes = Math.max(1, Math.floor((week.clientHeight - header) / lane));
+          return { pane, lanes };
+        });
       },
-      write: fit => {
-        const value = fit();
-        if (value !== null && value !== untracked(this._fitLanes)) this._fitLanes.set(value);
+      write: fits => {
+        for (const fit of fits()) fit?.pane.fitLanes.set(fit.lanes);
       },
     });
   }
