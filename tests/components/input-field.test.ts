@@ -564,7 +564,7 @@ for (const labelKind of ['in', 'floatIn']) {
   });
 }
 
-test('fits its container without a global border-box reset', async ({ page }) => {
+test('fits its container without a border-box reset in the app', async ({ page }) => {
   await loadComponent(page, {
     template: `
       <div style="width: 320px">
@@ -574,15 +574,20 @@ test('fits its container without a global border-box reset', async ({ page }) =>
       </div>`,
     imports: ['inputField', 'input'],
   });
-  await page.evaluate(() => {
+  const removedResets = await page.evaluate(() => {
+    let removed = 0;
     for (const sheet of document.styleSheets) {
       const index = [...sheet.cssRules].findIndex(
         rule => rule instanceof CSSStyleRule && rule.selectorText.startsWith('*')
       );
-      if (index >= 0) sheet.deleteRule(index);
+      if (index < 0) continue;
+      sheet.deleteRule(index);
+      removed++;
     }
+    return removed;
   });
-  await expect(page.locator('body')).toHaveCSS('box-sizing', 'content-box');
+  expect(removedResets).toBe(1);
+  await expect(page.locator('body')).toHaveCSS('box-sizing', 'border-box');
 
   const { root, label } = inputField(page);
   const { width, height } = (await root.boundingBox())!;

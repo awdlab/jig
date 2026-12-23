@@ -41,6 +41,9 @@ pnpm add @floating-ui/dom @ngneers/signal-translate @iconify/icons-tabler
 > **No Tailwind, no CSS import.** Control styling is generated and injected at runtime by
 > the theme engine — there is no stylesheet to import and Tailwind is not required to
 > consume the library.
+>
+> The theme also sets `box-sizing: border-box` on all elements of the page, see
+> [Global `border-box`](/guides/styling-overrides#global-border-box).
 
 ### Register the provider
 
