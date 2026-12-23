@@ -376,7 +376,8 @@ export class JigFilterBuilder<T = unknown, TData = T> extends FilterBuilderTempl
       if (def && !def.requiresValue) {
         return prefix;
       }
-      return `${prefix} "${formatConditionValue(only.value, only.property.dataType)}"`;
+      const locale = this._i18n.language() || 'en';
+      return `${prefix} "${formatConditionValue(only.value, only.property.dataType, locale)}"`;
     }
 
     const matchLabel =

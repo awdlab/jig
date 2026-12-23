@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideJigControls } from '@awdlab/jig/api/ng';
+import { withDefaultIcons } from '@awdlab/jig/default-icons';
 import { I18n } from '@awdlab/jig/i18n';
 import { nova } from '@awdlab/jig-themes/nova';
 import { describe, expect, it } from 'vitest';
@@ -19,7 +20,10 @@ describe('jig-calendar locale', () => {
   it('names the grid and the days in the language set for jig', async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideJigControls({ theme: { preset: nova }, disableAnimations: true, language: 'de' }),
+        provideJigControls(
+          { theme: { preset: nova }, disableAnimations: true, language: 'de' },
+          withDefaultIcons()
+        ),
       ],
     });
     const fixture = TestBed.createComponent(Host);
