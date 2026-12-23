@@ -5,6 +5,7 @@ packages:
 allowBuilds:
   '@parcel/watcher': true
   awesome-logging: false
+  awesome-publish: false
   esbuild: true
   lmdb: false
   msgpackr-extract: false
@@ -30,4 +31,5 @@ catalog:
   typescript: ~6.0.3
 
 minimumReleaseAgeExclude:
+  - awesome-publish@0.0.11
   - '@awdlab/account@0.3.0'

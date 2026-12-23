@@ -66,8 +66,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1
       awesome-publish:
-        specifier: ^0.0.10
-        version: 0.0.10(zod@4.6.7)
+        specifier: ^0.0.11
+        version: 0.0.11(zod@4.6.7)
       cpy-cli:
         specifier: ^7.0.0
         version: 7.0.0
@@ -2943,8 +2943,8 @@ packages:
   awesome-logging@3.0.0-pre2:
     resolution: {integrity: sha512-plijSDBEuyEW2t9L0GNGn1UgakFPoicNtr4tIX73SGtE/rLzivT2FICZ5Rukth/zatJ3aI5dUboQxWsTEZt3OA==}
 
-  awesome-publish@0.0.10:
-    resolution: {integrity: sha512-SZT3lvMUykbYONRjie0JyNeYwolTnnZS0kkC8xzEK6DPe80M27vD9UuzDJaeLPjtbSUiBVGeZHQ96T14cMPn0A==}
+  awesome-publish@0.0.11:
+    resolution: {integrity: sha512-ML0q2m6Rs25IelV3vDnsyHMuWDkrEtvu+IuLFbeuKkCNqlGBG8ef3N0TgfN/jrGTbsp7NAWKZVf1uV7LxIMPDA==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -6852,9 +6852,9 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.109.0)(sass@1.109.0)(tsx@4.23.16)(yaml@2.9.1))
     optionalDependencies:
-      '@vitest/browser': 5.1.2(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
+      '@vitest/browser': 5.1.2(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.109.0)(sass@1.109.0)(tsx@4.23.16)(yaml@2.9.1))(vitest@5.1.2)
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -6870,6 +6870,7 @@ snapshots:
       magic-string: 1.5.1
     optionalDependencies:
       vite: 8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.23.16)(yaml@2.9.1)
+    optional: true
 
   '@vitest/mocker@5.1.2(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.109.0)(sass@1.109.0)(tsx@4.23.16)(yaml@2.9.1))':
     dependencies:
@@ -6894,7 +6895,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.108.2)(sass@1.108.2)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.109.0)(sass@1.109.0)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/utils@5.1.2':
     dependencies:
@@ -6992,7 +6993,7 @@ snapshots:
       slice-ansi: 9.0.1
       strip-ansi: 7.2.0
 
-  awesome-publish@0.0.10(zod@4.6.7):
+  awesome-publish@0.0.11(zod@4.6.7):
     dependencies:
       '@anthropic-ai/sdk': 0.97.1(zod@4.6.7)
       awesome-logging: 3.0.0-pre2
@@ -9027,6 +9028,7 @@ snapshots:
       jsdom: 31.3.0
     transitivePeerDependencies:
       - msw
+    optional: true
 
   vitest@5.1.2(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(less@4.9.1)(sass-embedded@1.109.0)(sass@1.109.0)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:

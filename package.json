@@ -42,7 +42,7 @@
     "@types/pngjs": "^6.0.5",
     "@vitest/coverage-v8": "^5.1.2",
     "awesome-logging": "^2.1.1",
-    "awesome-publish": "^0.0.10",
+    "awesome-publish": "^0.0.11",
     "cpy-cli": "^7.0.0",
     "husky": "^9.1.7",
     "json5": "^2.2.3",
