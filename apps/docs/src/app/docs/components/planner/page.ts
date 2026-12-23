@@ -8,6 +8,7 @@ import { Demo_Planner_Features } from '../../../demos/planner/features';
 import { Demo_Planner_I18n } from '../../../demos/planner/i18n';
 import { Demo_Planner_Readonly } from '../../../demos/planner/readonly';
 import { Demo_Planner_Recurrence } from '../../../demos/planner/recurrence';
+import { Demo_Planner_Swipe } from '../../../demos/planner/swipe';
 import { Demo_Planner_Tasks } from '../../../demos/planner/tasks';
 import { Demo_Planner_Templates } from '../../../demos/planner/templates';
 import { Demo_Planner_Views } from '../../../demos/planner/views';
@@ -30,6 +31,7 @@ export const PlannerPage: JigDocsPage = {
       components: [
         Demo_Planner_Basic,
         Demo_Planner_Views,
+        Demo_Planner_Swipe,
         Demo_Planner_Agenda,
         Demo_Planner_Calendars,
         Demo_Planner_Tasks,

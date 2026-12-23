@@ -35,6 +35,7 @@ import {
 import { JigPlannerData } from './data-attributes';
 import { JigPlannerItemType } from './item-type-template';
 import { PlannerTemplates } from './planner-templates';
+import { SwipeTrack } from './swipe-track';
 import { PLANNER_FEATURES, type PlannerFeature } from '../features';
 import {
   formatDate,
@@ -96,6 +97,7 @@ import type {
   PlannerSlotEvent,
   PlannerExternalDropEvent,
   PlannerSpan,
+  PlannerSwipe,
   PlannerTask,
   PlannerView,
 } from '../types';
@@ -213,6 +215,7 @@ interface MonthWeekView<T extends PlannerItem> {
 /** One rendered month, with its own items, weeks and lane limit. */
 interface MonthPane<T extends PlannerItem> {
   key: string;
+  month: Temporal.PlainDate;
   entries: Signal<PlannerEntry<T>[]>;
   weeks: Signal<MonthWeekView<T>[]>;
   /** The rows that fit a week of this month. */
@@ -262,6 +265,7 @@ const EDGE_SCROLL_SPEED = 14;
     '[attr.data-layout]': 'layout()',
     '[attr.data-dragging]': 'draggingMode()',
     '[attr.data-readonly]': 'readonly() ? "" : null',
+    '[attr.data-swiping]': 'swiping() ? "" : null',
     '(pointerdown)': 'onPointerDown($event)',
     '(focusout)': 'onFocusOut($event)',
     '(dragover)': 'onExternalDragOver($event)',
@@ -362,6 +366,13 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
    * @default false
    */
   public readonly weekNumbers = input(false, { transform: booleanAttribute });
+  /**
+   * Lets a sideways swipe on touch screens page the month view, with the neighbouring month following the finger;
+   * `step()` then slides too. `full` shows the neighbour with its items, `grid` only its days until it has come to
+   * rest, which is much cheaper with many items.
+   * @default false
+   */
+  public readonly swipe = input<PlannerSwipe>(false);
   /** Features for this planner only, applied after the ones from `providePlanner`. */
   public readonly features = input<readonly PlannerFeature[]>([]);
   /** Item types for this planner only; they replace provided types of the same name. */
@@ -401,6 +412,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   private readonly _timeScroller = viewChild<ElementRef<HTMLElement>>('timeScroller');
   private readonly _monthElements = viewChildren<ElementRef<HTMLElement>>('monthView');
+  private readonly _monthTrack = viewChild<ElementRef<HTMLElement>>('monthTrack');
   private readonly _morePopover = viewChild<JigPopover>('morePopover');
 
   // ---- Settings -------------------------------------------------------------------------------
@@ -484,7 +496,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   /** The visible items with their type, span and calendar, after the feature transforms. */
   protected readonly entries = computed(
-    () => this._monthPane()?.entries() ?? this.entriesIn(this.rangeContext())
+    () => this.monthPane()?.entries() ?? this.entriesIn(this.rangeContext())
   );
 
   private entriesIn(context: PlannerRangeContext): PlannerEntry<T>[] {
@@ -678,11 +690,54 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   // ---- Month view -----------------------------------------------------------------------------
 
+  /** The first day of the month `date` is in. */
+  private readonly _month = computed(() => this.anchor().with({ day: 1 }), {
+    equal: temporalEquals,
+  });
+  private readonly _canSwipe = computed(() => !!this.swipe() && this.view() === 'month');
+  /** Whether the months follow the finger or still glide to their place. */
+  protected readonly swiping = signal(false);
+  /** The month the swipe or step in progress leads to. */
+  private _swipeMonth: Temporal.PlainDate | null = null;
+  /** The month whose neighbours are rendered too. */
+  private readonly _neighboursOf = signal<Temporal.PlainDate | null>(null, {
+    equal: temporalEquals,
+  });
+
+  /** The month the track rests on: the shown one, or the last one at rest while swiping. */
+  private readonly _restMonth = linkedSignal<
+    { month: Temporal.PlainDate; swiping: boolean },
+    Temporal.PlainDate
+  >({
+    source: () => ({ month: this._month(), swiping: this.swiping() }),
+    computation: ({ month, swiping }, previous) => (swiping && previous ? previous.value : month),
+  });
+
   /** The first days of the rendered months, in order. */
-  private readonly _months = computed(
-    () => (this.view() === 'month' ? [this.anchor().with({ day: 1 })] : []),
-    { equal: (a, b) => a.length === b.length && a.every((month, i) => temporalEquals(month, b[i])) }
-  );
+  private readonly _months = linkedSignal<
+    { month: Temporal.PlainDate; shown: boolean; swipe: boolean; near: boolean; swiping: boolean },
+    Temporal.PlainDate[]
+  >({
+    source: () => ({
+      month: this._month(),
+      shown: this.view() === 'month',
+      swipe: this._canSwipe(),
+      near: temporalEquals(this._neighboursOf(), this._month()),
+      swiping: this.swiping(),
+    }),
+    computation: ({ month, shown, swipe, near, swiping }, previous) => {
+      if (!shown) return [];
+      if (!swipe) return [month];
+      const wanted = near ? [-1, 0, 1].map(offset => month.add({ months: offset })) : [month];
+      // Months already rendered stay while they are on screen or next to the shown one.
+      const kept = (previous?.value ?? []).filter(
+        old =>
+          (swiping || Math.abs(monthsBetween(month, old)) <= 1) && !wanted.some(m => m.equals(old))
+      );
+      return [...wanted, ...kept].sort((a, b) => Temporal.PlainDate.compare(a, b));
+    },
+    equal: (a, b) => a.length === b.length && a.every((month, i) => temporalEquals(month, b[i])),
+  });
 
   /** The rendered months; a pane is kept while its month stays rendered. */
   protected readonly monthPanes = linkedSignal<Temporal.PlainDate[], MonthPane<T>[]>({
@@ -696,19 +751,30 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   });
 
   /** The pane of the month `date` is in; unset outside the month view. */
-  private readonly _monthPane = computed(() => {
-    const key = this.anchor().with({ day: 1 }).toString();
+  protected readonly monthPane = computed(() => {
+    const key = this._month().toString();
     return this.monthPanes().find(pane => pane.key === key);
   });
+
+  /** How many months a pane is away from the resting place of the track. */
+  protected paneOffset(pane: MonthPane<T>): number {
+    return monthsBetween(this._restMonth(), pane.month);
+  }
 
   private createMonthPane(month: Temporal.PlainDate, lanes: number): MonthPane<T> {
     const range = computed(() => viewRange('month', month, this._firstDay()));
     const entries = computed(() => this.entriesIn(this.contextOf(range())));
     const fitLanes = signal(lanes);
+    const empty = computed(() => this.swipe() === 'grid' && !month.equals(this._restMonth()));
     const weeks = computed(() =>
-      this.weeksOf(month, range(), entries(), Math.max(1, this.maxMonthItems() ?? fitLanes()))
+      this.weeksOf(
+        month,
+        range(),
+        empty() ? [] : entries(),
+        Math.max(1, this.maxMonthItems() ?? fitLanes())
+      )
     );
-    return { key: month.toString(), entries, weeks, fitLanes };
+    return { key: month.toString(), month, entries, weeks, fitLanes };
   }
 
   protected readonly monthWeekdays = computed(() => {
@@ -725,7 +791,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   });
 
   /** The weeks of the month `date` is in. */
-  protected readonly monthWeeks = computed(() => this._monthPane()?.weeks() ?? []);
+  protected readonly monthWeeks = computed(() => this.monthPane()?.weeks() ?? []);
 
   private weeksOf(
     month: Temporal.PlainDate,
@@ -1238,18 +1304,22 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       });
       this.scrollToTimeOnOpen();
       this.measureMonthLanes();
+      this.renderNeighboursWhenIdle();
+      this.restTrack();
     }
     this._destroyRef.onDestroy(() => {
       this.endDrag();
+      this._track.destroy();
       clearTimeout(this._pendingTimer);
     });
   }
 
   // ---- Public API -----------------------------------------------------------------------------
 
-  /** Moves the view one step back or forward: a day, week, month, year or the agenda length. */
+  /** Moves the view one step back or forward: a day, week, month, year or the agenda length. With `swipe` on, months slide. */
   public step(direction: 1 | -1): void {
-    this.date.set(stepAnchor(this.view(), this.anchor(), direction, this.agendaDays()));
+    if (this._canSwipe() && this._monthTrack()) this.slide(direction);
+    else this.date.set(stepAnchor(this.view(), this.anchor(), direction, this.agendaDays()));
   }
 
   /** Shows today in the current view. */
@@ -1529,6 +1599,71 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     this._morePopover()?.show();
   }
 
+  // ---- Swiping ---------------------------------------------------------------------------------
+
+  private readonly _track = new SwipeTrack({
+    element: () => this._monthTrack()?.nativeElement,
+    page: () => monthsBetween(this._restMonth(), this._month()),
+    blocked: () => !!this._drag()?.started,
+    started: () => {
+      this.endDrag();
+      this._morePopover()?.hide();
+      this._swipeMonth = this._month();
+      this._neighboursOf.set(this._month());
+      this.swiping.set(true);
+    },
+    paged: (direction, speed) => this.slide(direction, speed),
+    settled: () => this.swiping.set(false),
+  });
+
+  /** Shows the next or previous month and glides to it from wherever the view is. */
+  private slide(direction: 1 | -1, speed = 0): void {
+    const active = this._document.activeElement;
+    const focused = !!active && !!this._monthTrack()?.nativeElement.contains(active);
+    this.swiping.set(true);
+    this.date.set(stepAnchor('month', this.anchor(), direction));
+    this._swipeMonth = this._month();
+    afterNextRender(
+      () => {
+        if (!this.swiping()) return;
+        if (focused) {
+          this.findShown(`[data-day="${this.activeDate()}"]`)?.focus({ preventScroll: true });
+        }
+        this._track.glide(speed);
+      },
+      { injector: this.injector }
+    );
+  }
+
+  /** Renders the months around the shown one once the browser has nothing else to do. */
+  private renderNeighboursWhenIdle(): void {
+    const win = this._document.defaultView;
+    if (!win) return;
+    effect(onCleanup => {
+      if (!this._canSwipe()) return;
+      const month = this._month();
+      const render = () => this._neighboursOf.set(month);
+      if ('requestIdleCallback' in win) {
+        const id = win.requestIdleCallback(render, { timeout: 1000 });
+        onCleanup(() => win.cancelIdleCallback(id));
+      } else {
+        const id = setTimeout(render, 100);
+        onCleanup(() => clearTimeout(id));
+      }
+    });
+  }
+
+  /** Keeps the track in place at rest, and stops a swipe when something else changes the month. */
+  private restTrack(): void {
+    afterRenderEffect({
+      write: () => {
+        const stray = !this._canSwipe() || !temporalEquals(this._month(), this._swipeMonth);
+        if (this.swiping() && stray) this.swiping.set(false);
+        else if (!this.swiping()) this._track.rest();
+      },
+    });
+  }
+
   // ---- Pointer interaction --------------------------------------------------------------------
 
   protected onPointerDown(event: PointerEvent): void {
@@ -1538,6 +1673,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     if (!target) return;
     const itemElement = target.closest<HTMLElement>('[data-item-id]');
     const inPopover = !!target.closest('jig-popover');
+    if (this._canSwipe() && !inPopover && this._track.down(event)) return;
     if (inPopover || (!itemElement && target.closest('button'))) return;
     const hit = this.hitAt(event.clientX, event.clientY);
     if (!hit) return;
@@ -2340,11 +2476,16 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     return event.key === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
   }
 
+  /** The first match outside the neighbouring months, which can repeat its days and items. */
+  private findShown(selector: string): HTMLElement | undefined {
+    const matches = this.element.nativeElement.querySelectorAll<HTMLElement>(selector);
+    return Array.from(matches).find(match => !match.closest('[inert]'));
+  }
+
   /** Focuses the first selector that matches now, and again after the next render if it was replaced. */
   private focusLater(...selectors: string[]): void {
     const host = this.element.nativeElement;
-    const find = () =>
-      selectors.map(selector => host.querySelector<HTMLElement>(selector)).find(Boolean) ?? null;
+    const find = () => selectors.map(selector => this.findShown(selector)).find(Boolean) ?? null;
     find()?.focus();
     afterNextRender(
       () => {
@@ -2420,6 +2561,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     this._warned.add(key);
     console.warn(`[jig-planner] ${message}`, ...(error ? [error] : []));
   }
+}
+
+/** The number of months from one first of the month to another. */
+function monthsBetween(from: Temporal.PlainDate, to: Temporal.PlainDate): number {
+  return (to.year - from.year) * 12 + to.month - from.month;
 }
 
 function columnAt(element: HTMLElement, x: number, count: number): number {

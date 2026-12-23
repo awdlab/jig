@@ -19,6 +19,8 @@ export const plannerStyles = createThemePart({
         --jig-planner-month-day-header: 1.75rem;
         --jig-planner-week-number-width: 2rem;
         --jig-planner-point-height: 1.375rem;
+        --jig-planner-swipe-duration: 250ms;
+        --jig-planner-swipe-easing: cubic-bezier(0.25, 0.75, 0.4, 1);
         --jig-planner-color: currentColor;
         display: flex;
         flex-direction: column;
@@ -230,6 +232,35 @@ export const plannerStyles = createThemePart({
       }
 
       /* Month view */
+      ${c('month-track')} {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+      }
+      /* swiping (opt-in): the neighbouring months sit beside the shown one and the track moves */
+      ${c('month-track')}[data-swipe] {
+        transition: translate
+          min(var(--jig-planner-swipe-duration), var(--_planner-swipe-limit, 10s))
+          var(--jig-planner-swipe-easing);
+        &,
+        & > ${c('month')} {
+          touch-action: pan-y pinch-zoom;
+        }
+        & > ${c('month')} {
+          position: relative;
+        }
+        & > ${c('month')}[inert] {
+          position: absolute;
+          inset-block: 0;
+          width: 100%;
+        }
+      }
+      ${c('root')}[data-swiping] ${c('month-track')} {
+        will-change: translate;
+      }
       ${c('month')} {
         flex: 1 1 auto;
         min-height: 0;
