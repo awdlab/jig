@@ -19,7 +19,7 @@ colors:
   slate-text: '#0a0c0f'
   mustard: '#ffc300'
   bubblegum: '#ff0077'
-  crimson-flame: '#ed1612'
+  crimson-flame: '#f2140d'
   solar-marigold: '#ff9500'
   electric-sky: '#0da6f2'
   forest-verdant: '#2ad52a'
@@ -132,7 +132,7 @@ Every palette is generated from one base hue by `hsl(from <base> h s L)` with li
 
 ### Primary
 
-- **Ink** (500): the one voice. Primary buttons, active nav, focus rings, keycap presses. `600` is ink text (eyebrows, links, labels) and hover; `700` is pressed; `400` tints the glow-card wash and blockquote rule; `50`/`100` back tonal fills such as tags and pressed keycaps.
+- **Ink** (500): the one voice. Primary buttons, active nav, keycap presses. `600` is ink text (eyebrows, links, labels) and hover; `700` is pressed; `400` tints the glow-card wash and blockquote rule; `50`/`100` back tonal fills such as tags and pressed keycaps.
 
 ### Secondary
 
@@ -213,7 +213,7 @@ A hybrid: surfaces are tonal and bordered at rest, and soft slate-tinted shadows
 
 **The Lift-On-Intent Rule.** Shadows grow in response to the pointer (primary button sm → md, glow card + `translateY(-3px)`), never at rest for decoration.
 
-**The Translucent Ring Rule.** Focus is a 3px ring of the kind's `500` mixed into transparent (`20%` light / `32%` dark), never a solid band; small boxes (checkbox, switch) use the stronger `30%` / `42%` mix.
+**The Text-Colored Ring Rule.** A focused control gets a 2px solid ring in the text color, near-black on light and near-white on dark, with a 2px gap where there is room; it clears 3:1 next to every kind. Fields differ: their border turns ink `500` and a 3px translucent ink ring (`20%` light / `32%` dark) fades in around it.
 
 ## Shapes
 
@@ -227,7 +227,7 @@ Precise and quietly tactile.
 
 - **Shape:** gently rounded (0.75rem), 34px tall, semibold label.
 - **Primary:** ink fill, auto-contrast text, resting `shadow.sm`.
-- **Hover / Focus:** hover darkens to ink 600 and lifts to `shadow.md`; pressed drops to ink 700 and `shadow.sm`. Focus-visible draws the translucent 3px ring.
+- **Hover / Focus:** hover darkens to ink 600 and lifts to `shadow.md`; pressed drops to ink 700 and `shadow.sm`. Text on the fill uses the `-contrast` token of the current shade, so it can switch between dark and light. Focus-visible draws the 2px text-colored ring.
 - **Secondary:** slate-50 fill with a hairline border; hover borders in ink and turns the label ink 600.
 - **Text / Link / Icon:** text buttons tint 10% ink on hover; links underline at 3px offset; icon buttons are 34px squares on slate 100.
 - Color crossfades only on secondary and link kinds; on filled kinds a text crossfade would pass through a muddy midpoint.
@@ -279,6 +279,6 @@ The keyboard theater's key: mono semibold label, slate-300 border with a 3px bot
 
 - **Don't** spread the Angular gradient beyond the hero highlight and hero divider.
 - **Don't** hard-code hex for chrome; it breaks the theme picker.
-- **Don't** draw focus as a solid outline band; use the translucent ring recipe.
+- **Don't** tint the focus ring of a control with its kind; use the text-colored ring.
 - **Don't** add resting shadows to cards; depth answers intent.
 - **Don't** introduce a second display typeface; hierarchy comes from Inter's weights and the mono labels.

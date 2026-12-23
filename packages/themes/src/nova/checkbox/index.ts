@@ -4,7 +4,6 @@ import {
   animationTemplate,
   colorsTemplate,
   controlRing,
-  ringTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
 import { checkboxControlTemplate } from '@awdlab/jig-themes/templates/checkbox';
@@ -12,7 +11,7 @@ import { checkboxControlTemplate } from '@awdlab/jig-themes/templates/checkbox';
 export const checkboxStyles = createThemePart({
   controlTemplate: checkboxControlTemplate,
   base: baseStyles.checkbox,
-  dependencies: [colorsTemplate, sizesTemplate, animationTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, animationTemplate],
   root: {
     css: ({ v, c, d }) => css`
       ${c('box')} {
@@ -72,7 +71,7 @@ export const checkboxStyles = createThemePart({
       }
 
       ${c('root')}:has(${c('input')}:focus-visible) ${c('box')} {
-        outline: 3px solid ${controlRing(v)};
+        outline: ${controlRing(v)};
         outline-offset: 2px;
       }
 

@@ -1,12 +1,12 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
 import { baseStyles } from '@awdlab/jig-themes/base';
-import { colorsTemplate, controlRing, ringTemplate } from '@awdlab/jig-themes/nova/base';
+import { colorsTemplate, controlRing } from '@awdlab/jig-themes/nova/base';
 import { splitterControlTemplate } from '@awdlab/jig-themes/templates/splitter';
 
 export const splitterStyles = createThemePart({
   controlTemplate: splitterControlTemplate,
   base: baseStyles.splitter,
-  dependencies: [colorsTemplate, ringTemplate],
+  dependencies: [colorsTemplate],
   root: {
     css: ({ v, c }) => css`
       ${c('panel')} {
@@ -16,7 +16,7 @@ export const splitterStyles = createThemePart({
       /* One ring for every kind: the thin/invisible kinds only paint their bar on hover, so
          without it a keyboard-focused divider would be invisible. */
       ${c('divider-handle')}:focus-visible {
-        outline: 3px solid ${controlRing(v)};
+        outline: ${controlRing(v)};
         outline-offset: 0;
       }
 

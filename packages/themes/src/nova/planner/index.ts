@@ -1,19 +1,13 @@
 import { plannerHeaderStyles } from '@awdlab/jig-themes/nova/planner-header';
 import { createThemePart } from '@awdlab/jig-themes/api';
-import {
-  colorsTemplate,
-  controlRing,
-  fontTemplate,
-  ringTemplate,
-  sizesTemplate,
-} from '@awdlab/jig-themes/nova/base';
+import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { plannerStyles as base, plannerThemeCss } from '@awdlab/jig-themes/base/planner';
 import { plannerControlTemplate } from '@awdlab/jig-themes/templates/planner';
 
 export const plannerStyles = createThemePart({
   controlTemplate: plannerControlTemplate,
   base,
-  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c }) =>
       plannerThemeCss(c, {
@@ -29,7 +23,7 @@ export const plannerStyles = createThemePart({
         accentText: v('color.primary.700'),
         accentContrast: v('color.primary.500-contrast'),
         danger: v('color.error.500'),
-        ring: controlRing(v),
+        ring: v('color.text'),
         radius: v('size.rounded.sm'),
         padSm: v('size.padding.sm'),
         padMd: v('size.padding.md'),

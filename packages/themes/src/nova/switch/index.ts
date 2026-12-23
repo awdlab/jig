@@ -4,7 +4,6 @@ import {
   animationTemplate,
   colorsTemplate,
   controlRing,
-  ringTemplate,
   shadowTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
@@ -13,7 +12,7 @@ import { switchControlTemplate } from '@awdlab/jig-themes/templates/switch';
 export const switchStyles = createThemePart({
   controlTemplate: switchControlTemplate,
   base: baseStyles.switch,
-  dependencies: [colorsTemplate, sizesTemplate, animationTemplate, ringTemplate, shadowTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, animationTemplate, shadowTemplate],
   root: {
     css: ({ v, c, d }) => css`
       ${c('track')} {
@@ -64,7 +63,7 @@ export const switchStyles = createThemePart({
       }
 
       ${c('root')}:has(${c('input')}:focus-visible) ${c('track')} {
-        outline: 3px solid ${controlRing(v)};
+        outline: ${controlRing(v)};
         outline-offset: 2px;
       }
     `,

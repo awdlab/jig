@@ -5,7 +5,6 @@ import {
   colorsTemplate,
   controlRing,
   fontTemplate,
-  ringTemplate,
   shadowTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
@@ -14,14 +13,7 @@ import { tabsControlTemplate } from '@awdlab/jig-themes/templates/tabs';
 export const tabsStyles = createThemePart({
   controlTemplate: tabsControlTemplate,
   base: baseStyles.tabs,
-  dependencies: [
-    colorsTemplate,
-    sizesTemplate,
-    fontTemplate,
-    shadowTemplate,
-    ringTemplate,
-    animationTemplate,
-  ],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, shadowTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`
       ${c('headers-container')} {
@@ -53,8 +45,8 @@ export const tabsStyles = createThemePart({
         /* Inset: the headers strip is the scroll container, so a ring around the first tab
            would be clipped at its edge. Inset also leaves the active pill's shadow intact. */
         &:focus-visible {
-          outline: 3px solid ${controlRing(v)};
-          outline-offset: -3px;
+          outline: ${controlRing(v)};
+          outline-offset: -2px;
         }
       }
       ${c('header-active')} {
@@ -79,8 +71,8 @@ export const tabsStyles = createThemePart({
            overflow and would clip an offset ring. */
         &:focus-visible {
           color: ${v('color.surface.700')};
-          outline: 3px solid ${controlRing(v)};
-          outline-offset: -3px;
+          outline: ${controlRing(v)};
+          outline-offset: -2px;
         }
       }
       ${c('scroll-start')} {

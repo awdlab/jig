@@ -49,7 +49,7 @@ const mustardHex = '#ffc300';
 const bubblegumHex = '#ff248a';
 const forestVerdantHex = '#27c427';
 const solarMarigoldHex = '#ff9500';
-const crimsonFlameHex = '#ed1612';
+const crimsonFlameHex = '#f2140d';
 const electricSkyHex = '#0da6f2';
 const greyHex = '#475569';
 

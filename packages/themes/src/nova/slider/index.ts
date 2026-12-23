@@ -3,7 +3,6 @@ import { baseStyles } from '@awdlab/jig-themes/base';
 import {
   colorsTemplate,
   controlRing,
-  ringTemplate,
   shadowTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
@@ -12,7 +11,7 @@ import { sliderControlTemplate } from '@awdlab/jig-themes/templates/slider';
 export const sliderStyles = createThemePart({
   controlTemplate: sliderControlTemplate,
   base: baseStyles.slider,
-  dependencies: [colorsTemplate, sizesTemplate, shadowTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, shadowTemplate],
   root: {
     css: ({ v, c }) => css`
       ${c('root')} {
@@ -22,14 +21,14 @@ export const sliderStyles = createThemePart({
         &:focus-visible {
           outline: none;
           ${c('thumb')} {
-            outline: 0.4rem solid ${controlRing(v)};
-            outline-offset: 0;
+            outline: ${controlRing(v)};
+            outline-offset: 2px;
           }
         }
       }
       ${c('thumb')}:focus-visible {
-        outline: 0.4rem solid ${controlRing(v)};
-        outline-offset: 0;
+        outline: ${controlRing(v)};
+        outline-offset: 2px;
       }
       ${c('track')} {
         background: ${v('color.surface.100')};

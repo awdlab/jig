@@ -4,7 +4,6 @@ import {
   animationTemplate,
   colorsTemplate,
   controlRing,
-  ringTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
 import { radioControlTemplate } from '@awdlab/jig-themes/templates/radio';
@@ -12,7 +11,7 @@ import { radioControlTemplate } from '@awdlab/jig-themes/templates/radio';
 export const radioStyles = createThemePart({
   controlTemplate: radioControlTemplate,
   base: baseStyles.radio,
-  dependencies: [colorsTemplate, sizesTemplate, animationTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`
       ${c('circle')} {
@@ -56,7 +55,7 @@ export const radioStyles = createThemePart({
       }
 
       ${c('root')}:focus-visible ${c('circle')} {
-        outline: 3px solid ${controlRing(v)};
+        outline: ${controlRing(v)};
         outline-offset: 2px;
       }
     `,

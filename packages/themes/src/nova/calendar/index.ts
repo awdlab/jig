@@ -4,7 +4,6 @@ import {
   colorsTemplate,
   controlRing,
   fontTemplate,
-  ringTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
 import { calendarControlTemplate } from '@awdlab/jig-themes/templates/calendar';
@@ -12,7 +11,7 @@ import { calendarControlTemplate } from '@awdlab/jig-themes/templates/calendar';
 export const calendarStyles = createThemePart({
   controlTemplate: calendarControlTemplate,
   base: baseStyles.calendar,
-  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c, d }) => css`
       ${c('root')} {
@@ -62,7 +61,7 @@ export const calendarStyles = createThemePart({
         }
         /* The day grid moves focus programmatically, so the ring is on :focus. */
         &:focus {
-          outline: 3px solid ${controlRing(v)};
+          outline: ${controlRing(v)};
           outline-offset: 0;
         }
         &:active {
@@ -89,6 +88,7 @@ export const calendarStyles = createThemePart({
         &:not(${c('day-other-month')}):focus,
         &:not(${c('day-other-month')}):active {
           background: ${v('color.primary.600')};
+          color: ${v('color.primary.600-contrast')};
         }
       }
       ${c('day-disabled')} {
