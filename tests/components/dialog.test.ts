@@ -303,6 +303,39 @@ test('rtl', async ({ page }, testInfo) => {
   await expectScreenshot(page, testInfo);
 });
 
+test('size sets width and height, and fullscreen ignores both', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-dialog
+          title="Sized"
+          [open]="true"
+          [modal]="true"
+          [fullscreen]="inputs().fullscreen"
+          [size]="{ width: '400px', height: '500px' }"
+          [footerButtons]="[{ label: 'OK', kind: 'primary', value: true }]"
+        >
+          Text
+        </jig-dialog>
+      `,
+      imports: ['dialog'],
+    },
+    { inputs: { fullscreen: false } }
+  );
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  await dialog.expectOpened();
+  await expect(dialog.wrapper).toHaveCSS('width', '400px');
+  await expect(dialog.wrapper).toHaveCSS('height', '500px');
+
+  await handle.setInputs({ fullscreen: true });
+  await dialog.expectFullscreen();
+  await expectFillsViewport(dialog);
+
+  await handle.setInputs({ fullscreen: false });
+  await expect(dialog.wrapper).toHaveCSS('height', '500px');
+});
+
 const PHONE = { width: 375, height: 667 };
 
 const FULLSCREEN_TEMPLATE = `
