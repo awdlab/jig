@@ -66,6 +66,8 @@ test('IO', async ({ page }, testInfo) => {
   await expectScreenshot(page, testInfo, 'different-year-month-selected');
 
   await calendar.currentYear.inputEditable.fill('2026');
+  // Until the grid shows the new year, the first day of the month sits in another cell.
+  await expect(page.getByRole('grid', { name: 'January 2026' })).toBeVisible();
   await calendar.selectDay(1);
   await calendar.expectDate('2026', 'January', '1');
   await expectOutput(new Date(2026, 0, 1, 12, 0, 0));
@@ -882,6 +884,28 @@ test('the popup time field is a masked time input with native="never"', async ({
   await expect
     .poll(() => handle.getOutputLog())
     .toEqual({ value: [new Date(2025, 7, 18, 10, 30)] });
+});
+
+test('the popup shows its month, year and time fields while the browser is never idle', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.requestIdleCallback = () => 0;
+  });
+  await loadComponent(
+    page,
+    {
+      template: `<jig-calendar native="never" [showTime]="true" [value]="inputs().value" />`,
+      imports: ['calendar'],
+    },
+    { inputs: { value: new Date(2026, 0, 15, 9, 30) } }
+  );
+  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+  await calendar.trigger.click();
+  await calendar.expectDate('2026', 'January', '15');
+  await new JigTimeInputHarness(page.locator('jig-calendar-time jig-time-input')).mask.expectText(
+    '09:30'
+  );
 });
 
 for (const inline of [true, false]) {
