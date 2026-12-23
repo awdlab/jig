@@ -2,7 +2,7 @@ import test, { expect } from '@playwright/test';
 import { JigEditorHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
-import { expectOutput, loadComponent } from '../helper/load-component';
+import { loadComponent } from '../helper/load-component';
 import { expectScreenshot } from '../helper/screenshot';
 
 type Handle = Awaited<ReturnType<typeof loadComponent>>;
@@ -105,7 +105,7 @@ test('loadFailed reports that Tiptap could not be loaded', async ({ page }) => {
     template: `<jig-editor label="Notes" value="<p>Hi</p>" (loadFailed)="output('failed', $event.name)" />`,
     imports: ['editor'],
   });
-  await expectOutput(handle, 'failed', ['TypeError']);
+  await expect.poll(async () => (await handle.getOutputLog())['failed']).toEqual(['TypeError']);
   expect(errors).toEqual([]);
   // Requests still in flight would fail in the route handler once the page closes.
   await page.unrouteAll({ behavior: 'ignoreErrors' });
