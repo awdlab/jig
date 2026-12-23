@@ -303,6 +303,38 @@ test('rtl', async ({ page }, testInfo) => {
   await expectScreenshot(page, testInfo);
 });
 
+const LONG_CONTENT = `<div>${'<p>Fruit</p>'.repeat(60)}</div>`;
+
+for (const [name, content] of [
+  ['projected', LONG_CONTENT],
+  ['template', `<ng-template #content>${LONG_CONTENT}</ng-template>`],
+] as const) {
+  test(`long ${name} content scrolls between a fixed header and footer`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `
+          <jig-dialog
+            title="Fruit"
+            [open]="true"
+            [modal]="true"
+            [footerButtons]="[{ label: 'OK', kind: 'primary', value: true }]"
+          >${content}</jig-dialog>
+        `,
+        imports: ['dialog'],
+      },
+      { inputs: {} }
+    );
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+    await dialog.expectOpened();
+
+    await dialog.content.evaluate(el => el.scrollTo(0, el.scrollHeight));
+    expect(await dialog.content.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await expect(dialog.header).toBeInViewport({ ratio: 1 });
+    await expect(dialog.footer).toBeInViewport({ ratio: 1 });
+  });
+}
+
 const PHONE = { width: 375, height: 667 };
 
 const FULLSCREEN_TEMPLATE = `
