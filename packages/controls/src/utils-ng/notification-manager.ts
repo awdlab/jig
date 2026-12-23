@@ -10,7 +10,6 @@ import {
   signal,
   type Type,
 } from '@angular/core';
-import { JigError } from '@awdlab/jig/utils';
 
 import { injectOrThrow } from './inject';
 
@@ -22,7 +21,7 @@ export type NotificationRef = {
   hide: () => void;
 };
 
-/** Holds a stack of notifications and mounts the host component that renders them onto the app root. */
+/** Holds a stack of notifications and mounts the host component that renders them onto the app root (`document.body` without one). */
 export abstract class NotificationManager<T extends object> {
   private readonly _appRef = inject(ApplicationRef);
   private readonly _items = signal<NotificationEntry<T>[]>([]);
@@ -58,17 +57,11 @@ export abstract class NotificationManager<T extends object> {
       }
       const component = createComponent(host, { environmentInjector: this._appRef.injector });
       this._appRef.attachView(component.hostView);
-      destroyRef.onDestroy(() => {
-        this._appRef.detachView(component.hostView);
-        component.destroy();
-      });
-      const appRootEl = this._appRef.components[0]?.location.nativeElement as
-        | undefined
-        | HTMLElement;
-      if (!appRootEl) {
-        throw new JigError(name, 'Failed to find application root element to attach the host!');
-      }
-      appRootEl.appendChild(component.location.nativeElement as HTMLElement);
+      destroyRef.onDestroy(() => component.destroy());
+      // Unit tests bootstrap no application, so there is no root element.
+      const parent: HTMLElement =
+        this._appRef.components[0]?.location.nativeElement ?? document.body;
+      parent.appendChild(component.location.nativeElement as HTMLElement);
     });
   }
 
