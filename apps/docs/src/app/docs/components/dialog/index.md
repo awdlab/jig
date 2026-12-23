@@ -10,8 +10,11 @@ The `modal` input decides which native mode is used. When `modal` is `true` the
 dialog opens with `showModal()`: it renders a backdrop and makes the rest of the
 page inert. When `false` (the default) it opens as a Popover (`showPopover()`) —
 still in the top layer, but non-modal, so the page behind stays interactive.
-`autofocus` defaults to the value of `modal`, so modal dialogs grab focus on open
-by default.
+
+Either way the browser picks the element that gets the initial focus. To choose it
+yourself, put the native `autofocus` attribute on an element inside the dialog. The
+dialog's own `autofocus` input (default `false`) focuses the `<dialog>` instead, even
+over such an element; Chromium ignores it for modal dialogs.
 
 ### Basic Usage
 

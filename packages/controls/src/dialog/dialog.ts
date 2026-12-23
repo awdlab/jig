@@ -113,10 +113,11 @@ export class JigDialog<
    */
   public readonly modal = input(false, { transform: booleanAttribute });
   /**
-   * When `true`, the dialog will automatically receive focus when opened.
-   * @default modal()
+   * When `true`, the `<dialog>` itself receives the initial focus instead of an element inside it,
+   * even one with its own `autofocus`. Chromium ignores this for a {@link modal} dialog.
+   * @default false
    */
-  public readonly autofocus = input(this.modal());
+  public readonly autofocus = input(false, { transform: booleanAttribute });
   /**
    * The title of the dialog. Displayed in the default header template.
    */
