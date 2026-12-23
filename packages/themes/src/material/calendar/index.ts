@@ -66,7 +66,7 @@ export const calendarStyles = createThemePart({
         border: 1px solid ${v('color.primary.foreground')};
       }
       ${c('day-other-month')} {
-        color: ${v('color.surface.400')};
+        color: ${v('color.surface.600')};
       }
       ${c('day-selected')} {
         background: ${v('color.primary.500')};
@@ -87,7 +87,10 @@ export const calendarStyles = createThemePart({
       }
       ${c('day-disabled')} {
         cursor: not-allowed;
-        color: ${v('color.disabled.text')};
+        text-decoration: line-through;
+        &:not(${c('day-selected')}) {
+          color: ${v('color.surface.400')};
+        }
         &:hover,
         &:active {
           background: transparent;

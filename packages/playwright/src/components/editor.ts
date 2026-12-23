@@ -34,6 +34,20 @@ export class JigEditorHarness extends JigHarness {
     await this.page.keyboard.type(text);
   }
 
+  /** Pastes HTML at the caret, without the system clipboard. */
+  public async paste(html: string) {
+    await this.content.click();
+    await this.content.evaluate((element, data) => {
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      const clipboardData = {
+        files: [],
+        getData: (type: string) => (type === 'text/html' ? data : ''),
+      };
+      Object.defineProperty(event, 'clipboardData', { value: clipboardData });
+      element.dispatchEvent(event);
+    }, html);
+  }
+
   public async expectContent(text: string) {
     await expect(this.content).toHaveText(text);
   }

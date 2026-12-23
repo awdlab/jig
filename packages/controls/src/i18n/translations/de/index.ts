@@ -127,7 +127,7 @@ export const de = {
   otp: {
     cellLabel: 'Zeichen {{ index }} von {{ total }}',
     errors: {
-      required: 'Geben Sie den vollständigen Code ein',
+      required: 'Vollständigen Code eingeben',
     },
   },
   drawer: {
@@ -202,8 +202,8 @@ export const de = {
     removed: '{{ tag }} entfernt',
     suggestions: 'Vorschläge',
     errors: {
-      required: 'Fügen Sie mindestens einen Eintrag hinzu',
-      tagCount: 'Fügen Sie zwischen {{ min }} und {{ max }} Einträge hinzu',
+      required: 'Mindestens einen Eintrag hinzufügen',
+      tagCount: 'Zwischen {{ min }} und {{ max }} Einträge hinzufügen',
       tagLength: 'Jeder Eintrag muss {{ min }} bis {{ max }} Zeichen lang sein',
     },
   },

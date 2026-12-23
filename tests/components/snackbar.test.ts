@@ -367,3 +367,25 @@ test('actions move below the text instead of wrapping their labels', async ({ pa
     expect(await actionsBelow(1)).toBe(false);
   });
 });
+
+test('keyboard: arrows, Home and End follow the order on the screen', async ({ page }) => {
+  await loadComponent(page, { template: `<snackbar-trigger />`, imports: ['snackbarTrigger'] });
+  const host = new JigSnackbarHostHarness(page);
+  for (let i = 0; i < 3; i++) {
+    await page.getByTestId('show-snackbar').click();
+  }
+  await host.expectSnackbarCount(3);
+  // The newest snackbar is last in the DOM and at the top of the stack.
+  const [bottom, middle, top] = [0, 1, 2].map(index => host.getSnackbarByIndex(index));
+
+  await page.keyboard.press('F6');
+  await expect(top!.locator).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(middle!.locator).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(top!.locator).toBeFocused();
+  await page.keyboard.press('End');
+  await expect(bottom!.locator).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(top!.locator).toBeFocused();
+});
