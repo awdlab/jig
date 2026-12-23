@@ -126,6 +126,33 @@ for (const modal of [true, false]) {
   });
 }
 
+for (const [closeBy, reachable] of [
+  ['none', true],
+  ['any', false],
+] as const) {
+  test(`closeBy ${closeBy}: Tab ${reachable ? 'reaches' : 'skips'} the close button`, async ({
+    page,
+    browserName,
+  }) => {
+    await loadModal(page, closeBy, true);
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+    await dialog.expectOpened();
+    await page.locator('#dialog-btn').focus();
+
+    // WebKit only tabs to buttons with Alt held.
+    const tab = browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
+    await page.keyboard.press(tab);
+
+    if (!reachable) {
+      await expect(dialog.closeButton).not.toBeFocused();
+      return;
+    }
+    await expect(dialog.closeButton).toBeFocused();
+    await page.keyboard.press('Enter');
+    await dialog.expectOpened(false);
+  });
+}
+
 test('closeBy any closes on a backdrop click', async ({ page }) => {
   const handle = await loadModal(page, 'any', true);
   const dialog = new JigDialogHarness(page.locator('jig-dialog'));
