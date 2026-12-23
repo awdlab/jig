@@ -56,7 +56,8 @@ toolbar.
 | `horizontalRule`                   | Inserts a divider.                        | -                            |
 | `link`                             | Opens an address field for the selection. | -                            |
 
-Markdown shortcuts work too: typing `## ` starts a heading, `- ` a list and `> ` a quote. The
+Markdown shortcuts work too: typing `## ` starts a heading, `- ` a list and `> ` a quote. Set
+`[markdownShortcuts]="false"` to keep such text as typed, for example in a form for product codes. The
 link tool opens a popover under its button; on an existing link it opens with the address
 filled in. Tools that can't run right now, such as `undo` with an empty history, are disabled.
 

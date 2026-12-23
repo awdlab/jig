@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
+  booleanAttribute,
   Component,
   computed,
   DestroyRef,
@@ -81,6 +82,12 @@ export class JigEditor extends EditorTemplates {
    */
   public readonly toolbarOverflow = input<ToolbarOverflow>('wrap');
 
+  /**
+   * Turns markdown into formatting while typing or pasting, e.g. `**bold**` or `- ` for a list. Toolbar and keyboard shortcuts work either way.
+   * @default true
+   */
+  public readonly markdownShortcuts = input(true, { transform: booleanAttribute });
+
   protected readonly theme = this.injectThemeTemplate(editorControlTemplate, {
     root: true,
     invalid: () => this.invalidState(),
@@ -151,6 +158,7 @@ export class JigEditor extends EditorTemplates {
     afterNextRender(() => void this.create());
     effect(() => {
       this._schema();
+      this.markdownShortcuts();
       if (untracked(this._editor)) void this.create();
     });
     this._destroyRef.onDestroy(() => {
@@ -277,6 +285,9 @@ export class JigEditor extends EditorTemplates {
       ],
       content: this._emitted,
       editable: !this.disabled() && !this.readonly(),
+      enableInputRules: this.markdownShortcuts(),
+      // The paste rule of links turns pasted addresses into links, which isn't markdown.
+      enablePasteRules: this.markdownShortcuts() || ['link'],
       editorProps: {
         attributes: {
           class: this.theme.class('editable'),
