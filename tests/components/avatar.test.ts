@@ -31,12 +31,13 @@ test('initials & image', async ({ page }) => {
 });
 
 test('sizes', async ({ page }, testInfo) => {
+  // One URL per size: Chromium shares downscaled copies of one URL between sizes, depending on timing.
   const handle = await loadComponent(
     page,
     {
       template: `@for(size of inputs().sizes; track size) {
         @for(initial of inputs().initials; track initial) {
-          <jig-avatar [initials]="initial ? initial : undefined" [image]="initial ? undefined : 'example.png'" [size]="size" />
+          <jig-avatar [initials]="initial ? initial : undefined" [image]="initial ? undefined : 'example.png?size=' + size" [size]="size" />
         }
           <br />
       }`,
