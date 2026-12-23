@@ -380,6 +380,47 @@ test('rtl', async ({ page }, testInfo) => {
   await expectScreenshot(page, testInfo);
 });
 
+test('size sets width and height with the footer at the bottom, and fullscreen ignores both', async ({
+  page,
+}) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-dialog
+          title="Sized"
+          [open]="true"
+          [modal]="true"
+          [fullscreen]="inputs().fullscreen"
+          [size]="{ width: '400px', height: '500px' }"
+          [footerButtons]="[{ label: 'OK', kind: 'primary', value: true }]"
+        >
+          Text
+        </jig-dialog>
+      `,
+      imports: ['dialog'],
+    },
+    { inputs: { fullscreen: false } }
+  );
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  await dialog.expectOpened();
+  await expect(dialog.wrapper).toHaveCSS('width', '400px');
+  await expect(dialog.wrapper).toHaveCSS('height', '500px');
+  const gapBelowFooter = await dialog.footer.evaluate((el: HTMLElement) => {
+    const wrapper = el.closest('dialog')!;
+    const padding = parseFloat(getComputedStyle(wrapper).paddingBottom);
+    return wrapper.clientHeight - padding - (el.offsetTop + el.offsetHeight);
+  });
+  expect(Math.abs(gapBelowFooter)).toBeLessThanOrEqual(1);
+
+  await handle.setInputs({ fullscreen: true });
+  await dialog.expectFullscreen();
+  await expectFillsViewport(dialog);
+
+  await handle.setInputs({ fullscreen: false });
+  await expect(dialog.wrapper).toHaveCSS('height', '500px');
+});
+
 const LONG_CONTENT = `<div>${'<p>Fruit</p>'.repeat(60)}</div>`;
 
 for (const [name, content] of [

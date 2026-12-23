@@ -135,6 +135,8 @@ export class JigMenu extends MenuTemplates implements Openable {
   );
   protected readonly autofocus = signal(false);
   private _destroyed = false;
+  private _escapePressed = false;
+  private _focusedBeforeOpen: Element | null = null;
 
   constructor() {
     super();
@@ -243,6 +245,7 @@ export class JigMenu extends MenuTemplates implements Openable {
       .map(x => x.nativeElement)
       .filter(x => !x.disabled);
     let currentIndex = enabledItems.indexOf(event.target as HTMLButtonElement);
+    this._escapePressed = event.key === 'Escape';
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       if (event.key === 'ArrowDown') {
@@ -326,7 +329,30 @@ export class JigMenu extends MenuTemplates implements Openable {
   }
 
   protected popoverOpenChange(newState: boolean) {
+    if (newState) {
+      this._escapePressed = false;
+      this._focusedBeforeOpen = this.element.nativeElement.ownerDocument.activeElement;
+    }
     this.open.set(newState);
+  }
+
+  protected popoverClosing() {
+    this.restoreFocus();
+    this.closing.emit();
+  }
+
+  /** Browsers only restore the focus for the outermost popover, so a menu inside one does it itself. */
+  private restoreFocus() {
+    const host = this.element.nativeElement;
+    const { activeElement, body } = host.ownerDocument;
+    // On Escape the browser has already hidden the menu and dropped its focus.
+    const lostToEscape = this._escapePressed && activeElement === body;
+    if (
+      (lostToEscape || host.contains(activeElement)) &&
+      this._focusedBeforeOpen instanceof HTMLElement
+    ) {
+      this._focusedBeforeOpen.focus({ preventScroll: true });
+    }
   }
 
   protected popoverClosed() {
