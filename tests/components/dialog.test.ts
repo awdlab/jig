@@ -80,6 +80,28 @@ test('a modal dialog traps focus inside itself when opened', async ({ page }) =>
     .toBe(true);
 });
 
+test('a modal dialog leaves initial focus to a projected autofocus element unless autofocus is set', async ({
+  page,
+}) => {
+  const template = (attribute: string) => `
+    <jig-dialog title="Rename" [modal]="true" [open]="true" ${attribute}>
+      <input id="first" />
+      <input id="target" autofocus />
+    </jig-dialog>
+  `;
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+
+  await loadComponent(page, { template: template(''), imports: ['dialog'] });
+  await dialog.expectOpened();
+  await expect(dialog.wrapper).toHaveJSProperty('autofocus', false);
+  await expect(page.locator('#target')).toBeFocused();
+
+  // Chromium ignores `autofocus` on a modal `<dialog>`, so only the attribute is portable.
+  await loadComponent(page, { template: template('autofocus'), imports: ['dialog'] });
+  await dialog.expectOpened();
+  await expect(dialog.wrapper).toHaveJSProperty('autofocus', true);
+});
+
 test('closeBy any closes on Escape, closeBy none ignores it', async ({ page, browserName }) => {
   // `closeBy` maps to the native `<dialog closedby>` attribute, which gates Escape
   // (and light-dismiss). The WebKit build Playwright bundles predates `closedby`
@@ -123,6 +145,33 @@ for (const modal of [true, false]) {
 
     await expect(dialog.wrapper).toBeVisible();
     expect((await handle.getOutputLog())['open']).toBeUndefined();
+  });
+}
+
+for (const [closeBy, reachable] of [
+  ['none', true],
+  ['any', false],
+] as const) {
+  test(`closeBy ${closeBy}: Tab ${reachable ? 'reaches' : 'skips'} the close button`, async ({
+    page,
+    browserName,
+  }) => {
+    await loadModal(page, closeBy, true);
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+    await dialog.expectOpened();
+    await page.locator('#dialog-btn').focus();
+
+    // WebKit only tabs to buttons with Alt held.
+    const tab = browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
+    await page.keyboard.press(tab);
+
+    if (!reachable) {
+      await expect(dialog.closeButton).not.toBeFocused();
+      return;
+    }
+    await expect(dialog.closeButton).toBeFocused();
+    await page.keyboard.press('Enter');
+    await dialog.expectOpened(false);
   });
 }
 
@@ -357,7 +406,7 @@ test('size sets width and height with the footer at the bottom, and fullscreen i
   await dialog.expectOpened();
   await expect(dialog.wrapper).toHaveCSS('width', '400px');
   await expect(dialog.wrapper).toHaveCSS('height', '500px');
-  const gapBelowFooter = await dialog.footer.evaluate(el => {
+  const gapBelowFooter = await dialog.footer.evaluate((el: HTMLElement) => {
     const wrapper = el.closest('dialog')!;
     const padding = parseFloat(getComputedStyle(wrapper).paddingBottom);
     return wrapper.clientHeight - padding - (el.offsetTop + el.offsetHeight);
@@ -371,6 +420,38 @@ test('size sets width and height with the footer at the bottom, and fullscreen i
   await handle.setInputs({ fullscreen: false });
   await expect(dialog.wrapper).toHaveCSS('height', '500px');
 });
+
+const LONG_CONTENT = `<div>${'<p>Fruit</p>'.repeat(60)}</div>`;
+
+for (const [name, content] of [
+  ['projected', LONG_CONTENT],
+  ['template', `<ng-template #content>${LONG_CONTENT}</ng-template>`],
+] as const) {
+  test(`long ${name} content scrolls between a fixed header and footer`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `
+          <jig-dialog
+            title="Fruit"
+            [open]="true"
+            [modal]="true"
+            [footerButtons]="[{ label: 'OK', kind: 'primary', value: true }]"
+          >${content}</jig-dialog>
+        `,
+        imports: ['dialog'],
+      },
+      { inputs: {} }
+    );
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+    await dialog.expectOpened();
+
+    await dialog.content.evaluate(el => el.scrollTo(0, el.scrollHeight));
+    expect(await dialog.content.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await expect(dialog.header).toBeInViewport({ ratio: 1 });
+    await expect(dialog.footer).toBeInViewport({ ratio: 1 });
+  });
+}
 
 const PHONE = { width: 375, height: 667 };
 
