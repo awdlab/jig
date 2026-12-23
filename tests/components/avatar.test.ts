@@ -51,6 +51,9 @@ test('sizes', async ({ page }, testInfo) => {
   );
 
   await expect(page.locator('jig-avatar')).toHaveCount(45);
+  const images = page.locator('jig-avatar img');
+  await expect(images).toHaveCount(9);
+  await images.evaluateAll(all => Promise.all(all.map(img => (img as HTMLImageElement).decode())));
   await expectScreenshot(page, testInfo);
 });
 
