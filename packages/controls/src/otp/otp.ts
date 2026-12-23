@@ -139,7 +139,7 @@ export class JigOtp extends ValueControlBase<'otp', string | null> {
     effect(() => {
       const cells = this.cells();
       const composed = cells.join('');
-      this.value.set(composed === '' ? null : composed);
+      this.value.set(composed || null);
       if (cells.length > 0 && cells.every(c => c !== '')) {
         this.completed.emit(composed);
       }
@@ -234,7 +234,7 @@ export class JigOtp extends ValueControlBase<'otp', string | null> {
     // A paste replaces the whole code from the first cell, clearing the rest.
     const len = this.appliedLength();
     const chars = text.split('').slice(0, len);
-    this.cells.set(Array.from({ length: len }, (_, i) => chars[i] ?? ''));
+    this._setCells(Array.from({ length: len }, (_, i) => chars[i] ?? ''));
     this._focusCell(chars.length >= len ? len - 1 : chars.length);
   }
 
@@ -253,15 +253,21 @@ export class JigOtp extends ValueControlBase<'otp', string | null> {
   /** Clears every cell (also serves a surrounding field's clear button). */
   public override clearValue(): boolean {
     if (this.disabled() || this.readonly()) return false;
-    this.cells.set(Array.from({ length: this.appliedLength() }, () => ''));
+    this._setCells(Array.from({ length: this.appliedLength() }, () => ''));
     this._focusCell(0);
     return true;
+  }
+
+  /** Applies user input, writing {@link value} within the event so a form read right after sees it. */
+  private _setCells(cells: string[]): void {
+    this.cells.set(cells);
+    this.value.set(cells.join('') || null);
   }
 
   private _setCell(index: number, value: string): void {
     const next = [...this.cells()];
     next[index] = value;
-    this.cells.set(next);
+    this._setCells(next);
   }
 
   /** Writes `text` into consecutive cells starting at `start`, then focuses the
@@ -275,7 +281,7 @@ export class JigOtp extends ValueControlBase<'otp', string | null> {
       next[i] = ch;
       i++;
     }
-    this.cells.set(next);
+    this._setCells(next);
     this._focusCell(Math.min(i, len - 1));
   }
 
