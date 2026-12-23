@@ -127,6 +127,7 @@ import { JigState } from '@awdlab/jig/state';
           type="submit"
           color="primary"
           class="w-full justify-center"
+          [jigButtonLoading]="buttonState() === 'loading'"
           [disabled]="!!buttonState()"
         >
           {{ buttonLabel() }}

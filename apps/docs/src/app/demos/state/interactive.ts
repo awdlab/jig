@@ -13,7 +13,7 @@ import { JigState } from '@awdlab/jig/state';
       <jig-state [kind]="inputState() ?? undefined" [visible]="!!inputState()" />
     </jig-input-field>
     <br />
-    <button jigButton (click)="onButton()">
+    <button jigButton [jigButtonLoading]="buttonState() === 'loading'" (click)="onButton()">
       Click to test
       <jig-state [kind]="buttonState() ?? undefined" replaceContent [visible]="!!buttonState()" />
     </button>

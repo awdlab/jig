@@ -7,11 +7,11 @@ import { JigState } from '@awdlab/jig/state';
   selector: 'jig-demo-state-button',
   template: `
     <div class="flex flex-wrap items-center gap-3">
-      <button jigButton>
+      <button jigButton jigButtonLoading>
         Save
         <jig-state kind="loading" />
       </button>
-      <button jigButton>
+      <button jigButton jigButtonLoading>
         Publishing
         <jig-state kind="loading" replaceContent />
       </button>
