@@ -244,6 +244,53 @@ test('markdownShortcuts turns the markdown typing rules off', async ({ page }) =
   await expect(editor.content.locator('li em')).toHaveText('62');
 });
 
+test('format markdown reads and writes the value as Markdown', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-editor label="Notes" [format]="inputs().format" [value]="inputs().value" [tools]="inputs().tools" [markdownShortcuts]="false" (valueChange)="output('value', $event)" />`,
+      imports: ['editor'],
+    },
+    {
+      inputs: {
+        format: 'markdown',
+        value: '## One\n\n**two** `three`',
+        tools: ['bold', 'heading2'],
+      },
+    }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await expect(editor.content.locator('h2')).toHaveText('One');
+  await expect(editor.content.locator('strong')).toHaveText('two');
+  await expect(editor.content.locator('p')).toHaveText('two three');
+  await expect(editor.content.locator('code')).toHaveCount(0);
+
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('- 5 °C *62*');
+  const saved = '## One\n\n**two** three\n\n\\- 5 °C \\*62\\*';
+  await expectValue(handle, saved);
+
+  await test.step('the emitted value keeps the caret, and loads again as typed', async () => {
+    const inputs = { format: 'markdown', tools: ['bold', 'heading2'] };
+    await handle.setInputs({ ...inputs, value: saved });
+    await page.keyboard.type('!');
+    await expectValue(handle, `${saved}!`);
+    await handle.setInputs({ ...inputs, value: '' });
+    await expect(editor.content).toHaveText('');
+    await handle.setInputs({ ...inputs, value: saved });
+    await expect(editor.content.locator('p').last()).toHaveText('- 5 °C *62*');
+  });
+
+  await test.step('switching the format reads the value again', async () => {
+    await handle.setInputs({ format: 'html', tools: ['bold'], value: '<p>*a* <b>b</b></p>' });
+    await expect(editor.content).toHaveText('*a* b');
+    await expect(editor.content.locator('strong')).toHaveText('b');
+  });
+});
+
 test('popover overflow collapses the tools that do not fit', async ({ page }) => {
   await loadComponent(page, {
     template: `<jig-editor style="width: 16rem" label="Notes" toolbarOverflow="popover" />`,

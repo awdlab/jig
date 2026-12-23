@@ -1,5 +1,5 @@
 `jig-editor` is a rich text editor built on [Tiptap](https://tiptap.dev). It has a toolbar,
-keeps its value as an HTML string and behaves like any other jig control: labels, forms,
+keeps its value as an HTML or Markdown string and behaves like any other jig control: labels, forms,
 validation, `readonly` and `disabled` all work as usual.
 
 ### Basic Usage
@@ -20,6 +20,8 @@ services.
 ```bash
 pnpm add @tiptap/core @tiptap/extensions @tiptap/pm @tiptap/starter-kit @iconify/icons-tabler
 ```
+
+For [Markdown values](#markdown), add `@tiptap/markdown` as well.
 
 Add the styles to your theme with `with`; each built-in theme has its own list,
 `novaEditor`, `shadeEditor` or `materialEditor`. With several add-on controls, add them in
@@ -73,6 +75,29 @@ Tables are not supported: a pasted or loaded table becomes one line per row, wit
 the cells.
 
 {{ demo: Demo_Editor_Features }}
+
+### Markdown
+
+Set `format="markdown"` to read and write `value` as Markdown instead of HTML. It needs one more
+package, Tiptap's official Markdown extension:
+
+```bash
+pnpm add @tiptap/markdown
+```
+
+{{ demo: Demo_Editor_Markdown }}
+
+Text that only looks like Markdown stays text: a typed `- 5 °C` or `*62*` is escaped in the value
+and comes back as it was typed. As with HTML, formatting without a tool or feature is
+stripped, and tables become one line per row. A few details to know:
+
+- Underline and some line breaks have no Markdown syntax and are written as `<u>` and `<br>`.
+- Task lists load as lists with `[x]` as text, images as their alternative text.
+- Bare addresses load as text; `[text](https://…)` and `<https://…>` load as links.
+- Bold, italic or struck text that ends in punctuation in the middle of a word loses the
+  formatting of the punctuation: Markdown can't express it.
+
+`format` is independent of `markdownShortcuts`, which is about typing.
 
 ### Indenting lists
 

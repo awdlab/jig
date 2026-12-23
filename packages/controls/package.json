@@ -133,6 +133,7 @@
     "@ngneers/signal-translate": "^22.0.0",
     "@tiptap/core": "^3.0.0",
     "@tiptap/extensions": "^3.0.0",
+    "@tiptap/markdown": "^3.35.0",
     "@tiptap/pm": "^3.0.0",
     "@tiptap/starter-kit": "^3.0.0",
     "chart.js": "^4.4.0",
@@ -147,6 +148,9 @@
       "optional": true
     },
     "@tiptap/extensions": {
+      "optional": true
+    },
+    "@tiptap/markdown": {
       "optional": true
     },
     "@tiptap/pm": {
@@ -169,6 +173,7 @@
     "@iconify/icons-tabler": "^1.2.95",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extensions": "^3.35.3",
+    "@tiptap/markdown": "^3.35.3",
     "@tiptap/pm": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
     "@vitest/browser-playwright": "5.1.2",

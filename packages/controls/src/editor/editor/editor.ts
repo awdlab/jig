@@ -31,15 +31,17 @@ import { editorControlTemplate } from '@awdlab/jig-themes/templates/editor';
 
 import { EditorTemplates } from './editor-templates';
 import { flattenTables, keepSpaces } from '../html';
+import { createMarkdownFormat } from '../markdown';
 import { DEFAULT_EDITOR_TOOLS, EDITOR_TOOLS, starterKitOptions } from '../tools';
 
-import type { EditorFeature, EditorTool } from '../tools';
+import type { MarkdownFormat } from '../markdown';
+import type { EditorFeature, EditorFormat, EditorTool } from '../tools';
 import type { EditorFooterContext, EditorToolbarContext } from './editor-templates';
 import type { Editor } from '@tiptap/core';
 
 /**
  * A rich text editor built on Tiptap, with a toolbar and content styled by the jig theme. Its
- * value is an HTML string, so it works with signal forms, reactive forms and `[(value)]`.
+ * value is an HTML or Markdown string, so it works with signal forms, reactive forms and `[(value)]`.
  * Tiptap loads on first use, so apps that never show an editor don't ship it.
  *
  * @example
@@ -68,6 +70,11 @@ import type { Editor } from '@tiptap/core';
 export class JigEditor extends EditorTemplates {
   public override readonly isFieldControl = true;
 
+  /**
+   * What the value is read and written as. `'markdown'` needs the optional peer `@tiptap/markdown`; switching reads the current value again in the new format.
+   * @default html
+   */
+  public readonly format = input<EditorFormat>('html');
   /** Shown while the document is empty. */
   public readonly placeholder = input('');
   /**
@@ -129,6 +136,7 @@ export class JigEditor extends EditorTemplates {
   // Bumped on every Tiptap transaction so toolbar state recomputes.
   private readonly _transactions = signal(0);
   private _emitted: string | null = null;
+  private _markdown: MarkdownFormat | null = null;
   private _destroyed = false;
 
   /** The Tiptap editor once it has loaded, for commands the toolbar doesn't cover. */
@@ -170,6 +178,7 @@ export class JigEditor extends EditorTemplates {
     effect(() => {
       this._schema();
       this.markdownShortcuts();
+      this.format();
       if (untracked(this._editor)) void this.create();
     });
     this._destroyRef.onDestroy(() => {
@@ -182,7 +191,7 @@ export class JigEditor extends EditorTemplates {
       const value = this.value() ?? '';
       if (editor && value !== this._emitted) {
         this._emitted = value;
-        editor.commands.setContent(flattenTables(value), { emitUpdate: false });
+        editor.commands.setContent(this.toHtml(value), { emitUpdate: false });
       }
     });
     effect(() => this._editor()?.setEditable(!this.disabled() && !this.readonly(), false));
@@ -283,19 +292,35 @@ export class JigEditor extends EditorTemplates {
     this.focus();
   }
 
+  private toHtml(value: string): string {
+    return flattenTables(this._markdown?.toHtml(value) ?? value);
+  }
+
+  private async loadMarkdown() {
+    // The `catch` lets bundlers skip the package in apps that don't install it.
+    return await import('@tiptap/markdown').catch((error: unknown) => {
+      throw error;
+    });
+  }
+
   private async create(): Promise<void> {
     const creation = ++this._creation;
     const modules = await Promise.all([
       import('@tiptap/core'),
       import('@tiptap/starter-kit'),
       import('@tiptap/extensions'),
+      this.format() === 'markdown' ? this.loadMarkdown() : null,
     ]).catch((error: unknown) => {
       console.error('jig-editor could not load Tiptap.', error);
       if (!this._destroyed && creation === this._creation) this.loadFailed.emit(error);
       return null;
     });
     if (!modules || this._destroyed || creation !== this._creation) return;
-    const [{ Editor, getHTMLFromFragment }, { StarterKit }, { Placeholder }] = modules;
+    const [core, starterKit, { Placeholder }, markdown] = modules;
+    const { Editor, getHTMLFromFragment } = core;
+    const { StarterKit } = starterKit;
+    const format = markdown && createMarkdownFormat({ core, starterKit, markdown });
+    this._markdown = format;
     this._editor()?.destroy();
     this._content().nativeElement.replaceChildren();
     this._emitted = this.value() ?? '';
@@ -305,7 +330,7 @@ export class JigEditor extends EditorTemplates {
         StarterKit.configure(starterKitOptions(this._features())),
         Placeholder.configure({ placeholder: () => this.placeholder() }),
       ],
-      content: flattenTables(this._emitted),
+      content: this.toHtml(this._emitted),
       editable: !this.disabled() && !this.readonly(),
       enableInputRules: this.markdownShortcuts(),
       // The paste rule of links turns pasted addresses into links, which isn't markdown.
@@ -327,9 +352,9 @@ export class JigEditor extends EditorTemplates {
       onTransaction: () => this._transactions.update(count => count + 1),
       onBlur: () => this.markTouched(),
       onUpdate: ({ editor: updated }) => {
-        this._emitted = updated.isEmpty
-          ? ''
-          : getHTMLFromFragment(keepSpaces(updated.state).content, updated.schema);
+        if (updated.isEmpty) this._emitted = '';
+        else if (format) this._emitted = format.fromState(updated.state);
+        else this._emitted = getHTMLFromFragment(keepSpaces(updated.state).content, updated.schema);
         this.value.set(this._emitted);
       },
     });
