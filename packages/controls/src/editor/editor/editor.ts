@@ -28,6 +28,7 @@ import { toggleIdRefs } from '@awdlab/jig/utils-ng';
 import { editorControlTemplate } from '@awdlab/jig-themes/templates/editor';
 
 import { EditorTemplates } from './editor-templates';
+import { flattenTables } from '../html';
 import { DEFAULT_EDITOR_TOOLS, EDITOR_TOOLS, starterKitOptions } from '../tools';
 
 import type { EditorFeature, EditorTool } from '../tools';
@@ -163,7 +164,7 @@ export class JigEditor extends EditorTemplates {
       const value = this.value() ?? '';
       if (editor && value !== this._emitted) {
         this._emitted = value;
-        editor.commands.setContent(value, { emitUpdate: false });
+        editor.commands.setContent(flattenTables(value), { emitUpdate: false });
       }
     });
     effect(() => this._editor()?.setEditable(!this.disabled() && !this.readonly(), false));
@@ -275,7 +276,7 @@ export class JigEditor extends EditorTemplates {
         StarterKit.configure(starterKitOptions(this._features())),
         Placeholder.configure({ placeholder: () => this.placeholder() }),
       ],
-      content: this._emitted,
+      content: flattenTables(this._emitted),
       editable: !this.disabled() && !this.readonly(),
       editorProps: {
         attributes: {
@@ -283,6 +284,7 @@ export class JigEditor extends EditorTemplates {
           role: 'textbox',
           'aria-multiline': 'true',
         },
+        transformPastedHTML: flattenTables,
         handleDOMEvents: {
           // ProseMirror prevents the default of Escape, which keeps a surrounding dialog open.
           keydown: (view, event) => event.key === 'Escape' && !view.composing,

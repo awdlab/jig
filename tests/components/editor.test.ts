@@ -261,3 +261,39 @@ for (const modal of [true, false]) {
     await expect(editor.content).toBeHidden();
   });
 }
+
+const TABLE = `<table>
+  <thead><tr><th>Fruit</th><th>Boxes</th><th>Weight</th></tr></thead>
+  <tbody>
+    <tr><td><b>Apples</b></td><td>1</td><td>25 kg</td></tr>
+    <tr><td>Pears</td><td><p>4</p></td><td>100 kg</td></tr>
+  </tbody>
+</table>`;
+const TABLE_TEXT = ['Fruit | Boxes | Weight', 'Apples | 1 | 25 kg', 'Pears', '4', '100 kg'];
+
+test('keeps the cells of a loaded table apart', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    { template: TEMPLATE, imports: ['editor'] },
+    { inputs: { value: TABLE, readonly: false, disabled: false } }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await expect(editor.content.locator('p')).toHaveText(TABLE_TEXT);
+  await expect(editor.content.locator('strong')).toHaveText('Apples');
+
+  await handle.setInputs({ value: `<p>New</p>${TABLE}`, readonly: false, disabled: false });
+  await expect(editor.content.locator('p')).toHaveText(['New', ...TABLE_TEXT]);
+});
+
+test('keeps the cells of a pasted table apart', async ({ page }) => {
+  await loadComponent(
+    page,
+    { template: TEMPLATE, imports: ['editor'] },
+    { inputs: { value: '', readonly: false, disabled: false } }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await editor.paste(TABLE);
+  await expect(editor.content.locator('p')).toHaveText(TABLE_TEXT);
+});

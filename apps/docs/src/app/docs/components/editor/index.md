@@ -68,6 +68,9 @@ formatting on top, reachable through shortcuts, markdown and paste but without a
 Paragraphs, line breaks and the history are always on. Changing either list rebuilds the
 editor with its current content.
 
+Tables are not supported: a pasted or loaded table becomes one line per row, with `|` between
+the cells.
+
 {{ demo: Demo_Editor_Features }}
 
 ### Overflow
