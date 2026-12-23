@@ -75,6 +75,12 @@ export const inputFieldStyles = createThemePart({
       ${c('required-marker')}::after {
         content: '*';
       }
+      /* Forced colours paint the themes' transparent outline, which would make every field look focused. */
+      @media (forced-colors: active) {
+        ${c('root')}:not(:focus-within) {
+          outline-style: none !important;
+        }
+      }
     `,
   },
 });
