@@ -869,6 +869,28 @@ test('the popup time field is a masked time input with native="never"', async ({
     .toEqual({ value: [new Date(2025, 7, 18, 10, 30)] });
 });
 
+test('the popup shows its month, year and time fields while the browser is never idle', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.requestIdleCallback = () => 0;
+  });
+  await loadComponent(
+    page,
+    {
+      template: `<jig-calendar native="never" [showTime]="true" [value]="inputs().value" />`,
+      imports: ['calendar'],
+    },
+    { inputs: { value: new Date(2026, 0, 15, 9, 30) } }
+  );
+  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+  await calendar.trigger.click();
+  await calendar.expectDate('2026', 'January', '15');
+  await new JigTimeInputHarness(page.locator('jig-calendar-time jig-time-input')).mask.expectText(
+    '09:30'
+  );
+});
+
 for (const inline of [true, false]) {
   test.describe(`clearing part of the time ${inline ? 'inline' : 'in the popup'}`, () => {
     async function setup(page: Page, native: 'always' | 'never') {
