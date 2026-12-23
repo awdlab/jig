@@ -35,7 +35,7 @@ open that menu at the pointer on right-click.
 An item with `children` becomes a submenu, which itself nests arbitrarily deep.
 Submenus open on click, and on hover in popover mode (never on touch devices).
 Keyboard navigation follows the menu pattern: `ArrowUp` / `ArrowDown` move focus
-between items (wrapping at the ends), `ArrowRight` opens the focused submenu, and
+between enabled items (wrapping at the ends), `ArrowRight` opens the focused submenu, and
 `ArrowLeft` closes the current submenu and returns to its parent. Parent items
 expose `aria-haspopup="menu"` and `aria-expanded`.
 
