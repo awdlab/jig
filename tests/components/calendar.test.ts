@@ -412,6 +412,24 @@ test('accessibility (axe)', async ({ page }) => {
   await expectNoA11yViolations(page, { disableRules: ['color-contrast'] });
 });
 
+for (const native of ['never', 'always']) {
+  test(`the time field has an accessible name with native="${native}"`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `<jig-calendar native="${native}" [inline]="true" [showTime]="true" [value]="inputs().value" />`,
+        imports: ['calendar'],
+      },
+      { inputs: { value: new Date(2025, 7, 18, 9, 30) } }
+    );
+    const { mask, native: nativeField } = new JigTimeInputHarness(
+      page.locator('jig-calendar jig-time-input')
+    );
+    const field = native === 'never' ? mask.proxy : nativeField.locator;
+    await expect(field).toHaveAccessibleName('Select time');
+  });
+}
+
 test('rtl', async ({ page }, testInfo) => {
   await useRtl(page);
   await loadComponent(

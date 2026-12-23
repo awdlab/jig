@@ -1,15 +1,5 @@
-import {
-  type AfterViewInit,
-  booleanAttribute,
-  computed,
-  Directive,
-  effect,
-  input,
-  model,
-  output,
-  runInInjectionContext,
-} from '@angular/core';
-import { domEventHandler, domEventSignal } from '@awdlab/jig/api/ng';
+import { booleanAttribute, computed, Directive, effect, input, model, output } from '@angular/core';
+import { domEventHandler } from '@awdlab/jig/api/ng';
 import {
   injectNgControlRequired,
   injectNgControlStatus,
@@ -44,9 +34,12 @@ const NATIVE_PICKER_TYPES = new Set(['date', 'time', 'datetime-local', 'month', 
     // A validator-only required (reactive forms) sets no native attribute, so
     // this is what conveys it to assistive tech.
     '[attr.aria-required]': 'requiredState() ? "true" : null',
+    // Host listeners run before a consumer's `(input)`, which may read the form.
+    '(input)': 'readText()',
+    '(change)': 'readText()',
   },
 })
-export class JigInput extends JigBase<'input'> implements AfterViewInit {
+export class JigInput extends JigBase<'input'> {
   public override readonly isFieldControl = true;
   protected readonly theme = this.injectThemeTemplate(inputControlTemplate, {
     root: true,
@@ -144,32 +137,12 @@ export class JigInput extends JigBase<'input'> implements AfterViewInit {
 
   private readonly _input = this.element.nativeElement as HTMLInputElement;
 
-  public ngAfterViewInit() {
-    const changeEvent = domEventSignal(
-      this.element.nativeElement as HTMLInputElement,
-      'change',
-      this.injector
-    );
-    const inputEvent = domEventSignal(
-      this.element.nativeElement as HTMLInputElement,
-      'input',
-      this.injector
-    );
-
-    runInInjectionContext(this.injector, () => {
-      effect(() => {
-        const _changeEvent = changeEvent();
-        const _inputEvent = inputEvent();
-        if (!_changeEvent && !_inputEvent) {
-          return;
-        }
-        const val = this._input.value;
-        this.value.set(val ?? '');
-      });
-    });
-  }
+  /** The element text already exchanged with {@link value}, in either direction. */
+  private _syncedText?: string;
 
   private readonly _ngControlValue = injectNgControlValue();
+  /** The bound control's value last reconciled with {@link value}. */
+  private _seenBound: unknown = NOT_SEEN;
 
   constructor() {
     super();
@@ -177,21 +150,42 @@ export class JigInput extends JigBase<'input'> implements AfterViewInit {
     // so copy their value in - otherwise the effect below overwrites a pre-filled
     // field with the model's empty default. Only real value changes are copied, so
     // typing into an `updateOn: 'blur'` control is not undone.
-    let seen: unknown = NOT_SEEN;
     effect(() => {
       const bound = this._ngControlValue();
-      if (!bound || Object.is(bound.value, seen)) {
+      if (!bound || Object.is(bound.value, this._seenBound)) {
         return;
       }
-      seen = bound.value;
+      this._seenBound = bound.value;
       this.value.set(bound.value == null ? '' : String(bound.value));
     });
-    effect(() => {
-      if (this._input.value !== this.value()) {
-        this._input.value = this.value() || '';
-      }
-    });
+    effect(() => this.syncText());
     domEventHandler(this.element, 'blur', () => this.markTouched());
+  }
+
+  /** Copies the element's text into {@link value} within the event, so a form read right after sees it. */
+  protected readText(): void {
+    const text = this._input.value;
+    // `change` repeats the text of the last `input`, which must not undo a value set in between.
+    if (text === this._syncedText) {
+      return;
+    }
+    this._syncedText = text;
+    this.value.set(text);
+    // So a form reset in the same frame counts as a change.
+    this._seenBound = this._ngControlValue()?.value;
+    // A `valueChange` listener may have replaced the value.
+    this.syncText();
+  }
+
+  private syncText(): void {
+    const value = this.value();
+    if (value === this._syncedText && this._input.value !== value) {
+      // Classic forms wrote the element after the last sync, so its text is the newer one.
+      this.value.set(this._input.value);
+    } else if (this._input.value !== value) {
+      this._input.value = value || '';
+    }
+    this._syncedText = this._input.value;
   }
 
   /**

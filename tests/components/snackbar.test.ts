@@ -287,3 +287,29 @@ test('the host draws no popover frame of its own', async ({ page }) => {
   await expect(host.locator).toHaveCSS('border-top-width', '0px');
   await expect(host.locator).toHaveCSS('padding-top', '0px');
 });
+
+test('the host grows to the window before its text wraps', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await loadComponent(
+    page,
+    {
+      template: `<snackbar-trigger [options]="inputs().options" />`,
+      imports: ['snackbarTrigger'],
+    },
+    {
+      inputs: {
+        options: {
+          content: 'Your settings were saved and will be used on all your devices.',
+          autoHide: false,
+          closable: true,
+        },
+      },
+    }
+  );
+  await page.getByTestId('show-snackbar').click();
+
+  const box = await new JigSnackbarHostHarness(page).getSnackbarByIndex().locator.boundingBox();
+  // 12px gap to each side of the window.
+  expect(box!.x).toBeCloseTo(12, 0);
+  expect(box!.width).toBeCloseTo(336, 0);
+});

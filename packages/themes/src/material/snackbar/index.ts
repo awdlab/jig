@@ -26,7 +26,8 @@ export const snackbarStyles = createThemePart({
 
       ${c('host')} {
         --snackbarGap: ${v('size.padding.md')};
-        max-width: min(35rem, 100%);
+        width: max-content;
+        max-width: min(35rem, calc(100% - 2 * ${v('size.padding.lg')}));
         gap: var(--snackbarGap);
         background: transparent;
         bottom: ${v('size.padding.lg')};

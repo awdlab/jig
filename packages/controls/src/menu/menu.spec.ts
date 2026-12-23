@@ -98,4 +98,32 @@ describe('jig-menu toggle', () => {
     await settle(fixture);
     expect(menu.open()).toBe(false);
   });
+
+  it('skips disabled items with the arrow keys', async () => {
+    const { fixture, menu } = setup();
+    fixture.componentInstance.items.set([
+      { id: '1', label: 'One' },
+      { id: '2', label: 'Two', disabled: true },
+      { id: '3', label: 'Three' },
+      { id: '4', label: 'Four', disabled: true },
+    ]);
+    menu.show();
+    await settle(fixture);
+
+    const items = [
+      ...fixture.nativeElement.querySelectorAll('[role="menuitem"]'),
+    ] as HTMLButtonElement[];
+    const press = (key: string) =>
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+
+    items[0]?.focus();
+    press('ArrowDown');
+    expect(document.activeElement).toBe(items[2]);
+    press('ArrowDown');
+    expect(document.activeElement).toBe(items[0]);
+    press('ArrowUp');
+    expect(document.activeElement).toBe(items[2]);
+    press('ArrowUp');
+    expect(document.activeElement).toBe(items[0]);
+  });
 });
