@@ -34,7 +34,7 @@ export const toggleButtonStyles = createThemePart({
           background-color: ${v('color.disabled.background')};
           color: ${v('color.disabled.text')};
         }
-        &[aria-readonly='true'] {
+        &[data-readonly] {
           cursor: default;
         }
         &:focus-visible {
@@ -42,9 +42,7 @@ export const toggleButtonStyles = createThemePart({
           outline-offset: 2px;
         }
       }
-      ${c('root')}:not(${c('active')}) ${c(
-        'button'
-      )}:hover:not(:disabled):not([aria-readonly='true']) {
+      ${c('root')}:not(${c('active')}) ${c('button')}:hover:not(:disabled):not([data-readonly]) {
         color: ${v('color.surface.700')};
       }
       ${c('label')}, ${c('placeholder')}, ${c('placeholder-active')} {
