@@ -104,6 +104,8 @@ jobs:
   publish:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    # The Infisical identity github-deploy only accepts jobs in this environment (OIDC subject).
+    environment: awdserver
     env:
       # Skip husky: the pre-push format/lint check rejects the release commit's
       # generated CHANGELOG.md and version bumps. PR checks already gate content.
@@ -117,7 +119,7 @@ jobs:
       TZ: Europe/Berlin
     permissions:
       contents: read # git pushes AND GitHub releases use the App token, not GITHUB_TOKEN
-      id-token: write # npm Trusted Publishing (OIDC) + provenance
+      id-token: write # npm Trusted Publishing (OIDC) + provenance, Infisical login
     steps:
       - uses: actions/create-github-app-token@v3
         id: app-token
@@ -140,6 +142,17 @@ jobs:
           echo "node: $(node -v)  npm: $(npm -v)  ($(command -v npm))"
           echo "id-token available: ${ACTIONS_ID_TOKEN_REQUEST_URL:+yes}"
       - run: pnpm install --frozen-lockfile
+      # Exports only AWESOME_PUBLISH_AI_KEY from awdlab-deploy, not the SSH credentials stored next to it.
+      - name: Fetch AI key from Infisical
+        uses: Infisical/secrets-action@v1.0.18
+        # AI notes never block a release.
+        continue-on-error: true
+        with:
+          method: oidc
+          identity-id: 3d53e6e5-8ddf-4270-96b8-b6f839e469e7
+          project-id: 2bca0a52-2765-47a2-af4a-c0c39285b2eb
+          env-slug: prod
+          secret-name: AWESOME_PUBLISH_AI_KEY
       - run: pnpm exec awesome-publish publish --ci ${{ inputs.resume && '--resume' || (inputs.channel == 'next' && '--pre next' || '') }}
         env:
           # The App token, not secrets.GITHUB_TOKEN: this job runs with
@@ -147,7 +160,6 @@ jobs:
           # already has write access for pushing the release commit and tags, so
           # reusing it here keeps releases attributed to jig-release-bot too.
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-          AWESOME_PUBLISH_AI_KEY: ${{ secrets.AWESOME_PUBLISH_AI_KEY }}
       # awesome-publish titles the release from the commit date with no zone, so the
       # reader cannot tell which one it is. Appends the abbreviation TZ resolves to
       # (CET or CEST). No-op when the run cut no combined release.

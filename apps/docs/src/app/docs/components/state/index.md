@@ -11,6 +11,10 @@ the indicator sits alongside the button's label; set `replaceContent` to hide th
 label and show only the indicator while it is visible — useful for a submit
 button that should collapse to a spinner while the request is in flight.
 
+While the kind is `loading`, also set `jigButtonLoading` on the
+[button](/components/button): the state shows the progress but does not mark the
+button as busy, `jigButtonLoading` sets its `aria-busy`.
+
 {{ demo: Demo_State_Button }}
 
 ### Input Field

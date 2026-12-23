@@ -66,6 +66,8 @@ test('IO', async ({ page }, testInfo) => {
   await expectScreenshot(page, testInfo, 'different-year-month-selected');
 
   await calendar.currentYear.inputEditable.fill('2026');
+  // Until the grid shows the new year, the first day of the month sits in another cell.
+  await expect(page.getByRole('grid', { name: 'January 2026' })).toBeVisible();
   await calendar.selectDay(1);
   await calendar.expectDate('2026', 'January', '1');
   await expectOutput(new Date(2026, 0, 1, 12, 0, 0));
@@ -406,10 +408,7 @@ test('accessibility (axe)', async ({ page }) => {
     },
     { inputs: { value: new Date(2025, 7, 18, 12, 0, 0) } }
   );
-  // Accepted 1.4.3 gap: other-month days render in surface.500 (#677b98 on #f7f8fa,
-  // 4.06:1). They label dates outside the shown month, which the control does not
-  // require the user to read.
-  await expectNoA11yViolations(page, { disableRules: ['color-contrast'] });
+  await expectNoA11yViolations(page);
 });
 
 for (const native of ['never', 'always']) {
@@ -592,6 +591,24 @@ test('typing a date outside min / max clamps it to the bound', async ({ page }) 
   // The mask renders the committed value, so its text above is the clamped day.
   const log = (await handle.getOutputLog())['value'] as (Date | null)[];
   expect(log.filter(Boolean)).toHaveLength(2);
+});
+
+test('disabled days look weaker than selectable days of the next month', async ({
+  page,
+}, testInfo) => {
+  await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
+  await loadComponent(
+    page,
+    {
+      template: `<jig-calendar [inline]="true" [min]="inputs().min" [value]="inputs().value" />`,
+      imports: ['calendar'],
+    },
+    { inputs: { min: new Date(2026, 11, 22), value: new Date(2026, 11, 24) } }
+  );
+  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+  await expect(calendar.dayDisabled.first()).toHaveCSS('text-decoration-line', 'line-through');
+  await expect(calendar.dayOtherMonth.last()).toHaveCSS('text-decoration-line', 'none');
+  await expectScreenshot(page, testInfo, 'disabled-days');
 });
 
 test('disabledDates disable single days, and the arrow keys skip them', async ({ page }) => {
@@ -867,6 +884,28 @@ test('the popup time field is a masked time input with native="never"', async ({
   await expect
     .poll(() => handle.getOutputLog())
     .toEqual({ value: [new Date(2025, 7, 18, 10, 30)] });
+});
+
+test('the popup shows its month, year and time fields while the browser is never idle', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.requestIdleCallback = () => 0;
+  });
+  await loadComponent(
+    page,
+    {
+      template: `<jig-calendar native="never" [showTime]="true" [value]="inputs().value" />`,
+      imports: ['calendar'],
+    },
+    { inputs: { value: new Date(2026, 0, 15, 9, 30) } }
+  );
+  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+  await calendar.trigger.click();
+  await calendar.expectDate('2026', 'January', '15');
+  await new JigTimeInputHarness(page.locator('jig-calendar-time jig-time-input')).mask.expectText(
+    '09:30'
+  );
 });
 
 for (const inline of [true, false]) {

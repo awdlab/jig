@@ -8,6 +8,7 @@ import {
   ringTemplate,
   shadowTemplate,
   sizesTemplate,
+  softRing,
 } from '@awdlab/jig-themes/nova/base';
 import { boardControlTemplate } from '@awdlab/jig-themes/templates/board';
 
@@ -84,14 +85,14 @@ export const boardStyles = createThemePart({
           color: ${v('color.text')};
         }
         &:focus-visible {
-          outline: 3px solid ${controlRing(v)};
+          outline: ${controlRing(v)};
           outline-offset: 0;
         }
       }
       ${c('column')}[data-grabbed] {
         border-color: ${v('color.primary.500')};
         box-shadow:
-          0 0 0 3px ${controlRing(v)},
+          0 0 0 3px ${softRing(v)},
           ${v('shadow.lg')};
       }
       ${c('column-title')} {
@@ -146,7 +147,7 @@ export const boardStyles = createThemePart({
           box-shadow: ${v('shadow.md')};
         }
         &:focus-visible {
-          outline: 3px solid ${controlRing(v)};
+          outline: ${controlRing(v)};
           outline-offset: 0;
         }
         &[data-dragging] {
@@ -157,7 +158,7 @@ export const boardStyles = createThemePart({
         &[data-grabbed] {
           border-color: ${v('color.primary.500')};
           box-shadow:
-            0 0 0 3px ${controlRing(v)},
+            0 0 0 3px ${softRing(v)},
             ${v('shadow.lg')};
         }
       }
@@ -168,7 +169,7 @@ export const boardStyles = createThemePart({
         color: ${v('color.primary.500')};
         &::after {
           border-radius: ${v('size.rounded.full')};
-          box-shadow: 0 0 0 2px ${controlRing(v)};
+          box-shadow: 0 0 0 2px ${softRing(v)};
         }
       }
       ${c('ghost')} {
@@ -206,7 +207,7 @@ export const boardStyles = createThemePart({
           color: ${v('color.text')};
         }
         &:focus-visible {
-          outline: 3px solid ${controlRing(v)};
+          outline: ${controlRing(v)};
           outline-offset: 0;
         }
       }

@@ -10,6 +10,8 @@ import { exampleData } from '../../utils/sample-data/data';
   template: `
     <jig-scroller
       #scroller
+      focusable
+      label="Items"
       style="height: 300px"
       [items]="items"
       [virtual]="true"

@@ -1,5 +1,6 @@
 import { createControlTemplate } from '@awdlab/jig-themes/api';
 import { popoverControlTemplate } from '@awdlab/jig-themes/templates/popover';
+import { swipeViewControlTemplate } from '@awdlab/jig-themes/templates/swipe-view';
 
 /** The palette names a calendar colour can refer to; any other value is used as a CSS colour. */
 export const PLANNER_PALETTE_COLORS = [
@@ -92,5 +93,8 @@ export const plannerControlTemplate = createControlTemplate({
     'color-warning',
     'color-error',
   ],
-  dependencies: [{ class: 'more-popover', template: popoverControlTemplate }],
+  dependencies: [
+    { class: 'more-popover', template: popoverControlTemplate },
+    { class: 'swipe-view', template: swipeViewControlTemplate },
+  ],
 });

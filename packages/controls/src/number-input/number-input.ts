@@ -11,15 +11,10 @@ import {
 } from '@angular/core';
 import { domEventHandler } from '@awdlab/jig/api/ng';
 import { provideSelf, ValueControlBase } from '@awdlab/jig/base';
-import { hostOrGeneratedId } from '@awdlab/jig/utils-ng';
+import { optionalNumberAttribute, hostOrGeneratedId } from '@awdlab/jig/utils-ng';
 import { inputControlTemplate } from '@awdlab/jig-themes/templates/input';
 
 import { clampValue, localeNumberInfo, parseLocaleNumber, stepNumberValue } from './helper';
-
-/** `numberAttribute` that keeps `undefined`/`null`/`''` as "no bound" instead of `NaN`. */
-function optionalNumberAttribute(value: unknown): number | undefined {
-  return value == null || value === '' ? undefined : numberAttribute(value);
-}
 
 /** A finite, strictly-positive step, or `undefined` for an invalid input. */
 function positiveStep(value: number | undefined): number | undefined {

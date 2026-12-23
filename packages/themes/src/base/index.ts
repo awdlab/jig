@@ -51,6 +51,7 @@ import { spinnerStyles } from '@awdlab/jig-themes/base/spinner';
 import { splitterStyles } from '@awdlab/jig-themes/base/splitter';
 import { stateStyles } from '@awdlab/jig-themes/base/state';
 import { stepperStyles } from '@awdlab/jig-themes/base/stepper';
+import { swipeViewStyles } from '@awdlab/jig-themes/base/swipe-view';
 import { switchStyles } from '@awdlab/jig-themes/base/switch';
 import { tableStyles } from '@awdlab/jig-themes/base/table';
 import { tabsStyles } from '@awdlab/jig-themes/base/tabs';
@@ -121,6 +122,7 @@ export const baseStyles = {
   splitter: splitterStyles,
   state: stateStyles,
   stepper: stepperStyles,
+  swipeView: swipeViewStyles,
   switch: switchStyles,
   table: tableStyles,
   tabs: tabsStyles,

@@ -1,5 +1,6 @@
 import test, { expect, type Page } from '@playwright/test';
 import { expectOutput, loadComponent } from '../helper/load-component';
+import { overflows, pressTab } from '../helper/tab';
 import { expectScreenshot } from '../helper/screenshot';
 import { expectNoA11yViolations } from '../helper/axe';
 import type { InputsType } from '../../apps/test-wrapper/src/app/window.js';
@@ -327,3 +328,41 @@ for (const scheme of ['light', 'dark'] as const) {
     await expectScreenshot(page.locator('jig-board'), testInfo, 'grabbed');
   });
 }
+
+test('overflowing board and columns add no tab stops of their own', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <button id="before">Before</button>
+        <div style="width: 400px">
+          <jig-board style="height: 12rem" [columns]="inputs().columns" [cards]="inputs().cards" />
+        </div>
+      `,
+      imports: ['board'],
+    },
+    {
+      inputs: {
+        columns: COLUMNS,
+        cards: Array.from({ length: 10 }, (_, i) => ({
+          id: `card-${i}`,
+          columnId: 'todo',
+          title: `Card ${i}`,
+        })),
+      },
+    }
+  );
+  const board = new JigBoardHarness(page.locator('jig-board'));
+  await expect.poll(() => board.locator.evaluate(overflows)).toBe(true);
+  await expect.poll(() => board.getColumnByIndex(0).body.evaluate(overflows)).toBe(true);
+
+  await page.locator('#before').focus();
+  await pressTab(page);
+  await expect(board.getCardByIndex(0, 0).locator).toBeFocused();
+
+  await test.step('a board without focusable content keeps the native stop', async () => {
+    await expect(board.locator).toHaveAttribute('tabindex', '-1');
+    await handle.setInputs({ columns: COLUMNS, cards: [] });
+    await expect(board.locator).not.toHaveAttribute('tabindex');
+  });
+});

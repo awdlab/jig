@@ -62,6 +62,7 @@ import { spinnerStyles } from '@awdlab/jig-themes/nova/spinner';
 import { splitterStyles } from '@awdlab/jig-themes/nova/splitter';
 import { stateStyles } from '@awdlab/jig-themes/nova/state';
 import { stepperStyles } from '@awdlab/jig-themes/nova/stepper';
+import { swipeViewStyles } from '@awdlab/jig-themes/nova/swipe-view';
 import { switchStyles } from '@awdlab/jig-themes/nova/switch';
 import { tableStyles } from '@awdlab/jig-themes/nova/table';
 import { tabsStyles } from '@awdlab/jig-themes/nova/tabs';
@@ -165,6 +166,7 @@ export const nova = createTheme(
     splitterStyles,
     stateStyles,
     stepperStyles,
+    swipeViewStyles,
     switchStyles,
     tableStyles,
     tabsStyles,

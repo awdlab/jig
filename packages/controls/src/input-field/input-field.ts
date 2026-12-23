@@ -203,35 +203,24 @@ export class JigInputField extends JigBase<'inputField'> {
   }
 
   protected clicked(event: MouseEvent) {
-    // Give the projected control a chance to place focus from the pointer
-    // location (e.g. mask-input selects the section nearest the click). If it
-    // handles the event, skip the primitive focusing below.
-    if (this.control()?.focusFromPointer(event)) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
 
-    if (!(event.target instanceof Node)) return;
-
-    const root = this.element.nativeElement;
-    const targetElement = event.target instanceof Element ? event.target : null;
-
-    // Controls that open/toggle on click (select combobox, calendar field) expose
-    // their interactive host as the focusable element (tabindex="0") -> redirect click there.
-    const focusable = root.querySelector<HTMLElement>('[tabindex="0"]');
-    if (focusable && !focusable.contains(event.target)) {
-      focusable.click();
-      return;
-    }
-
-    // Keep real projected actions (buttons, links, explicit tab stops) in charge of their own click.
-    const interactiveTarget = targetElement?.closest(
-      'button, a[href], select, [role="button"], [tabindex]:not([tabindex="-1"])'
+    // Buttons, tab stops and editable text keep their own click; the field's root matches too.
+    const interactive = target.closest(
+      'button, a[href], input, textarea, select, label, [contenteditable], [role="button"], [tabindex]'
     );
-    if (interactiveTarget && root.contains(interactiveTarget)) {
-      return;
-    }
+    if (interactive && !interactive.contains(event.currentTarget as Element)) return;
 
-    // Plain input fields: clicking the field chrome or non-interactive adornments should focus
-    // the actual input, even when the pointer target is SVG content inside an icon/state control.
-    this._inputElement()?.focus();
+    const control = this.control();
+    // Lets the control place focus from the pointer, e.g. mask-input picks the nearest section.
+    if (control?.focusFromPointer(event)) return;
+
+    if (control) {
+      this._inputElement()?.focus();
+    } else {
+      this.element.nativeElement.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
+    }
   }
 
   protected clearButtonClicked(event: MouseEvent) {

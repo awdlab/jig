@@ -4,7 +4,6 @@ import {
   colorsTemplate,
   controlRing,
   fontTemplate,
-  ringTemplate,
   sizesTemplate,
   themedColors,
 } from '@awdlab/jig-themes/nova/base';
@@ -13,7 +12,7 @@ import { chipControlTemplate } from '@awdlab/jig-themes/templates/chip';
 export const chipStyles = createThemePart({
   controlTemplate: chipControlTemplate,
   base: baseStyles.chip,
-  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c, d }) => css`
       ${themedColors(c, v)}
@@ -45,8 +44,8 @@ export const chipStyles = createThemePart({
         /* Inset: the button is flush with the chip's edge, so an offset ring would sit
            outside the pill instead of marking the button. */
         &:focus-visible {
-          outline: 3px solid ${controlRing(v)};
-          outline-offset: -3px;
+          outline: ${controlRing(v)};
+          outline-offset: -2px;
         }
 
         &:hover {
@@ -63,8 +62,8 @@ export const chipStyles = createThemePart({
           cursor: pointer;
           border-radius: ${v('size.rounded.full')};
           &:focus-visible {
-            outline: 3px solid ${controlRing(v)};
-            outline-offset: -3px;
+            outline: ${controlRing(v)};
+            outline-offset: -2px;
           }
         }
 

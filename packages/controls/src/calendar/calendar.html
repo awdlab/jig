@@ -145,7 +145,7 @@
 </ng-template>
 
 <ng-template #defaultTimeTemplate [jigTemplate]="templateTypes.time" let-time>
-  @defer {
+  @defer (on immediate) {
     <div [ptInt]="this" [ptClass]="'time'">
       <jig-calendar-time
         [component]="this"
@@ -159,7 +159,7 @@
 </ng-template>
 
 <ng-template #defaultYearTemplate [jigTemplate]="templateTypes.year" let-y>
-  @defer {
+  @defer (on immediate) {
     <jig-input-field [ptInt]="this" [ptDep]="'current-year-field'">
       <jig-select
         [ptInt]="this"
@@ -181,7 +181,7 @@
 </ng-template>
 
 <ng-template #defaultMonthTemplate [jigTemplate]="templateTypes.month" let-m>
-  @defer {
+  @defer (on immediate) {
     <jig-input-field [ptInt]="this" [ptDep]="'current-month-field'">
       <jig-select
         [ptInt]="this"

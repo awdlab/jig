@@ -65,7 +65,8 @@
         "
       />
     </div>
-    <div [ptInt]="this" [ptClass]="'column-body'" role="list" data-column-body>
+    <!-- Firefox makes scroll containers tab stops; the cards already are. -->
+    <div [ptInt]="this" [ptClass]="'column-body'" role="list" tabindex="-1" data-column-body>
       @for (card of visibleCards(column); track card.id) {
         @if (cardIndicator()?.columnId === column.id && cardIndicator()?.beforeId === card.id) {
           <div

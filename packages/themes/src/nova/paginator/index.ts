@@ -47,12 +47,15 @@ export const paginatorStyles = createThemePart({
         font-weight: ${v('font.weight.semibold')};
         &:hover:not(:disabled) {
           background: ${v('color.primary.600')};
+          color: ${v('color.primary.600-contrast')};
         }
         &:focus:not(:disabled) {
           background: ${v('color.primary.600')};
+          color: ${v('color.primary.600-contrast')};
         }
         &:active:not(:disabled) {
           background: ${v('color.primary.700')};
+          color: ${v('color.primary.700-contrast')};
         }
       }
     `,

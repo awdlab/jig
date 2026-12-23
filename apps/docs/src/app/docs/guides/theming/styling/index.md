@@ -27,6 +27,22 @@ to win over your CSS, put yours in an earlier layer, or set
 `theme.cssLayer: null` in the [configuration](/guides/configuration) to emit
 unlayered CSS and go back to ordinary specificity rules.
 
+### Global `border-box`
+
+The theme sets `box-sizing: border-box` on **every** element of the page, your
+own included, so you need no reset for it. The rule has no specificity and sits
+in the `jig` layer, so any unlayered rule of yours overrides it:
+
+```css
+.legacy-widget,
+.legacy-widget * {
+  box-sizing: content-box;
+}
+```
+
+With a `styleScope`, it only applies to the scope element and everything inside
+it. Keep the controls on `border-box`: their sizes are built for it.
+
 ### Design tokens
 
 Everything the themes draw with is a CSS custom property, so re-pointing a

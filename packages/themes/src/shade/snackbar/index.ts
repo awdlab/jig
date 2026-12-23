@@ -23,7 +23,7 @@ export const snackbarStyles = createThemePart({
   base: baseStyles.snackbar,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate, shadowTemplate],
   root: {
-    css: ({ v, c }) => css`
+    css: ({ v, c, d }) => css`
       ${slotColors(c, v)}
 
       ${c('host')} {
@@ -146,6 +146,18 @@ export const snackbarStyles = createThemePart({
 
       ${c('actions')} {
         gap: ${v('size.padding.sm')};
+      }
+
+      /* Buttons without a fill of their own, and every focus ring, sit on the fixed dark surface. */
+      ${c('actions')} ${d('button', 'root')} {
+        --shade-ring: ${ON_SURFACE};
+      }
+      ${c('actions')} ${d('button', 'kind-link')}:not(:disabled) {
+        color: ${ON_SURFACE};
+      }
+      /* Low specificity, so the button's own hover colors still apply. */
+      :where(${c('actions')}) ${d('button', 'kind-text')} {
+        color: ${ON_SURFACE};
       }
 
       /* Pins the close button to the surface foreground without overriding caller action colors. */

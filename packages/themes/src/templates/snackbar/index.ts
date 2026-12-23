@@ -1,4 +1,5 @@
 import { createControlTemplate } from '@awdlab/jig-themes/api';
+import { buttonControlTemplate } from '@awdlab/jig-themes/templates/button';
 
 export const snackbarControlTemplate = createControlTemplate({
   scope: 'snackbar',
@@ -17,4 +18,6 @@ export const snackbarControlTemplate = createControlTemplate({
     'sr-only',
     'color-*',
   ],
+  // Projected slot so `d()` yields the buttons' raw classes, since they render inside `jig-action-button`.
+  dependencies: [{ class: 'button', template: buttonControlTemplate, projected: true }],
 });

@@ -134,6 +134,7 @@ the visual knobs a button needs:
 | Field                | Purpose                                                      |
 | -------------------- | ------------------------------------------------------------ |
 | `label`, `value`     | Text, and the value emitted on click.                        |
+| `ariaLabel`          | A more specific accessible name; defaults to the label.      |
 | `action`             | Runs on click or shortcut, before `clicked` emits.           |
 | `icon`/`defaultIcon` | An explicit icon, or a semantic slot from the icon registry. |
 | `kind`, `color`      | Typed against the active theme.                              |

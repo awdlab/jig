@@ -1,6 +1,7 @@
 import { JigScrollerHarness } from '@awdlab/jig-playwright';
 import test, { expect } from '@playwright/test';
 import { loadComponent } from '../helper/load-component';
+import { overflows, pressTab } from '../helper/tab';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';
 import { expectNoA11yViolations } from '../helper/axe';
@@ -516,8 +517,8 @@ test('accessibility (axe)', async ({ page }) => {
       template: `
         <jig-scroller
           style="height: 300px; width: 300px;"
-          [focusable]="true"
-          aria-label="Items"
+          focusable
+          label="Items"
           [items]="inputs().items">
           <ng-template #item let-item>
             <div [jigScrollerItem]="item" style="padding: 8px; border-bottom: 1px solid #ccc;">
@@ -539,6 +540,50 @@ test('accessibility (axe)', async ({ page }) => {
   await scroller.expectItemsCount(50);
 
   await expectNoA11yViolations(page);
+});
+
+test('a focusable scroller is one named tab stop', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <button id="before">Before</button>
+        <jig-scroller
+          style="height: 100px"
+          [focusable]="inputs().focusable"
+          [label]="inputs().label"
+          [items]="inputs().items">
+          <ng-template #item let-item><div [jigScrollerItem]="item">Item {{ item }}</div></ng-template>
+        </jig-scroller>
+        <jig-scroller id="own" focusable role="region" aria-label="Own" [items]="[]">
+          <ng-template #item let-item>{{ item }}</ng-template>
+        </jig-scroller>
+      `,
+      imports: ['scroller'],
+    },
+    {
+      inputs: { focusable: true, label: 'Orders', items: Array.from({ length: 50 }, (_, i) => i) },
+    }
+  );
+  const scroller = new JigScrollerHarness(page.locator('jig-scroller').first());
+  await expect.poll(() => scroller.locator.evaluate(overflows)).toBe(true);
+  await expect(page.getByRole('group', { name: 'Orders' })).toHaveCount(1);
+
+  await page.locator('#before').focus();
+  await pressTab(page);
+  await expect(scroller.locator).toBeFocused();
+
+  await test.step('role and name of the app are kept', async () => {
+    await expect(page.getByRole('region', { name: 'Own' })).toHaveAttribute('id', 'own');
+  });
+
+  await test.step('role and name follow the inputs', async () => {
+    await handle.setInputs({ focusable: false, label: 'Invoices', items: [1] });
+    await expect(page.getByRole('group', { name: 'Invoices' })).toHaveCount(1);
+    await handle.setInputs({ focusable: false, label: null, items: [1] });
+    await expect(scroller.locator).not.toHaveAttribute('role');
+    await expect(scroller.locator).not.toHaveAttribute('aria-label');
+  });
 });
 
 test('rtl', async ({ page }, testInfo) => {

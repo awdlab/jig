@@ -1,5 +1,5 @@
 import test, { expect, type Locator, type Page } from '@playwright/test';
-import { JigInputFieldHarness, JigInputHarness } from '@awdlab/jig-playwright';
+import { JigEditorHarness, JigInputFieldHarness, JigInputHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
 import { loadComponent } from '../helper/load-component';
@@ -453,4 +453,146 @@ test('Enter on the clear button of a select clears instead of opening the list',
 
   await expect.poll(() => handle.getOutputLog()).toEqual({ value: [null] });
   await expect(page.getByRole('option')).toBeHidden();
+});
+
+test('a click on a button inside the field is not forwarded', async ({ page }) => {
+  const handle = await loadComponent(page, {
+    template: `
+      <jig-input-field style="width: 400px" [label]="'Tags'">
+        <jig-tag-input [value]="['one', 'two', 'three']" (valueChange)="output('value', $event)" />
+        <button id="extra" type="button" (click)="output('extra', true)">Filter</button>
+      </jig-input-field>`,
+    imports: ['inputField', 'tagInput'],
+  });
+
+  await page.locator('#extra').click();
+  await expect.poll(() => handle.getOutputLog()).toEqual({ extra: [true] });
+
+  await page.getByRole('button', { name: /two/ }).click();
+  await expect
+    .poll(() => handle.getOutputLog())
+    .toEqual({ extra: [true], value: [['one', 'three']] });
+});
+
+test('a button next to a calendar does not open the calendar', async ({ page }) => {
+  const handle = await loadComponent(page, {
+    template: `
+      <jig-input-field style="width: 300px" [label]="'Date'">
+        <jig-calendar />
+        <button id="extra" type="button" (click)="output('extra', true)">Today</button>
+      </jig-input-field>`,
+    imports: ['inputField', 'calendar'],
+  });
+
+  await page.locator('#extra').click();
+  await expect.poll(() => handle.getOutputLog()).toEqual({ extra: [true] });
+  await expect(page.locator('jig-calendar :focus')).toHaveCount(0);
+  await expect(page.getByRole('grid')).toBeHidden();
+});
+
+test('a click into an editor inside the field only places the cursor', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <jig-input-field style="width: 400px" [label]="'Notes'">
+        <jig-editor [tools]="['bold', 'italic', 'link']" [value]="'<p>Hello</p>'" />
+      </jig-input-field>`,
+    imports: ['inputField', 'editor'],
+  });
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+
+  await editor.content.click();
+  await expect(editor.content).toBeFocused();
+  await editor.expectToolPressed('Bold', false);
+
+  await editor.tool('Italic').click();
+  await editor.expectToolPressed('Italic', true);
+  await editor.expectToolPressed('Bold', false);
+
+  await editor.content.blur();
+  const toolbar = (await editor.toolbar.boundingBox())!;
+  await page.mouse.click(toolbar.x + toolbar.width - 4, toolbar.y + toolbar.height / 2);
+  await expect(editor.content).toBeFocused();
+  await editor.expectToolPressed('Bold', false);
+
+  await editor.content.blur();
+  await inputField(page).label.click();
+  await expect(editor.content).toBeFocused();
+});
+
+test('a click on the empty area focuses custom content without pressing it', async ({ page }) => {
+  const handle = await loadComponent(page, {
+    template: `
+      <jig-input-field style="width: 300px">
+        <span id="first" role="button" tabindex="0" (click)="output('pressed', 'first')">One</span>
+        <span id="second" role="button" tabindex="-1" (click)="output('pressed', 'second')">Two</span>
+      </jig-input-field>`,
+    imports: ['inputField'],
+  });
+  const root = inputField(page).root;
+  const box = (await root.boundingBox())!;
+
+  await root.click({ position: { x: box.width - 5, y: box.height / 2 } });
+  await expect(page.locator('#first')).toBeFocused();
+  expect(await handle.getOutputLog()).toEqual({});
+
+  await page.locator('#second').click();
+  await expect.poll(() => handle.getOutputLog()).toEqual({ pressed: ['second'] });
+});
+
+for (const labelKind of ['in', 'floatIn']) {
+  test(`scrolled textarea text stays out of the label strip (${labelKind})`, async ({ page }) => {
+    await loadComponent(page, {
+      template: `
+        <jig-input-field style="width: 240px" [label]="'Notes'" labelKind="${labelKind}">
+          <textarea jigInput rows="3" [value]="'a\\nb\\nc\\nd\\ne\\nf\\ng'"></textarea>
+        </jig-input-field>`,
+      imports: ['inputField', 'input'],
+    });
+    const { root } = inputField(page);
+    const textarea = page.locator('textarea');
+    await textarea.evaluate(el => (el.scrollTop = 20));
+
+    const padding = await root.evaluate(el => parseFloat(getComputedStyle(el).paddingTop));
+    const field = (await root.boundingBox())!;
+    const text = (await textarea.boundingBox())!;
+    expect(padding).toBeGreaterThan(15);
+    expect(text.y).toBeGreaterThanOrEqual(field.y + padding);
+
+    await root.click({ position: { x: field.width - 20, y: 6 } });
+    await expect(textarea).toBeFocused();
+  });
+}
+
+test('fits its container without a border-box reset in the app', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <div style="width: 320px">
+        <jig-input-field labelKind="over" [label]="'A label that is far too long for its field '.repeat(3)">
+          <input jigInput />
+        </jig-input-field>
+      </div>`,
+    imports: ['inputField', 'input'],
+  });
+  const removedResets = await page.evaluate(() => {
+    let removed = 0;
+    for (const sheet of document.styleSheets) {
+      const index = [...sheet.cssRules].findIndex(
+        rule => rule instanceof CSSStyleRule && rule.selectorText.startsWith('*')
+      );
+      if (index < 0) continue;
+      sheet.deleteRule(index);
+      removed++;
+    }
+    return removed;
+  });
+  expect(removedResets).toBe(1);
+  await expect(page.locator('body')).toHaveCSS('box-sizing', 'border-box');
+
+  const { root, label } = inputField(page);
+  const { width, height } = (await root.boundingBox())!;
+  expect(width).toBe(320);
+  const controlHeight = await root.evaluate(el => parseFloat(getComputedStyle(el).minHeight));
+  expect(height).toBeCloseTo(controlHeight, 0);
+  expect((await label.boundingBox())!.width).toBeLessThanOrEqual(320);
 });

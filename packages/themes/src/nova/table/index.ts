@@ -5,7 +5,6 @@ import {
   colorsTemplate,
   controlRing,
   fontTemplate,
-  ringTemplate,
   shadowTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
@@ -14,14 +13,7 @@ import { tableControlTemplate } from '@awdlab/jig-themes/templates/table';
 export const tableStyles = createThemePart({
   controlTemplate: tableControlTemplate,
   base: baseStyles.table,
-  dependencies: [
-    colorsTemplate,
-    sizesTemplate,
-    fontTemplate,
-    shadowTemplate,
-    ringTemplate,
-    animationTemplate,
-  ],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, shadowTemplate, animationTemplate],
   root: {
     css: ({ v, c, d }) => css`
       /* ── Layout ──────────────────────────────────────────────────────── */
@@ -40,7 +32,7 @@ export const tableStyles = createThemePart({
       }
       /* The grid itself is the tab stop and moves the current row with the arrow keys. */
       ${c('table')}:focus-visible {
-        outline: 3px solid ${controlRing(v)};
+        outline: ${controlRing(v)};
         outline-offset: 0;
       }
       ${c('head')} {
@@ -123,7 +115,7 @@ export const tableStyles = createThemePart({
         user-select: none;
         /* The text span is the sort button (role=button, tabbable). */
         ${c('cell-text')}:focus-visible {
-          outline: 2px solid ${controlRing(v)};
+          outline: ${controlRing(v)};
           outline-offset: 2px;
           border-radius: ${v('size.rounded.sm')};
         }

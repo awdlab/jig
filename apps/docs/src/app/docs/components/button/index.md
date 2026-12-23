@@ -64,6 +64,20 @@ text and, for filled kinds, a muted background. Native `<a>` elements have no
 
 {{ demo: Demo_Button_Disabled }}
 
+### Loading state
+
+Put a [`<jig-state kind="loading">`](/components/state) inside the button to show
+progress, and set `jigButtonLoading` along with it. The state draws the spinner,
+`jigButtonLoading` sets `aria-busy` on the button. Neither blocks clicks — add
+`disabled` for that.
+
+```html
+<button jigButton [jigButtonLoading]="saving()" [disabled]="saving()">
+  Save
+  <jig-state kind="loading" [visible]="saving()" />
+</button>
+```
+
 ### Action buttons
 
 `<jig-action-button>` is a config-driven wrapper for cases where a button is

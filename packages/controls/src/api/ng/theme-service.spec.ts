@@ -80,4 +80,36 @@ describe('ThemeService', () => {
     expect(css).toMatch(/@keyframes[^{]*\{\s*from\s*\{/);
     expect(css).not.toMatch(/@keyframes[^{]*\{\s*\.my-app/);
   });
+
+  describe('global border-box', () => {
+    const boxSizing = (el: Element, pseudo?: string) => getComputedStyle(el, pseudo).boxSizing;
+    let host: HTMLElement;
+
+    beforeEach(() => {
+      host = document.createElement('div');
+      host.className = 'my-app';
+      host.innerHTML = '<p></p><div class="jig-popover-content"></div>';
+      document.body.append(host);
+    });
+
+    afterEach(() => host.remove());
+
+    it('covers every element, but loses to any other rule', () => {
+      const [text, popover] = Array.from(host.children) as [Element, Element];
+      expect(boxSizing(text)).toBe('content-box');
+
+      loadTheme(themed({ cssLayer: null }), ['popover']);
+      expect(boxSizing(document.body)).toBe('border-box');
+      expect(boxSizing(text)).toBe('border-box');
+      expect(boxSizing(text, '::before')).toBe('border-box');
+      expect(boxSizing(popover)).toBe('content-box');
+    });
+
+    it('stays inside the configured style scope', () => {
+      loadTheme(themed({ styleScope: { kind: 'class', name: 'my-app' } }));
+      expect(boxSizing(host)).toBe('border-box');
+      expect(boxSizing(host.firstElementChild!)).toBe('border-box');
+      expect(boxSizing(document.body)).toBe('content-box');
+    });
+  });
 });

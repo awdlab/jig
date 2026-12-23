@@ -1,17 +1,12 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
 import { baseStyles } from '@awdlab/jig-themes/base';
-import {
-  colorsTemplate,
-  controlRing,
-  ringTemplate,
-  sizesTemplate,
-} from '@awdlab/jig-themes/nova/base';
+import { colorsTemplate, controlRing, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { ratingControlTemplate } from '@awdlab/jig-themes/templates/rating';
 
 export const ratingStyles = createThemePart({
   controlTemplate: ratingControlTemplate,
   base: baseStyles.rating,
-  dependencies: [colorsTemplate, sizesTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`
       ${c('root')} {
@@ -24,12 +19,9 @@ export const ratingStyles = createThemePart({
         color: ${v('color.secondary.500')};
       }
       ${c('root')}:focus-visible {
-        outline: none;
-        ${c('symbol')} {
-          outline: 3px solid ${controlRing(v)};
-          outline-offset: 2px;
-          border-radius: ${v('size.rounded.sm')};
-        }
+        outline: ${controlRing(v)};
+        outline-offset: 2px;
+        border-radius: ${v('size.rounded.sm')};
       }
       ${c('invalid')} {
         color: ${v('color.error.200')};

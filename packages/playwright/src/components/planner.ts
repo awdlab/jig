@@ -2,15 +2,25 @@ import { expect, type Locator } from '@playwright/test';
 import { JigPopoverHarness } from './popover.js';
 import { JigSelectButtonHarness } from './select-button.js';
 import { JigHarness } from '../harness.js';
+import {
+  dispatchTouch,
+  holdGlide,
+  swipeSideways,
+  type Point,
+  type SwipeOptions,
+  type TouchType,
+} from '../utils/touch.js';
 
 // Selectors are spelled out so this package needs no dependency on the planner theme template.
 const plannerClass = (name: string) => `.jig-planner-${name}`;
 const headerClass = (name: string) => `.jig-planner-header-${name}`;
 // Items listed in the "+N more" popover are copies of month items, so they are left out.
-const ITEM = `[data-item-id]:not([data-ghost]):not(${plannerClass('more-list')} *)`;
+// So are the months beside the shown one while `swipe` is on.
+const ITEM = `[data-item-id]:not([data-ghost]):not(${plannerClass('more-list')} *):not([inert] *)`;
+// With `swipe` on, a month is a page of the planner's swipe view.
+const MONTH = `.jig-swipe-view-page, ${plannerClass('month')}:not(.jig-swipe-view-page *)`;
 
 type View = 'day' | 'week' | 'month' | 'year' | 'agenda';
-type Point = { x: number; y: number };
 
 /** Drives a `jig-planner`: its items, slots and days, and drag, resize and keyboard edits. */
 export class JigPlannerHarness extends JigHarness {
@@ -30,6 +40,10 @@ export class JigPlannerHarness extends JigHarness {
   public readonly liveRegion: Locator;
   /** The day sections of the agenda view. */
   public readonly agendaDays: Locator;
+  /** The rendered months of the month view, the neighbours of a swipeable planner included. */
+  public readonly months: Locator;
+  /** The month `date` is in. */
+  public readonly shownMonth: Locator;
 
   constructor(locator: Locator) {
     super(locator);
@@ -45,6 +59,8 @@ export class JigPlannerHarness extends JigHarness {
     this.decorations = locator.locator(plannerClass('decoration'));
     this.liveRegion = locator.locator('[aria-live]');
     this.agendaDays = locator.locator(plannerClass('agenda-day'));
+    this.months = locator.locator(MONTH);
+    this.shownMonth = locator.locator(MONTH).and(locator.locator(':not([inert])'));
   }
 
   /** The item with an id; a multi-day item rendered in several weeks yields several elements. */
@@ -73,7 +89,7 @@ export class JigPlannerHarness extends JigHarness {
 
   /** A day cell of the all-day row, month, year or agenda view, by ISO date. */
   public day(date: string): Locator {
-    return this.locator.locator(`[data-day="${date}"]`).first();
+    return this.locator.locator(`[data-day="${date}"]:not([inert] *)`).first();
   }
 
   public async expectView(view: View): Promise<void> {
@@ -114,6 +130,21 @@ export class JigPlannerHarness extends JigHarness {
     await mouse.move(from.x + 6, from.y + 6, { steps: 2 });
     await mouse.move(to.x, to.y, { steps: 8 });
     await mouse.up();
+  }
+
+  /** Dispatches a touch pointer event at a point; moves and releases go to the window, like captured touches. */
+  public touch(type: TouchType, point: Point, pointerId = 1): Promise<void> {
+    return dispatchTouch(this.locator, type, point, pointerId);
+  }
+
+  /** Swipes the view sideways by `dx` px within a few frames; `hold` ms before the release make it a slow swipe, and without `release` the finger stays down. */
+  public swipe(dx: number, options?: SwipeOptions): Promise<void> {
+    return swipeSideways(this.locator, dx, options);
+  }
+
+  /** Runs an action that pages a swipeable month view and stops its glide part-way, at `progress` from 0 to 1. */
+  public holdGlide(progress: number, page: () => Promise<void>): Promise<void> {
+    return holdGlide(this.locator, progress, page);
   }
 
   public async openMore(index = 0): Promise<void> {

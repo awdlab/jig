@@ -56,7 +56,8 @@ toolbar.
 | `horizontalRule`                   | Inserts a divider.                        | -                            |
 | `link`                             | Opens an address field for the selection. | -                            |
 
-Markdown shortcuts work too: typing `## ` starts a heading, `- ` a list and `> ` a quote. The
+Markdown shortcuts work too: typing `## ` starts a heading, `- ` a list and `> ` a quote. Set
+`[markdownShortcuts]="false"` to keep such text as typed, for example in a form for product codes. The
 link tool opens a popover under its button; on an existing link it opens with the address
 filled in. Tools that can't run right now, such as `undo` with an empty history, are disabled.
 
@@ -68,7 +69,19 @@ formatting on top, reachable through shortcuts, markdown and paste but without a
 Paragraphs, line breaks and the history are always on. Changing either list rebuilds the
 editor with its current content.
 
+Tables are not supported: a pasted or loaded table becomes one line per row, with `|` between
+the cells.
+
 {{ demo: Demo_Editor_Features }}
+
+### Indenting lists
+
+Tab and Shift + Tab move the focus out of the editor, also inside a list. Set `captureTab` to
+let them indent and outdent list items instead.
+
+```html
+<jig-editor captureTab [(value)]="html" />
+```
 
 ### Overflow
 
@@ -112,7 +125,8 @@ limit:
 
 The editor works with signal forms, reactive forms and `ngModel`. An empty document is `''`,
 never `<p></p>`, so `Validators.required` does what you expect. Render the HTML only after
-sanitising it; Angular's `[innerHTML]` does that for you.
+sanitising it; Angular's `[innerHTML]` does that for you. Spaces that HTML would collapse, such as
+two in a row, are written as `&nbsp;`.
 
 {{ demo: Demo_Editor_Forms }}
 
@@ -121,6 +135,19 @@ sanitising it; Angular's `[innerHTML]` does that for you.
 `readonly` keeps the content selectable, `disabled` takes the editor out of the tab order.
 
 {{ demo: Demo_Editor_States }}
+
+### When Tiptap can't be loaded
+
+Tiptap loads when the first editor renders. If that fails, for example without a connection or
+in an old tab after a deployment, the editor stays empty and `loadFailed` emits the error. Use
+it to tell people that their text is still there and to offer reloading the page.
+
+```html
+<jig-editor [(value)]="html" (loadFailed)="failed.set(true)" />
+@if (failed()) {
+<p role="alert">The editor could not be loaded. Your text is safe; please reload the page.</p>
+}
+```
 
 ### Beyond the toolbar
 

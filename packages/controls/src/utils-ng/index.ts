@@ -6,6 +6,7 @@ export * from './globals';
 export * from './inject';
 export * from './notification-manager';
 export * from './notification-region';
+export * from './number-attribute';
 export * from './open-modals';
 export * from './openable';
 export * from './overlay-lifecycle';

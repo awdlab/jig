@@ -36,6 +36,16 @@ on `jig-planner` or any ancestor:
 | `--jig-planner-month-day-header`    | `1.75rem`  | Height of the day number in a month cell.                          |
 | `--jig-planner-point-height`        | `1.375rem` | Height of a point item (an event without an end) in the time grid. |
 
+### Swiping
+
+| Property                       | Default                            | Meaning                                                       |
+| ------------------------------ | ---------------------------------- | ------------------------------------------------------------- |
+| `--jig-planner-swipe-duration` | `250ms`                            | How long a month glides to its place; a fast flick is faster. |
+| `--jig-planner-swipe-easing`   | `cubic-bezier(0.25, 0.75, 0.4, 1)` | The easing of that movement.                                  |
+
+The planner carries `data-swiping` while the months move. Nothing glides under
+`prefers-reduced-motion: reduce`.
+
 ### Styling items
 
 Item elements carry `data-type`, `data-placement`, `data-calendar` and the

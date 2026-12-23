@@ -83,7 +83,13 @@ export class JigScroller<T> extends ScrollerTemplates<T> {
    */
   public readonly virtualPadding = input<number>(2);
   /**
+   * Accessible name of the scroll region. Set it whenever the scroller is {@link focusable}.
+   * @default null
+   */
+  public readonly label = input<string | null>(null);
+  /**
    * Determines whether the scroller should have a tab index and be focusable.
+   * Needed to scroll by keyboard when the items hold nothing focusable; name it with {@link label}.
    * @default false
    */
   public readonly focusable = input(false, { transform: booleanAttribute });
@@ -204,6 +210,18 @@ export class JigScroller<T> extends ScrollerTemplates<T> {
       if (this.virtual() && !this.itemHeight()) {
         throw new JigError('scroller', 'itemHeight must be set when virtual is true');
       }
+    });
+    // Not host bindings: those would remove a role or name set on the host, e.g. the table's rowgroup.
+    effect(onCleanup => {
+      const host = this._el.nativeElement;
+      const setMissing = (name: string, value: string) => {
+        if (host.hasAttribute(name)) return;
+        host.setAttribute(name, value);
+        onCleanup(() => host.removeAttribute(name));
+      };
+      const label = this.label();
+      if (label) setMissing('aria-label', label);
+      if (label || this.focusable()) setMissing('role', 'group');
     });
   }
 

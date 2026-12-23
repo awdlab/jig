@@ -93,6 +93,8 @@ const edgeStep = (pos: number, start: number, end: number): number => {
     '[attr.data-dragging]':
       'movingColumn() && !columnGrabbed() ? "column" : dragging() ? "card" : null',
     '[attr.data-readonly]': 'readonly() ? "" : null',
+    // Firefox makes scroll containers tab stops; without focusable content that stop is the only way to scroll by keyboard.
+    '[attr.tabindex]': 'hasTabStops() ? -1 : null',
     '(click)': 'swallowClick($event)',
     '(dragstart)': 'session ? $event.preventDefault() : null',
   },
@@ -199,6 +201,12 @@ export class JigBoard extends BoardTemplates {
     }
     return map;
   });
+
+  protected readonly hasTabStops = computed(
+    () =>
+      (!this.readonly() && (this.columnsMovable() || this.showAddCard() || this.showAddColumn())) ||
+      this.columns().some(column => this.count(column) > 0)
+  );
 
   /** Where the card drop indicator sits: before `beforeId`, or at the end when it is null. */
   protected readonly cardIndicator = computed(() => {

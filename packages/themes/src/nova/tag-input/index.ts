@@ -4,7 +4,6 @@ import {
   colorsTemplate,
   controlRing,
   fontTemplate,
-  ringTemplate,
   sizesTemplate,
 } from '@awdlab/jig-themes/nova/base';
 import { tagInputControlTemplate } from '@awdlab/jig-themes/templates/tag-input';
@@ -12,7 +11,7 @@ import { tagInputControlTemplate } from '@awdlab/jig-themes/templates/tag-input'
 export const tagInputStyles = createThemePart({
   controlTemplate: tagInputControlTemplate,
   base: baseStyles.tagInput,
-  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c, d }) => css`
       ${c('tags')} {
@@ -55,7 +54,7 @@ export const tagInputStyles = createThemePart({
           opacity: 0.5;
         }
         &:focus-visible {
-          outline: 2px solid ${controlRing(v)};
+          outline: ${controlRing(v)};
           outline-offset: 1px;
         }
       }

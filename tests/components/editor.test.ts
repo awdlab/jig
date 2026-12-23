@@ -3,6 +3,7 @@ import { JigEditorHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
 import { loadComponent } from '../helper/load-component';
+import { overflows, pressTab } from '../helper/tab';
 import { expectScreenshot } from '../helper/screenshot';
 
 type Handle = Awaited<ReturnType<typeof loadComponent>>;
@@ -34,6 +35,39 @@ test('typing emits the HTML value', async ({ page }) => {
   await editor.type('Hello');
   await editor.expectContent('Hello');
   await expectValue(handle, '<p>Hello</p>');
+});
+
+test('overflowing content adds no tab stop of its own', async ({ page }) => {
+  const inputs = { value: '<p>Line</p>'.repeat(40), readonly: false, disabled: false };
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<button id="before">Before</button><div style="display: grid; height: 14rem">${TEMPLATE}</div>`,
+      imports: ['editor'],
+    },
+    { inputs }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  const scroller = editor.content.locator('..');
+  await expect.poll(() => scroller.evaluate(overflows)).toBe(true);
+
+  for (const readonly of [false, true]) {
+    await test.step(readonly ? 'readonly' : 'editable', async () => {
+      await handle.setInputs({ ...inputs, readonly });
+      await expect(editor.content).toHaveAttribute('contenteditable', String(!readonly));
+      // The last toolbar button is the stop before the document while the toolbar is enabled.
+      const before = readonly ? page.locator('#before') : editor.toolbar.getByRole('button').last();
+      await before.focus();
+      await pressTab(page);
+      await expect(editor.content).toBeFocused();
+    });
+  }
+
+  await test.step('disabled content keeps the native stop', async () => {
+    await handle.setInputs({ ...inputs, disabled: true });
+    await expect(scroller).not.toHaveAttribute('tabindex');
+  });
 });
 
 test('toolbar formats the selection and reports its state', async ({ page }, testInfo) => {
@@ -91,6 +125,24 @@ test('readonly and disabled editors refuse edits', async ({ page }) => {
   await editor.expectReady();
   await expect(editor.content).toHaveAttribute('contenteditable', 'false');
   await expect(editor.tool('Bold')).toBeDisabled();
+});
+
+test('loadFailed reports that Tiptap could not be loaded', async ({ page }) => {
+  await page.route('**/*.js', async route => {
+    const response = await route.fetch();
+    const isTiptap = (await response.text()).includes('@tiptap+starter-kit');
+    await (isTiptap ? route.abort() : route.fulfill({ response }));
+  });
+  const errors: Error[] = [];
+  page.on('pageerror', error => errors.push(error));
+  const handle = await loadComponent(page, {
+    template: `<jig-editor label="Notes" value="<p>Hi</p>" (loadFailed)="output('failed', $event.name)" />`,
+    imports: ['editor'],
+  });
+  await expect.poll(async () => (await handle.getOutputLog())['failed']).toEqual(['TypeError']);
+  expect(errors).toEqual([]);
+  // Requests still in flight would fail in the route handler once the page closes.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test('footer template counts words and characters', async ({ page }) => {
@@ -166,6 +218,32 @@ test('tools and features decide what the document keeps', async ({ page }) => {
   await expect(editor.content.locator('h1')).toHaveCount(0);
 });
 
+test('markdownShortcuts turns the markdown typing rules off', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-editor label="Notes" [markdownShortcuts]="inputs().markdown" (valueChange)="output('value', $event)" />`,
+      imports: ['editor'],
+    },
+    { inputs: { markdown: false } }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await editor.type('- *62*');
+  await expectValue(handle, '<p>- *62*</p>');
+  await page.keyboard.press('ControlOrMeta+a');
+  await editor.tool('Bold').click();
+  await expectValue(handle, '<p><strong>- *62*</strong></p>');
+
+  await handle.setInputs({ markdown: true });
+  await expect(editor.tool('Undo')).toBeDisabled();
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('Delete');
+  await page.keyboard.type('- *62*');
+  await expect(editor.content.locator('li em')).toHaveText('62');
+});
+
 test('popover overflow collapses the tools that do not fit', async ({ page }) => {
   await loadComponent(page, {
     template: `<jig-editor style="width: 16rem" label="Notes" toolbarOverflow="popover" />`,
@@ -226,6 +304,41 @@ test('jig-editor-toolbar moves the toolbar out of the editor', async ({ page }) 
   expect(field.y).toBeGreaterThan(button.y + button.height);
 });
 
+test('Tab leaves a list unchanged unless captureTab is set', async ({ page }) => {
+  const list = '<ul><li><p>One</p></li><li><p>Two</p></li></ul>';
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<input data-testid="before" />
+        <jig-editor label="Notes" [value]="inputs().value" [tools]="['bulletList']" [captureTab]="inputs().captureTab" />
+        <input data-testid="after" />`,
+      imports: ['editor'],
+    },
+    { inputs: { value: list, captureTab: false } }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  const nested = editor.content.locator('li li');
+  const last = editor.content.getByText('Two');
+
+  await last.click();
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('after')).toBeFocused();
+  await last.click();
+  await page.keyboard.press('Shift+Tab');
+  await expect(editor.content).not.toBeFocused();
+  await expect(nested).toHaveCount(0);
+  await expect(editor.content.locator('li')).toHaveCount(2);
+
+  await handle.setInputs({ value: list, captureTab: true });
+  await last.click();
+  await page.keyboard.press('Tab');
+  await expect(nested).toHaveText('Two');
+  await page.keyboard.press('Shift+Tab');
+  await expect(nested).toHaveCount(0);
+  await expect(editor.content).toBeFocused();
+});
+
 test('the whole document area takes clicks', async ({ page }) => {
   await loadComponent(page, { template: `<jig-editor label="Notes" />`, imports: ['editor'] });
   const editor = new JigEditorHarness(page.locator('jig-editor'));
@@ -234,4 +347,98 @@ test('the whole document area takes clicks', async ({ page }) => {
   const box = (await area.boundingBox())!;
   await page.mouse.click(box.x + box.width - 4, box.y + box.height - 4);
   await expect(editor.content).toBeFocused();
+});
+
+for (const modal of [true, false]) {
+  test(`Escape in the text closes a ${modal ? 'modal' : 'non-modal'} dialog, in the link field only the link form`, async ({
+    page,
+  }) => {
+    await loadComponent(page, {
+      template: `<jig-dialog title="Notes" [modal]="${modal}" [open]="true">
+        <ng-template #content><jig-editor label="Notes" value="<p>Hi</p>" /></ng-template>
+      </jig-dialog>`,
+      imports: ['editor', 'dialog'],
+    });
+    const editor = new JigEditorHarness(page.locator('jig-editor'));
+    await editor.expectReady();
+    await editor.content.click();
+    // No hover: the button's tooltip would take the Escape meant for the dialog.
+    await editor.tool('Link').dispatchEvent('click');
+    await expect(editor.linkInput).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(editor.linkInput).toBeHidden();
+    await expect(editor.content).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(editor.content).toBeHidden();
+  });
+}
+
+const TABLE = `<table>
+  <thead><tr><th>Fruit</th><th>Boxes</th><th>Weight</th></tr></thead>
+  <tbody>
+    <tr><td><b>Apples</b></td><td>1</td><td>25 kg</td></tr>
+    <tr><td>Pears</td><td><p>4</p></td><td>100 kg</td></tr>
+  </tbody>
+</table>`;
+const TABLE_TEXT = ['Fruit | Boxes | Weight', 'Apples | 1 | 25 kg', 'Pears', '4', '100 kg'];
+
+test('keeps the cells of a loaded table apart', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    { template: TEMPLATE, imports: ['editor'] },
+    { inputs: { value: TABLE, readonly: false, disabled: false } }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await expect(editor.content.locator('p')).toHaveText(TABLE_TEXT);
+  await expect(editor.content.locator('strong')).toHaveText('Apples');
+
+  await handle.setInputs({ value: `<p>New</p>${TABLE}`, readonly: false, disabled: false });
+  await expect(editor.content.locator('p')).toHaveText(['New', ...TABLE_TEXT]);
+});
+
+test('keeps the cells of a pasted table apart', async ({ page }) => {
+  await loadComponent(
+    page,
+    { template: TEMPLATE, imports: ['editor'] },
+    { inputs: { value: '', readonly: false, disabled: false } }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await editor.paste(TABLE);
+  await expect(editor.content.locator('p')).toHaveText(TABLE_TEXT);
+});
+
+test('keeps spaces in a row when the value is loaded again', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    { template: TEMPLATE, imports: ['editor'] },
+    {
+      inputs: {
+        value: '<p>a <strong>b</strong></p><pre><code>x  y</code></pre><p>one</p>',
+        readonly: false,
+        disabled: false,
+      },
+    }
+  );
+  const editor = new JigEditorHarness(page.locator('jig-editor'));
+  await editor.expectReady();
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('  two   three');
+  await page.keyboard.press('Shift+Enter');
+  await page.keyboard.type(' four ');
+  const saved =
+    '<p>a <strong>b</strong></p><pre><code>x  y</code></pre>' +
+    '<p>one &nbsp;two &nbsp; three<br>&nbsp;four&nbsp;</p>';
+  await expectValue(handle, saved);
+
+  await handle.setInputs({ value: '', readonly: false, disabled: false });
+  await expect(editor.content).toHaveText('');
+  await handle.setInputs({ value: saved, readonly: false, disabled: false });
+  await expect(editor.content).toContainText('four');
+  await editor.content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('!');
+  await expectValue(handle, saved.replace('four&nbsp;', 'four&nbsp;!'));
 });

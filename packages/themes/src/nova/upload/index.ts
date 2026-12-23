@@ -3,7 +3,6 @@ import { baseStyles } from '@awdlab/jig-themes/base';
 import {
   colorsTemplate,
   controlRing,
-  ringTemplate,
   sizesTemplate,
   animationTemplate,
   fontTemplate,
@@ -13,7 +12,7 @@ import { uploadControlTemplate } from '@awdlab/jig-themes/templates/upload';
 export const uploadStyles = createThemePart({
   controlTemplate: uploadControlTemplate,
   base: baseStyles.upload,
-  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate, ringTemplate],
+  dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => {
       return css`
@@ -33,7 +32,7 @@ export const uploadStyles = createThemePart({
         }
         /* Focus lives on the projected native input; surface the ring on the zone. */
         ${c('zone')}:has(:focus-visible) {
-          outline: 3px solid ${controlRing(v)};
+          outline: ${controlRing(v)};
           outline-offset: 2px;
         }
         ${c('clickable')} ${c('zone')}:hover {
