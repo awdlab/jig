@@ -1562,7 +1562,9 @@ test('persists state to storage across reloads', async ({ page }) => {
   await grid.expectSort(1, 'ascending');
   await grid.rows.nth(1).click();
   await grid.expectSelected(1);
+  const initialWidth = await grid.columnWidth(0);
   await grid.resizeColumn(0, 60);
+  await expect.poll(() => grid.columnWidth(0)).toBeGreaterThan(initialWidth + 50);
   const width = await grid.columnWidth(0);
 
   // Wait for the state to be flushed to storage before remounting.

@@ -204,3 +204,63 @@ test('rtl', async ({ page }, testInfo) => {
   await expect(page.locator('jig-popover')).toBeVisible();
   await expectScreenshot(page, testInfo);
 });
+
+const GAP_CASES: {
+  name: string;
+  button: string;
+  width: number;
+  placement: string;
+  check: (left: number, right: number) => void;
+}[] = [
+  {
+    name: 'keeps a gap when shifted in from the left',
+    button: 'left: 0',
+    width: 260,
+    placement: 'bottom',
+    check: left => expect(left).toBeCloseTo(8, 0),
+  },
+  {
+    name: 'keeps a gap when shifted in from the right',
+    button: 'right: 0',
+    width: 260,
+    placement: 'bottom',
+    check: (_, right) => expect(right).toBeCloseTo(8, 0),
+  },
+  {
+    name: 'splits the room evenly when both gaps do not fit',
+    button: 'left: 0',
+    width: 372,
+    placement: 'bottom',
+    check: (left, right) => {
+      expect(left).toBeGreaterThan(0);
+      expect(Math.abs(left - right)).toBeLessThanOrEqual(1);
+    },
+  },
+  {
+    name: 'stays aligned with an anchor at the edge when it fits',
+    button: 'left: 0',
+    width: 100,
+    placement: 'bottom-start',
+    check: left => expect(left).toBe(0),
+  },
+];
+
+for (const { name, button, width, placement, check } of GAP_CASES) {
+  test(`screen edge: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 400 });
+    await loadComponent(page, {
+      template: `
+        <button #anchor style="position: absolute; top: 0; ${button}" (click)="popover.show()">Open</button>
+        <jig-popover #popover [anchor]="anchor" [options]="{ placement: '${placement}' }">
+          <div style="width: ${width}px">Content</div>
+        </jig-popover>
+      `,
+      imports: ['popover'],
+    });
+    await page.locator('button').first().click();
+    await new JigPopoverHarness(page.locator('jig-popover').first()).expectOpened();
+
+    const box = (await page.locator('jig-popover > div').first().boundingBox())!;
+    check(box.x, 400 - box.x - box.width);
+  });
+}

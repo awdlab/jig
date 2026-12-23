@@ -3,6 +3,12 @@ import type { CustomColor, CustomKind, IconType } from '@awdlab/jig-custom-types
 
 export type JigActionButtonConfig<T = unknown> = {
   label: string | (() => string);
+  /**
+   * Accessible name, for when the {@link JigActionButtonConfig.label} alone is ambiguous, e.g. several "Undo" buttons.
+   * Start it with the visible label, so voice control users can still say what they see.
+   * @default label
+   */
+  ariaLabel?: string | (() => string);
   value: T;
   /** Runs on click, or on the keyboard {@link JigActionButtonConfig.shortcut}, where no pointer event exists. */
   action?: (event?: PointerEvent) => void;

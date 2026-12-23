@@ -353,13 +353,19 @@ export function readFilterPropertyValue<TItem, TData = TItem>(
   return key == null ? undefined : (source as Record<string, unknown> | null | undefined)?.[key];
 }
 
-/** Renders a condition's parsed value: a list joined, a date formatted, anything else as text. */
-export function formatConditionValue(value: unknown, dataType: JigFilterDataType): string {
+/** Renders a condition's parsed value: a list joined, a date formatted for `locale` (default: the browser's), anything else as text. */
+export function formatConditionValue(
+  value: unknown,
+  dataType: JigFilterDataType,
+  locale?: string
+): string {
   if (Array.isArray(value)) {
     return value.join(', ');
   }
   if (value instanceof Date) {
-    return dataType === 'dateTime' ? value.toLocaleString() : value.toLocaleDateString();
+    return dataType === 'dateTime'
+      ? value.toLocaleString(locale)
+      : value.toLocaleDateString(locale);
   }
   return String(value ?? '');
 }
