@@ -4,7 +4,7 @@
 
 @switch (view()) {
   @case ('month') {
-    <div #monthTrack [class]="theme.class('month-track')" [attr.data-swipe]="swipe() || null">
+    <div #monthTrack [class]="theme.class('month-track')">
       @for (pane of monthPanes(); track pane.key) {
         @let shown = pane === monthPane();
         <div

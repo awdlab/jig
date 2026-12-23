@@ -6,6 +6,12 @@ const SWIPE_SLOP = 8;
 const FLICK_SPEED = 0.35;
 /** The share of the width a slow swipe has to cover to page. */
 const PAGE_SHARE = 0.4;
+/** The ratio of up/down to sideways travel up to which a touch is a swipe (60°), as thumbs start in an arc. */
+const SWIPE_SLANT = 1.7;
+/** The ratio from which it scrolls the page (72°). */
+const SCROLL_SLANT = 3;
+/** The travel after which a touch between the two scrolls the page. */
+const UNDECIDED_TRAVEL = 30;
 /** How far back in ms the release speed is measured. */
 const SPEED_WINDOW = 80;
 /** The start of the easing is about this many times faster than its average. */
@@ -36,7 +42,10 @@ interface SwipeTouch {
   offset: number;
   width: number;
   following: boolean;
-  tookOver: boolean;
+  /** The touch turned out to be a swipe. */
+  claimed: boolean;
+  /** The page must not scroll: the touch is a swipe or may still become one. */
+  held: boolean;
   samples: { x: number; time: number }[];
 }
 
@@ -72,11 +81,12 @@ export class SwipeTrack {
       offset: origin,
       width,
       following: tookOver,
-      tookOver,
+      claimed: false,
+      held: false,
       samples: [{ x: event.clientX, time: event.timeStamp }],
     };
     if (tookOver) this.follow(origin);
-    this.listen(element);
+    this.listen(element, event.target ?? element);
     return tookOver;
   }
 
@@ -125,7 +135,7 @@ export class SwipeTrack {
     this._run++;
   }
 
-  private listen(element: HTMLElement): void {
+  private listen(element: HTMLElement, target: EventTarget): void {
     const win = element.ownerDocument.defaultView;
     if (!win) return;
     this._unlisten = new AbortController();
@@ -139,10 +149,11 @@ export class SwipeTrack {
       },
       { signal }
     );
-    win.addEventListener(
+    // On the touched element itself, since its touch events no longer bubble once it leaves the page.
+    target.addEventListener(
       'touchmove',
       e => {
-        if (this._touch?.following && e.cancelable) e.preventDefault();
+        if (this._touch?.held && e.cancelable) e.preventDefault();
       },
       { signal, passive: false }
     );
@@ -153,14 +164,20 @@ export class SwipeTrack {
     if (!touch || event.pointerId !== touch.id) return;
     const dx = event.clientX - touch.x;
     const dy = event.clientY - touch.y;
-    if (!touch.following) {
-      if (Math.hypot(dx, dy) < SWIPE_SLOP) return;
-      if (Math.abs(dx) <= Math.abs(dy) || this._owner.blocked()) {
-        this.drop();
+    if (!touch.claimed) {
+      const distance = Math.hypot(dx, dy);
+      const slant = Math.abs(dy / dx);
+      if (distance < SWIPE_SLOP) return;
+      const undecided = slant < SCROLL_SLANT && distance < UNDECIDED_TRAVEL;
+      if (this._owner.blocked() || (slant > SWIPE_SLANT && !undecided)) {
+        this.cancel();
         return;
       }
+      touch.held = true;
+      if (slant > SWIPE_SLANT) return;
+      touch.claimed = true;
+      if (!touch.following) this._owner.started();
       touch.following = true;
-      this._owner.started();
     }
     touch.samples.push({ x: event.clientX, time: event.timeStamp });
     const low = Math.min(-touch.width, touch.origin);
@@ -183,10 +200,10 @@ export class SwipeTrack {
     const elapsed = first ? event.timeStamp - first.time : 0;
     const speed = first && elapsed > 0 ? (event.clientX - first.x) / elapsed : 0;
     const flick = Math.abs(speed) >= FLICK_SPEED;
-    let side = 0;
-    if (flick) side = Math.sign(speed) === Math.sign(travel) ? Math.sign(speed) : 0;
-    else if (touch.tookOver && Math.abs(travel) < SWIPE_SLOP) side = 0;
-    else if (Math.abs(touch.offset) > touch.width * PAGE_SHARE) side = Math.sign(touch.offset);
+    // A finger that turned back, or caught a moving month without going its way, returns to the shown page.
+    const heading = Math.sign(flick ? speed : touch.offset);
+    const pages = flick || Math.abs(touch.offset) > touch.width * PAGE_SHARE;
+    const side = pages && heading === Math.sign(travel) ? heading : 0;
     const release = flick ? Math.abs(speed) : 0;
     this.drop();
     if (side) this._owner.paged(side * this.sign() > 0 ? -1 : 1, release);

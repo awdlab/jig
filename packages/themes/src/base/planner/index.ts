@@ -241,14 +241,14 @@ export const plannerStyles = createThemePart({
         position: relative;
       }
       /* swiping (opt-in): the neighbouring months sit beside the shown one and the track moves */
-      ${c('month-track')}[data-swipe] {
+      ${c('root')}[data-swipe],
+      ${c('root')}[data-swipe] ${c('month')} {
+        touch-action: pan-y pinch-zoom;
+      }
+      ${c('root')}[data-swipe] ${c('month-track')} {
         transition: translate
           min(var(--jig-planner-swipe-duration), var(--_planner-swipe-limit, 10s))
           var(--jig-planner-swipe-easing);
-        &,
-        & > ${c('month')} {
-          touch-action: pan-y pinch-zoom;
-        }
         & > ${c('month')} {
           position: relative;
         }

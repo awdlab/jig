@@ -266,6 +266,7 @@ const EDGE_SCROLL_SPEED = 14;
     '[attr.data-dragging]': 'draggingMode()',
     '[attr.data-readonly]': 'readonly() ? "" : null',
     '[attr.data-swiping]': 'swiping() ? "" : null',
+    '[attr.data-swipe]': 'canSwipe() ? swipe() : null',
     '(pointerdown)': 'onPointerDown($event)',
     '(focusout)': 'onFocusOut($event)',
     '(dragover)': 'onExternalDragOver($event)',
@@ -694,7 +695,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   private readonly _month = computed(() => this.anchor().with({ day: 1 }), {
     equal: temporalEquals,
   });
-  private readonly _canSwipe = computed(() => !!this.swipe() && this.view() === 'month');
+  protected readonly canSwipe = computed(() => !!this.swipe() && this.view() === 'month');
   /** Whether the months follow the finger or still glide to their place. */
   protected readonly swiping = signal(false);
   /** The month the swipe or step in progress leads to. */
@@ -721,7 +722,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     source: () => ({
       month: this._month(),
       shown: this.view() === 'month',
-      swipe: this._canSwipe(),
+      swipe: this.canSwipe(),
       near: temporalEquals(this._neighboursOf(), this._month()),
       swiping: this.swiping(),
     }),
@@ -1306,6 +1307,14 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       this.measureMonthLanes();
       this.renderNeighboursWhenIdle();
       this.restTrack();
+      effect(onCleanup => {
+        const track = this.canSwipe() && this._monthTrack()?.nativeElement;
+        if (!track) return;
+        // Browsers only wait for a swipe to claim the touch if such a listener exists before the finger lands.
+        const listener = () => undefined;
+        track.addEventListener('touchmove', listener, { passive: false });
+        onCleanup(() => track.removeEventListener('touchmove', listener));
+      });
     }
     this._destroyRef.onDestroy(() => {
       this.endDrag();
@@ -1318,7 +1327,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   /** Moves the view one step back or forward: a day, week, month, year or the agenda length. With `swipe` on, months slide. */
   public step(direction: 1 | -1): void {
-    if (this._canSwipe() && this._monthTrack()) this.slide(direction);
+    if (this.canSwipe() && this._monthTrack()) this.slide(direction);
     else this.date.set(stepAnchor(this.view(), this.anchor(), direction, this.agendaDays()));
   }
 
@@ -1640,7 +1649,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const win = this._document.defaultView;
     if (!win) return;
     effect(onCleanup => {
-      if (!this._canSwipe()) return;
+      if (!this.canSwipe()) return;
       const month = this._month();
       const render = () => this._neighboursOf.set(month);
       if ('requestIdleCallback' in win) {
@@ -1657,7 +1666,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   private restTrack(): void {
     afterRenderEffect({
       write: () => {
-        const stray = !this._canSwipe() || !temporalEquals(this._month(), this._swipeMonth);
+        const stray = !this.canSwipe() || !temporalEquals(this._month(), this._swipeMonth);
         if (this.swiping() && stray) this.swiping.set(false);
         else if (!this.swiping()) this._track.rest();
       },
@@ -1673,7 +1682,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     if (!target) return;
     const itemElement = target.closest<HTMLElement>('[data-item-id]');
     const inPopover = !!target.closest('jig-popover');
-    if (this._canSwipe() && !inPopover && this._track.down(event)) return;
+    if (this.canSwipe() && !inPopover && this._track.down(event)) return;
     if (inPopover || (!itemElement && target.closest('button'))) return;
     const hit = this.hitAt(event.clientX, event.clientY);
     if (!hit) return;

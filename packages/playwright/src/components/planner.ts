@@ -149,10 +149,10 @@ export class JigPlannerHarness extends JigHarness {
     );
   }
 
-  /** Swipes the view sideways by `dx` px within a few frames; `hold` ms before the release make it a slow swipe. */
-  public async swipe(dx: number, { hold = 0 } = {}): Promise<void> {
+  /** Swipes the view sideways by `dx` px within a few frames; `hold` ms before the release make it a slow swipe, and without `release` the finger stays down. */
+  public async swipe(dx: number, { hold = 0, release = true } = {}): Promise<void> {
     await this.locator.evaluate(
-      async (host, [distance, pause]) => {
+      async (host, [distance, pause, lift]) => {
         const rect = host.getBoundingClientRect();
         const x = rect.left + rect.width / 2;
         const clientY = rect.top + rect.height / 2;
@@ -175,10 +175,35 @@ export class JigPlannerHarness extends JigHarness {
           send(window, 'pointermove', x + distance * share);
         }
         if (pause) await wait(pause);
-        send(window, 'pointerup', x + distance);
+        if (lift) send(window, 'pointerup', x + distance);
       },
-      [dx, hold] as const
+      [dx, hold, release] as const
     );
+  }
+
+  /** Runs an action that pages a swipeable month view and stops its glide part-way, at `progress` from 0 to 1. */
+  public async holdGlide(progress: number, page: () => Promise<void>): Promise<void> {
+    await this.locator.evaluate((host, share) => {
+      host.addEventListener(
+        'transitionrun',
+        event => {
+          const [glide] = (event.target as HTMLElement).getAnimations();
+          if (!glide) return;
+          glide.pause();
+          glide.currentTime = Number(glide.effect?.getComputedTiming().endTime ?? 0) * share;
+        },
+        { once: true }
+      );
+    }, progress);
+    await page();
+    await expect(this.locator).toHaveAttribute('data-swiping', '');
+    await expect
+      .poll(() =>
+        this.locator.evaluate(host =>
+          host.getAnimations({ subtree: true }).some(animation => animation.playState === 'paused')
+        )
+      )
+      .toBe(true);
   }
 
   public async openMore(index = 0): Promise<void> {
