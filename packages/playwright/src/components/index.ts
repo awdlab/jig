@@ -51,6 +51,7 @@ export * from './spinner.js';
 export * from './splitter.js';
 export * from './state.js';
 export * from './stepper.js';
+export * from './swipe-view.js';
 export * from './switch.js';
 export * from './table.js';
 export * from './tabs.js';

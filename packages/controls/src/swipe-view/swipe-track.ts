@@ -16,6 +16,8 @@ const UNDECIDED_TRAVEL = 30;
 const SPEED_WINDOW = 80;
 /** The start of the easing is about this many times faster than its average. */
 const EASING_START = 3;
+/** How much of the finger's way a page goes past the first or last one. */
+const EDGE_SHARE = 0.3;
 
 /** What a {@link SwipeTrack} needs from its owner. */
 export interface SwipeTrackOwner {
@@ -25,10 +27,14 @@ export interface SwipeTrackOwner {
   page(): number;
   /** Whether another gesture already owns the touch. */
   blocked(): boolean;
+  /** Whether there is a next (`1`) or previous (`-1`) page. */
+  canPage(direction: 1 | -1): boolean;
   /** The view starts to follow the finger. */
   started(): void;
   /** The finger let go far or fast enough to show the next (`1`) or previous (`-1`) page; `speed` is for {@link SwipeTrack.glide}. */
   paged(direction: 1 | -1, speed: number): void;
+  /** The view shows, or is about to pass, everything between two places, counted like {@link page}. */
+  spanned(from: number, to: number): void;
   /** The view came to a stop on the shown page. */
   settled(): void;
 }
@@ -61,15 +67,15 @@ export class SwipeTrack {
     this._owner = owner;
   }
 
-  /** Starts watching a touch; `true` when it caught the view while it was still moving. */
-  public down(event: PointerEvent): boolean {
+  /** Starts watching a touch. */
+  public down(event: PointerEvent): void {
     const element = this._owner.element();
-    if (!element || event.pointerType !== 'touch') return false;
+    if (!element || event.pointerType !== 'touch') return;
     if (this._touch) {
       this.cancel();
-      return true;
+      return;
     }
-    if (!event.isPrimary) return false;
+    if (!event.isPrimary || this._owner.blocked()) return;
     const tookOver = this._gliding;
     const width = element.clientWidth || 1;
     const origin = tookOver ? this.position(element) + this.placeOf(this._owner.page(), width) : 0;
@@ -87,7 +93,6 @@ export class SwipeTrack {
     };
     if (tookOver) this.follow(origin);
     this.listen(element, event.target ?? element);
-    return tookOver;
   }
 
   /** Animates to the shown page from wherever the view is; `speed` in px/ms shortens the way. */
@@ -98,14 +103,16 @@ export class SwipeTrack {
     const run = ++this._run;
     const width = element.clientWidth || 1;
     const target = this.placeOf(this._owner.page(), width);
-    const distance = Math.abs(this.position(element) + target);
+    const from = this.position(element);
+    const distance = Math.abs(from + target);
     const style = element.style;
     if (speed) {
-      style.setProperty('--_planner-swipe-limit', `${(EASING_START * distance) / speed}ms`);
+      style.setProperty('--_swipe-view-limit', `${(EASING_START * distance) / speed}ms`);
     } else {
-      style.removeProperty('--_planner-swipe-limit');
+      style.removeProperty('--_swipe-view-limit');
     }
     this._gliding = true;
+    this._owner.spanned((-from / width) * this.sign(), this._owner.page());
     style.transition = '';
     style.translate = `${(-target / width) * 100}%`;
     const finish = () => {
@@ -182,7 +189,11 @@ export class SwipeTrack {
     touch.samples.push({ x: event.clientX, time: event.timeStamp });
     const low = Math.min(-touch.width, touch.origin);
     const high = Math.max(touch.width, touch.origin);
-    touch.offset = Math.min(high, Math.max(low, touch.origin + dx));
+    const offset = Math.min(high, Math.max(low, touch.origin + dx));
+    const start = Math.sign(touch.origin) === Math.sign(offset) ? touch.origin : 0;
+    touch.offset = this._owner.canPage(this.towards(offset))
+      ? offset
+      : start + (offset - start) * EDGE_SHARE;
     this.follow(touch.offset);
   }
 
@@ -200,13 +211,14 @@ export class SwipeTrack {
     const elapsed = first ? event.timeStamp - first.time : 0;
     const speed = first && elapsed > 0 ? (event.clientX - first.x) / elapsed : 0;
     const flick = Math.abs(speed) >= FLICK_SPEED;
-    // A finger that turned back, or caught a moving month without going its way, returns to the shown page.
+    // A finger that turned back, or caught a moving page without going its way, returns to the shown page.
     const heading = Math.sign(flick ? speed : touch.offset);
     const pages = flick || Math.abs(touch.offset) > touch.width * PAGE_SHARE;
     const side = pages && heading === Math.sign(travel) ? heading : 0;
     const release = flick ? Math.abs(speed) : 0;
     this.drop();
-    if (side) this._owner.paged(side * this.sign() > 0 ? -1 : 1, release);
+    const direction = this.towards(side);
+    if (side && this._owner.canPage(direction)) this._owner.paged(direction, release);
     else this.glide(release);
   }
 
@@ -228,12 +240,16 @@ export class SwipeTrack {
     if (!element) return;
     this._run++;
     this._gliding = false;
-    const place = this.placeOf(this._owner.page(), element.clientWidth || 1);
+    const width = element.clientWidth || 1;
+    const page = this._owner.page();
+    const place = this.placeOf(page, width);
+    const shown = page - (offset / width) * this.sign();
+    this._owner.spanned(shown, shown);
     element.style.transition = 'none';
     element.style.translate = `${offset - place}px`;
   }
 
-  /** Keeps the click after a swipe from reaching the item or day under the finger. */
+  /** Keeps the click after a swipe from reaching what is under the finger. */
   private swallowClick(): void {
     const element = this._owner.element();
     if (!element) return;
@@ -256,6 +272,11 @@ export class SwipeTrack {
   /** How far a page lies from the resting place, in px to the right. */
   private placeOf(page: number, width: number): number {
     return page * width * this.sign();
+  }
+
+  /** The page a sideways offset uncovers. */
+  private towards(offset: number): 1 | -1 {
+    return offset * this.sign() > 0 ? -1 : 1;
   }
 
   private sign(): 1 | -1 {

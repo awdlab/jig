@@ -1,0 +1,16 @@
+<div #track [ptInt]="this" [ptClass]="'track'">
+  @for (page of pages(); track page.position) {
+    <div
+      #page
+      [ptInt]="this"
+      [ptClass]="'page'"
+      [attr.inert]="page.shown ? null : ''"
+      [attr.data-state]="page.state"
+      [style.inset-inline-start.%]="page.place ? page.place * 100 : null"
+    >
+      <ng-container
+        *ngTemplateOutlet="contentTemplate(); context: { $implicit: page.index, state: page.state }"
+      />
+    </div>
+  }
+</div>

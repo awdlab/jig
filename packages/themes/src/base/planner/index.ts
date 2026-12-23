@@ -232,34 +232,19 @@ export const plannerStyles = createThemePart({
       }
 
       /* Month view */
-      ${c('month-track')} {
+      ${d('swipe-view', 'root')} {
+        --jig-swipe-view-duration: var(--jig-planner-swipe-duration);
+        --jig-swipe-view-easing: var(--jig-planner-swipe-easing);
         flex: 1 1 auto;
         min-height: 0;
-        min-width: 0;
+      }
+      ${d('swipe-view', 'page')} {
         display: flex;
         flex-direction: column;
-        position: relative;
-      }
-      /* swiping (opt-in): the neighbouring months sit beside the shown one and the track moves */
-      ${c('root')}[data-swipe],
-      ${c('root')}[data-swipe] ${c('month')} {
-        touch-action: pan-y pinch-zoom;
-      }
-      ${c('root')}[data-swipe] ${c('month-track')} {
-        transition: translate
-          min(var(--jig-planner-swipe-duration), var(--_planner-swipe-limit, 10s))
-          var(--jig-planner-swipe-easing);
-        & > ${c('month')} {
-          position: relative;
+        /* touch-action stops at scroll containers, so the month needs its own */
+        ${c('month')} {
+          touch-action: pan-y pinch-zoom;
         }
-        & > ${c('month')}[inert] {
-          position: absolute;
-          inset-block: 0;
-          width: 100%;
-        }
-      }
-      ${c('root')}[data-swiping] ${c('month-track')} {
-        will-change: translate;
       }
       ${c('month')} {
         flex: 1 1 auto;

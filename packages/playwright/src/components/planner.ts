@@ -2,6 +2,14 @@ import { expect, type Locator } from '@playwright/test';
 import { JigPopoverHarness } from './popover.js';
 import { JigSelectButtonHarness } from './select-button.js';
 import { JigHarness } from '../harness.js';
+import {
+  dispatchTouch,
+  holdGlide,
+  swipeSideways,
+  type Point,
+  type SwipeOptions,
+  type TouchType,
+} from '../utils/touch.js';
 
 // Selectors are spelled out so this package needs no dependency on the planner theme template.
 const plannerClass = (name: string) => `.jig-planner-${name}`;
@@ -9,9 +17,10 @@ const headerClass = (name: string) => `.jig-planner-header-${name}`;
 // Items listed in the "+N more" popover are copies of month items, so they are left out.
 // So are the months beside the shown one while `swipe` is on.
 const ITEM = `[data-item-id]:not([data-ghost]):not(${plannerClass('more-list')} *):not([inert] *)`;
+// With `swipe` on, a month is a page of the planner's swipe view.
+const MONTH = `.jig-swipe-view-page, ${plannerClass('month')}:not(.jig-swipe-view-page *)`;
 
 type View = 'day' | 'week' | 'month' | 'year' | 'agenda';
-type Point = { x: number; y: number };
 
 /** Drives a `jig-planner`: its items, slots and days, and drag, resize and keyboard edits. */
 export class JigPlannerHarness extends JigHarness {
@@ -50,8 +59,8 @@ export class JigPlannerHarness extends JigHarness {
     this.decorations = locator.locator(plannerClass('decoration'));
     this.liveRegion = locator.locator('[aria-live]');
     this.agendaDays = locator.locator(plannerClass('agenda-day'));
-    this.months = locator.locator(plannerClass('month'));
-    this.shownMonth = locator.locator(`${plannerClass('month')}:not([inert])`);
+    this.months = locator.locator(MONTH);
+    this.shownMonth = locator.locator(MONTH).and(locator.locator(':not([inert])'));
   }
 
   /** The item with an id; a multi-day item rendered in several weeks yields several elements. */
@@ -124,86 +133,18 @@ export class JigPlannerHarness extends JigHarness {
   }
 
   /** Dispatches a touch pointer event at a point; moves and releases go to the window, like captured touches. */
-  public async touch(
-    type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
-    { x, y }: Point,
-    pointerId = 1
-  ): Promise<void> {
-    await this.locator.evaluate(
-      (host, [name, clientX, clientY, id]) => {
-        const target =
-          name === 'pointerdown' ? (document.elementFromPoint(clientX, clientY) ?? host) : window;
-        target.dispatchEvent(
-          new PointerEvent(name, {
-            pointerId: id,
-            pointerType: 'touch',
-            isPrimary: id === 1,
-            clientX,
-            clientY,
-            bubbles: true,
-            cancelable: true,
-          })
-        );
-      },
-      [type, x, y, pointerId] as const
-    );
+  public touch(type: TouchType, point: Point, pointerId = 1): Promise<void> {
+    return dispatchTouch(this.locator, type, point, pointerId);
   }
 
   /** Swipes the view sideways by `dx` px within a few frames; `hold` ms before the release make it a slow swipe, and without `release` the finger stays down. */
-  public async swipe(dx: number, { hold = 0, release = true } = {}): Promise<void> {
-    await this.locator.evaluate(
-      async (host, [distance, pause, lift]) => {
-        const rect = host.getBoundingClientRect();
-        const x = rect.left + rect.width / 2;
-        const clientY = rect.top + rect.height / 2;
-        const send = (target: EventTarget, name: string, clientX: number) =>
-          target.dispatchEvent(
-            new PointerEvent(name, {
-              pointerId: 1,
-              pointerType: 'touch',
-              isPrimary: true,
-              clientX,
-              clientY,
-              bubbles: true,
-              cancelable: true,
-            })
-          );
-        const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-        send(document.elementFromPoint(x, clientY) ?? host, 'pointerdown', x);
-        for (const share of [0.1, 0.4, 0.7, 1]) {
-          await wait(8);
-          send(window, 'pointermove', x + distance * share);
-        }
-        if (pause) await wait(pause);
-        if (lift) send(window, 'pointerup', x + distance);
-      },
-      [dx, hold, release] as const
-    );
+  public swipe(dx: number, options?: SwipeOptions): Promise<void> {
+    return swipeSideways(this.locator, dx, options);
   }
 
   /** Runs an action that pages a swipeable month view and stops its glide part-way, at `progress` from 0 to 1. */
-  public async holdGlide(progress: number, page: () => Promise<void>): Promise<void> {
-    await this.locator.evaluate((host, share) => {
-      host.addEventListener(
-        'transitionrun',
-        event => {
-          const [glide] = (event.target as HTMLElement).getAnimations();
-          if (!glide) return;
-          glide.pause();
-          glide.currentTime = Number(glide.effect?.getComputedTiming().endTime ?? 0) * share;
-        },
-        { once: true }
-      );
-    }, progress);
-    await page();
-    await expect(this.locator).toHaveAttribute('data-swiping', '');
-    await expect
-      .poll(() =>
-        this.locator.evaluate(host =>
-          host.getAnimations({ subtree: true }).some(animation => animation.playState === 'paused')
-        )
-      )
-      .toBe(true);
+  public holdGlide(progress: number, page: () => Promise<void>): Promise<void> {
+    return holdGlide(this.locator, progress, page);
   }
 
   public async openMore(index = 0): Promise<void> {

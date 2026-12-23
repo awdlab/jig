@@ -87,6 +87,7 @@ export const IMPORTS = {
   state: () => import('@awdlab/jig/state').then(m => m.JigState),
   step: () => import('@awdlab/jig/stepper').then(m => m.JigStep),
   stepper: () => import('@awdlab/jig/stepper').then(m => m.JigStepper),
+  swipeView: () => import('@awdlab/jig/swipe-view').then(m => m.JigSwipeView),
   switch: () => import('@awdlab/jig/switch').then(m => m.JigSwitch),
   tab: () => import('@awdlab/jig/tabs').then(m => m.JigTab),
   table: () => import('@awdlab/jig/table').then(m => m.JigTable),
