@@ -88,14 +88,12 @@ pnpm add @tiptap/markdown
 {{ demo: Demo_Editor_Markdown }}
 
 Text that only looks like Markdown stays text: a typed `- 5 °C` or `*62*` is escaped in the value
-and comes back as it was typed. As with HTML, formatting without a tool or feature is
-stripped, and tables become one line per row. A few details to know:
+and comes back as it was typed. As with HTML, formatting without a tool or feature is stripped
+and its text kept.
 
-- Underline and some line breaks have no Markdown syntax and are written as `<u>` and `<br>`.
-- Task lists load as lists with `[x]` as text, images as their alternative text.
-- Bare addresses load as text; `[text](https://…)` and `<https://…>` load as links.
-- Bold, italic or struck text that ends in punctuation in the middle of a word loses the
-  formatting of the punctuation: Markdown can't express it.
+The value covers typical Markdown and may be reformatted slightly when it is loaded again, for
+example several line breaks in a row become a new paragraph. Tables and the checkboxes of task
+lists are not supported and get lost; use HTML if you need every detail kept.
 
 `format` is independent of `markdownShortcuts`, which is about typing.
 
