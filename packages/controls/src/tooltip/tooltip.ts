@@ -341,6 +341,7 @@ export class JigTooltip extends TooltipTemplates implements OnDestroy {
     '[style.--anchor-end]': `toPixels(relativeAnchorElementPosition()?.end)`,
     '[style.left]': `toPixels(position().x)`,
     '[style.top]': `toPixels(position().y)`,
+    '[style.visibility]': `positioned() ? null : 'hidden'`,
     '[attr.id]': `id`,
     '[attr.role]': `'tooltip'`,
     '(toggle)': 'onToggle($event)',
@@ -396,6 +397,8 @@ export class JigTooltipContent extends JigBase<'tooltip'> {
   );
 
   protected readonly position = signal<{ x: number; y: number }>({ x: 0, y: 0 });
+  /** `false` until floating-ui has placed the tooltip; until then it sits at the viewport origin. */
+  protected readonly positioned = signal(false);
   protected readonly positionClass = signal<string>('');
   protected readonly relativeAnchorElementPosition = signal<
     RelativeAnchorElementPositionData | undefined
@@ -412,6 +415,7 @@ export class JigTooltipContent extends JigBase<'tooltip'> {
   private readonly _lifecycle = new OverlayLifecycle(() => this.element.nativeElement, {
     mode: () => 'hint',
     deferHide: true,
+    onClosed: () => this.positioned.set(false),
   });
 
   public readonly id = generateElementId();
@@ -453,6 +457,7 @@ export class JigTooltipContent extends JigBase<'tooltip'> {
           }
         );
         this.position.set({ x: Math.round(x), y: Math.round(y) });
+        this.positioned.set(true);
         this.positionClass.set(
           splitPlacement(placement)
             .filter(notNullish)
