@@ -1,10 +1,12 @@
 <div [ptInt]="this" [ptClass]="'headers-container'">
   <ng-container [ngTemplateOutlet]="headerLeftTemplate()" />
+  <!-- Firefox makes scroll containers tab stops; the active tab already is one. -->
   <div
     jigScrollAmount
     jigDragScroll
     #tabList
     role="tablist"
+    tabindex="-1"
     [ptInt]="this"
     [ptClass]="'headers'"
     [id]="elementId + '_tablist'"

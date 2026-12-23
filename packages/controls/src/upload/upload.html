@@ -30,7 +30,8 @@
 </div>
 
 @if (files().length) {
-  <ul [ptInt]="this" [ptClass]="'list'">
+  <!-- Firefox makes scroll containers tab stops; the item buttons already are. -->
+  <ul [ptInt]="this" [ptClass]="'list'" tabindex="-1">
     @for (item of files(); track item.id) {
       <li
         [ptInt]="this"

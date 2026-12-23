@@ -45,7 +45,8 @@
 @if (!detached()) {
   <ng-container *ngTemplateOutlet="toolbarBlock; context: { $implicit: false }" />
 }
-<div #content [ptInt]="this" [ptClass]="'content'"></div>
+<!-- Firefox makes scroll containers tab stops; only a disabled document needs that to scroll by keyboard. -->
+<div #content [attr.tabindex]="disabled() ? null : -1" [ptInt]="this" [ptClass]="'content'"></div>
 <jig-popover
   [ptInt]="this"
   [ptDep]="'link-popover'"

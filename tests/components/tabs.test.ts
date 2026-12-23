@@ -1,5 +1,6 @@
 import test, { expect, type Page } from '@playwright/test';
 import { expectOutput, loadComponent } from '../helper/load-component';
+import { overflows, pressTab } from '../helper/tab';
 import { useRtl } from '../helper/direction';
 import { exampleData } from '../helper/data';
 import type { InputsType } from '../../apps/test-wrapper/src/app/window.js';
@@ -442,4 +443,33 @@ test('rtl: overflow buttons sit on the inline edges and scroll along the inline 
   // And the start button brings it back.
   await clickUntilItLands(scrollStart);
   await expect.poll(travelled).toBeLessThan(afterEnd - 10);
+});
+
+test('overflowing headers add no tab stop of their own', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <button id="before">Before</button>
+        <div style="width: 300px">
+          <jig-tabs>
+            @for (tab of inputs().tabs; track tab) {
+              <jig-tab [tabId]="tab">
+                <ng-template #header>Header of {{ tab }}</ng-template>
+                <ng-template #content>{{ tab }}</ng-template>
+              </jig-tab>
+            }
+          </jig-tabs>
+        </div>
+      `,
+      imports: ['tabs', 'tab'],
+    },
+    { inputs: { tabs: ['one', 'two', 'three', 'four', 'five', 'six'] } }
+  );
+  const tabs = new JigTabsHarness(page.locator('jig-tabs'));
+  await expect.poll(() => tabs.locator.getByRole('tablist').evaluate(overflows)).toBe(true);
+
+  await page.locator('#before').focus();
+  await pressTab(page);
+  await expect(tabs.getTabByIndex(0).header).toBeFocused();
 });
