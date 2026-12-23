@@ -98,6 +98,34 @@ test('closeBy any closes on Escape, closeBy none ignores it', async ({ page, bro
   await dialog.expectOpened();
 });
 
+for (const modal of [true, false]) {
+  test(`a cancelled file picker keeps a ${modal ? 'modal' : 'non-modal'} dialog open`, async ({
+    page,
+  }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `
+          <jig-dialog title="Upload" [open]="true" [modal]="inputs().modal" (openChange)="output('open', $event)">
+            <input type="file" />
+          </jig-dialog>
+        `,
+        imports: ['dialog'],
+      },
+      { inputs: { modal } }
+    );
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+    await expect(dialog.wrapper).toBeVisible();
+
+    // Playwright cannot cancel a native file chooser, so send the bubbling event it fires.
+    await dialog.wrapper.locator('input').dispatchEvent('cancel', { bubbles: true });
+    await nextFrames(page);
+
+    await expect(dialog.wrapper).toBeVisible();
+    expect((await handle.getOutputLog())['open']).toBeUndefined();
+  });
+}
+
 test('closeBy any closes on a backdrop click', async ({ page }) => {
   const handle = await loadModal(page, 'any', true);
   const dialog = new JigDialogHarness(page.locator('jig-dialog'));
