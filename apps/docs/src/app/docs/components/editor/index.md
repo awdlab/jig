@@ -136,6 +136,19 @@ two in a row, are written as `&nbsp;`.
 
 {{ demo: Demo_Editor_States }}
 
+### When Tiptap can't be loaded
+
+Tiptap loads when the first editor renders. If that fails, for example without a connection or
+in an old tab after a deployment, the editor stays empty and `loadFailed` emits the error. Use
+it to tell people that their text is still there and to offer reloading the page.
+
+```html
+<jig-editor [(value)]="html" (loadFailed)="failed.set(true)" />
+@if (failed()) {
+<p role="alert">The editor could not be loaded. Your text is safe; please reload the page.</p>
+}
+```
+
 ### Beyond the toolbar
 
 `instance` is the Tiptap `Editor` once it has loaded. Use it for content the toolbar can't

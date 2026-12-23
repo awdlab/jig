@@ -93,6 +93,24 @@ test('readonly and disabled editors refuse edits', async ({ page }) => {
   await expect(editor.tool('Bold')).toBeDisabled();
 });
 
+test('loadFailed reports that Tiptap could not be loaded', async ({ page }) => {
+  await page.route('**/*.js', async route => {
+    const response = await route.fetch();
+    const isTiptap = (await response.text()).includes('@tiptap+starter-kit');
+    await (isTiptap ? route.abort() : route.fulfill({ response }));
+  });
+  const errors: Error[] = [];
+  page.on('pageerror', error => errors.push(error));
+  const handle = await loadComponent(page, {
+    template: `<jig-editor label="Notes" value="<p>Hi</p>" (loadFailed)="output('failed', $event.name)" />`,
+    imports: ['editor'],
+  });
+  await expect.poll(async () => (await handle.getOutputLog())['failed']).toEqual(['TypeError']);
+  expect(errors).toEqual([]);
+  // Requests still in flight would fail in the route handler once the page closes.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test('footer template counts words and characters', async ({ page }) => {
   await loadComponent(
     page,
