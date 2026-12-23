@@ -11,7 +11,7 @@ import {
   untracked,
 } from '@angular/core';
 import { domEventHandler, domEventSignal } from '@awdlab/jig/api/ng';
-import { JigBase, provideSelf } from '@awdlab/jig/base';
+import { JigBase } from '@awdlab/jig/base';
 import { clamp } from '@awdlab/jig/utils';
 import { signalWithPrevious } from '@awdlab/jig/utils-ng';
 import { movableDirectiveTemplate } from '@awdlab/jig-themes/templates/api';
@@ -28,7 +28,6 @@ import { movableDirectiveTemplate } from '@awdlab/jig-themes/templates/api';
  */
 @Directive({
   selector: '[jigMovable]',
-  providers: [provideSelf(JigMovable)],
 })
 export class JigMovable extends JigBase<'movable'> {
   protected readonly theme = this.injectThemeTemplate(movableDirectiveTemplate, {
