@@ -32,6 +32,9 @@ export const dialogStyles = createThemePart({
         margin: -4px;
         padding: 4px;
       }
+      ${c('footer')} {
+        margin-top: auto;
+      }
       ${c('default-footer')} {
         display: flex;
         align-items: center;
@@ -53,9 +56,6 @@ export const dialogStyles = createThemePart({
         ${c('content')} {
           flex: 1;
           min-height: 0;
-        }
-        ${c('footer')} {
-          margin-top: auto;
         }
       }
     `,

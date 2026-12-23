@@ -21,6 +21,17 @@ export const menuStyles = createThemePart({
       ${c('icon-children')} {
         margin-inline-start: auto;
       }
+      /* Forced colours drop backgrounds and shadows, so states need system colours; !important beats the themes. */
+      @media (forced-colors: active) {
+        ${c('item')}:focus, ${c('item-opened')} {
+          forced-color-adjust: none;
+          background: Highlight !important;
+          color: HighlightText !important;
+          ${c('icon-children')} {
+            color: inherit !important;
+          }
+        }
+      }
     `,
   },
 });

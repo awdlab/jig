@@ -115,8 +115,10 @@ test('table column resize - adjacent mode', async ({ page }) => {
   // Drag ID column handle 100px right
   await grid.resizeColumn(0, 100);
 
+  await expect
+    .poll(async () => (await getColumnWidths(page))[0]!)
+    .toBeGreaterThan(initialWidths[0]! + 80);
   const newWidths = await getColumnWidths(page);
-  expect(newWidths[0]!).toBeGreaterThan(initialWidths[0]! + 80);
   expect(newWidths[1]!).toBeLessThan(initialWidths[1]! - 80);
   // Department and Location unchanged (adjacent mode)
   expect(newWidths[2]).toBeCloseTo(initialWidths[2]!, -1);

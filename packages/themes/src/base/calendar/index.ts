@@ -59,6 +59,23 @@ export const calendarStyles = createThemePart({
         }
         appearance: textfield; // Firefox
       }
+      /* Forced colours drop backgrounds and shadows, so states need system colours; !important beats the themes. */
+      @media (forced-colors: active) {
+        ${c('day')} {
+          outline-color: CanvasText !important;
+        }
+        ${c('day-today')} {
+          border: 1px solid ButtonText !important;
+        }
+        ${c('day-disabled')} {
+          color: GrayText !important;
+        }
+        ${c('day-selected')} {
+          forced-color-adjust: none;
+          background: Highlight !important;
+          color: HighlightText !important;
+        }
+      }
     `,
   },
 });
