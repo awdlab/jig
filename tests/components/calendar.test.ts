@@ -66,6 +66,8 @@ test('IO', async ({ page }, testInfo) => {
   await expectScreenshot(page, testInfo, 'different-year-month-selected');
 
   await calendar.currentYear.inputEditable.fill('2026');
+  // Until the grid shows the new year, the first day of the month sits in another cell.
+  await expect(page.getByRole('grid', { name: 'January 2026' })).toBeVisible();
   await calendar.selectDay(1);
   await calendar.expectDate('2026', 'January', '1');
   await expectOutput(new Date(2026, 0, 1, 12, 0, 0));
