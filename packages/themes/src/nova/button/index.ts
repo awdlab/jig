@@ -64,11 +64,13 @@ export const buttonStyles = createThemePart({
         &:hover:not(:disabled) {
           background: var(--theme-color-600);
           border-color: var(--theme-color-600);
+          color: var(--theme-color-600-contrast);
           box-shadow: ${v('shadow.md')};
         }
         &:active:not(:disabled) {
           background: var(--theme-color-700);
           border-color: var(--theme-color-700);
+          color: var(--theme-color-700-contrast);
           box-shadow: ${v('shadow.sm')};
         }
       }

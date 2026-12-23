@@ -88,6 +88,7 @@ export const calendarStyles = createThemePart({
         &:not(${c('day-other-month')}):focus,
         &:not(${c('day-other-month')}):active {
           background: ${v('color.primary.600')};
+          color: ${v('color.primary.600-contrast')};
         }
       }
       ${c('day-disabled')} {
