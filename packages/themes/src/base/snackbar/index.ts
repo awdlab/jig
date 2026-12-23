@@ -39,12 +39,11 @@ export const snackbarStyles = createThemePart({
         display: flex;
         flex-direction: column;
       }
-      /* With action buttons, the text keeps a readable width and the actions drop below it otherwise. */
+      /* Actions drop below the text when both do not fit; themes set how narrow the text may get before. */
       ${c('root')}:has(jig-action-button) {
         flex-wrap: wrap;
         & > ${c('body')} {
-          flex: 1 1 8rem;
-          min-width: 8rem;
+          flex: 1 1 auto;
         }
       }
       ${c('sr-only')} {
