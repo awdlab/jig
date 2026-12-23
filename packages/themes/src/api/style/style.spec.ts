@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getCssVar, scopeAtRule, splitScopableCss } from './apply-theme.js';
+import { buildBoxSizingCss, getCssVar, scopeAtRule, splitScopableCss } from './apply-theme.js';
 import { getClassName } from './get-class-name.js';
 
 import type { StyleScope } from './style-scope.js';
@@ -28,6 +28,26 @@ describe('getCssVar', () => {
 
   it('kebab-cases camelCase segments', () => {
     expect(getCssVar('jig-', 'size.paddingSmall')).toBe('--jig-size-padding-small');
+  });
+});
+
+describe('buildBoxSizingCss', () => {
+  const part = (scope: string, classNames: string[]) => ({
+    scope,
+    controlTemplate: { scope, classNames, dependencies: [] },
+  });
+
+  it('targets the exact class names, with the configured prefix and scope', () => {
+    const css = buildBoxSizingCss([part('button', ['root', 'kind-*'])], {
+      namePrefix: 'x-',
+      styleScope: CLASS_SCOPE,
+    });
+    expect(css).toContain(':where(.my-app :is(.x-button-root)), ');
+    expect(css).not.toContain('*');
+  });
+
+  it('leaves elements alone that directives share with the app', () => {
+    expect(buildBoxSizingCss([part('movable', ['root'])], { namePrefix: 'jig-' })).toBe('');
   });
 });
 
