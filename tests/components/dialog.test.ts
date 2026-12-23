@@ -98,6 +98,34 @@ test('closeBy any closes on Escape, closeBy none ignores it', async ({ page, bro
   await dialog.expectOpened();
 });
 
+for (const modal of [true, false]) {
+  test(`a cancelled file picker keeps a ${modal ? 'modal' : 'non-modal'} dialog open`, async ({
+    page,
+  }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `
+          <jig-dialog title="Upload" [open]="true" [modal]="inputs().modal" (openChange)="output('open', $event)">
+            <input type="file" />
+          </jig-dialog>
+        `,
+        imports: ['dialog'],
+      },
+      { inputs: { modal } }
+    );
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+    await expect(dialog.wrapper).toBeVisible();
+
+    // Playwright cannot cancel a native file chooser, so send the bubbling event it fires.
+    await dialog.wrapper.locator('input').dispatchEvent('cancel', { bubbles: true });
+    await nextFrames(page);
+
+    await expect(dialog.wrapper).toBeVisible();
+    expect((await handle.getOutputLog())['open']).toBeUndefined();
+  });
+}
+
 test('closeBy any closes on a backdrop click', async ({ page }) => {
   const handle = await loadModal(page, 'any', true);
   const dialog = new JigDialogHarness(page.locator('jig-dialog'));
@@ -302,6 +330,38 @@ test('rtl', async ({ page }, testInfo) => {
   await new JigDialogHarness(page.locator('jig-dialog')).expectOpened();
   await expectScreenshot(page, testInfo);
 });
+
+const LONG_CONTENT = `<div>${'<p>Fruit</p>'.repeat(60)}</div>`;
+
+for (const [name, content] of [
+  ['projected', LONG_CONTENT],
+  ['template', `<ng-template #content>${LONG_CONTENT}</ng-template>`],
+] as const) {
+  test(`long ${name} content scrolls between a fixed header and footer`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `
+          <jig-dialog
+            title="Fruit"
+            [open]="true"
+            [modal]="true"
+            [footerButtons]="[{ label: 'OK', kind: 'primary', value: true }]"
+          >${content}</jig-dialog>
+        `,
+        imports: ['dialog'],
+      },
+      { inputs: {} }
+    );
+    const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+    await dialog.expectOpened();
+
+    await dialog.content.evaluate(el => el.scrollTo(0, el.scrollHeight));
+    expect(await dialog.content.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+    await expect(dialog.header).toBeInViewport({ ratio: 1 });
+    await expect(dialog.footer).toBeInViewport({ ratio: 1 });
+  });
+}
 
 const PHONE = { width: 375, height: 667 };
 

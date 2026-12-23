@@ -34,7 +34,7 @@ export type TooltipOptions = {
    */
   readonly showOnHover: boolean;
   /**
-   * Shows the tooltip on focus.
+   * Shows the tooltip on visible focus: keyboard focus, or any focus of a text input.
    * @default true
    */
   readonly showOnFocus: boolean;

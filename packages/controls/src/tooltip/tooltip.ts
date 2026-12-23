@@ -50,7 +50,6 @@ import type { Placement } from '@floating-ui/dom';
 @Directive({
   selector: '[jigTooltip]',
   exportAs: 'jigTooltip',
-  providers: [provideSelf(JigTooltip)],
 })
 export class JigTooltip extends TooltipTemplates implements OnDestroy {
   protected readonly theme = null;
@@ -139,7 +138,7 @@ export class JigTooltip extends TooltipTemplates implements OnDestroy {
     transform: optionalBooleanAttribute,
   });
   /**
-   * Shows the tooltip on focus.
+   * Shows the tooltip on visible focus: keyboard focus, or any focus of a text input.
    * @alias jigTooltipShowOnFocus
    * @default true
    */
@@ -290,7 +289,10 @@ export class JigTooltip extends TooltipTemplates implements OnDestroy {
   }
 
   protected onFocus() {
-    if (this.effectiveOptions().showOnFocus) {
+    if (
+      this.effectiveOptions().showOnFocus &&
+      this.element.nativeElement.matches(':focus-visible')
+    ) {
       this.show();
     }
   }
