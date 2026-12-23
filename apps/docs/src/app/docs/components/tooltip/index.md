@@ -25,7 +25,9 @@ tooltip's width/height when the content would otherwise grow too large.
 Show/hide timing is tunable via `jigTooltipShowDelay` (default `0.5s`) and
 `jigTooltipHideDelay` (default `0.1s`), which accept a `TimeSpan` or a number of
 milliseconds. Whether it opens on hover and/or focus is controlled by
-`jigTooltipShowOnHover` and `jigTooltipShowOnFocus` (both on by default).
+`jigTooltipShowOnHover` and `jigTooltipShowOnFocus` (both on by default). Focus
+counts only while it is visible (`:focus-visible`), so a mouse click or a dialog
+returning the focus after mouse use does not open it.
 
 {{ demo: Demo_Tooltip_Placement }}
 

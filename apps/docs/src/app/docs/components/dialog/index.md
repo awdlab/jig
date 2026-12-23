@@ -10,8 +10,11 @@ The `modal` input decides which native mode is used. When `modal` is `true` the
 dialog opens with `showModal()`: it renders a backdrop and makes the rest of the
 page inert. When `false` (the default) it opens as a Popover (`showPopover()`) —
 still in the top layer, but non-modal, so the page behind stays interactive.
-`autofocus` defaults to the value of `modal`, so modal dialogs grab focus on open
-by default.
+
+Either way the browser picks the element that gets the initial focus. To choose it
+yourself, put the native `autofocus` attribute on an element inside the dialog. The
+dialog's own `autofocus` input (default `false`) focuses the `<dialog>` instead, even
+over such an element; Chromium ignores it for modal dialogs.
 
 ### Basic Usage
 
@@ -57,6 +60,13 @@ than 600px) the dialog fills the screen, slides up from the bottom, and opens as
 a modal even when `modal` is `false`. Set it to `true` to always go fullscreen,
 or `false` to keep the floating dialog everywhere. While fullscreen, `size`,
 `movable` and `resizable` are ignored.
+
+If most dialogs in your app are short confirmations, change the default for all
+of them and opt the large ones back in with `fullscreen="auto"`:
+
+```ts
+provideJigControls({ defaults: { dialog: { fullscreen: false } } });
+```
 
 A fullscreen dialog has no backdrop to tap, and phones have no Escape key. With
 `closeButton` set to `false`, you must give the user a way out yourself — a

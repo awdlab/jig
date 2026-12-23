@@ -123,8 +123,7 @@ export class JigPtEngine<T extends JigBaseSafe<Name>, Name extends ControlName> 
     if (classPt.$styles) {
       const keys = objectKeys(classPt.$styles);
       keys.forEach(key => {
-        this._elementRef.nativeElement.style[key as WritableStyleKey] =
-          (classPt.$styles?.[key] as string) || '';
+        setStyle(this._elementRef.nativeElement, key, classPt.$styles?.[key] as string);
       });
     }
     if (classPt.$attributes) {
@@ -152,7 +151,7 @@ export class JigPtEngine<T extends JigBaseSafe<Name>, Name extends ControlName> 
     if (classPt.$styles) {
       const keys = objectKeys(classPt.$styles);
       keys.forEach(key => {
-        this._elementRef.nativeElement.style[key as WritableStyleKey] = '';
+        setStyle(this._elementRef.nativeElement, key, '');
       });
     }
     if (classPt.$attributes) {
@@ -171,6 +170,15 @@ export class JigPtEngine<T extends JigBaseSafe<Name>, Name extends ControlName> 
         this._elementRef.nativeElement.removeEventListener(eventName, listener as any);
       });
     }
+  }
+}
+
+/** Custom properties only work through `setProperty`; an empty value removes the style. */
+function setStyle(element: HTMLElement, key: PropertyKey, value: string | undefined): void {
+  if (String(key).startsWith('--')) {
+    element.style.setProperty(String(key), value || '');
+  } else {
+    element.style[key as WritableStyleKey] = value || '';
   }
 }
 

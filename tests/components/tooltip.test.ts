@@ -199,3 +199,87 @@ test('rtl', async ({ page }, testInfo) => {
   await expect(page.locator('jig-tooltip')).toBeVisible();
   await expectScreenshot(page, testInfo);
 });
+
+const DIALOG_TRIGGER_TEMPLATE = `
+  <button jigTooltip="Opens the settings" (click)="dialog.open.set(true)">Settings</button>
+  <jig-dialog #dialog title="Settings" [open]="false" [modal]="true" [closeButton]="false">
+    <ng-template #content><button (click)="dialog.open.set(false)">Close</button></ng-template>
+  </jig-dialog>
+`;
+
+test('stays closed when a dialog returns the focus after mouse use', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'WebKit treats every returned focus as visible');
+  await loadComponent(page, {
+    template: DIALOG_TRIGGER_TEMPLATE,
+    imports: ['tooltip', 'dialog'],
+  });
+
+  const settings = page.getByRole('button', { name: 'Settings' });
+  const close = page.getByRole('button', { name: 'Close' });
+  await settings.click();
+  await close.click();
+  await expect(close).toBeHidden();
+  await expect(settings).toBeFocused();
+  // Nothing signals a tooltip that does not open, so give it longer than the show delay.
+  await page.waitForTimeout(800);
+  await expect(page.getByRole('tooltip')).toBeHidden();
+});
+
+test('opens when a dialog returns the focus after keyboard use', async ({ page }) => {
+  await loadComponent(page, {
+    template: DIALOG_TRIGGER_TEMPLATE,
+    imports: ['tooltip', 'dialog'],
+  });
+
+  const tooltip = new JigTooltipHarness(page.getByRole('tooltip').first());
+  const settings = page.getByRole('button', { name: 'Settings' });
+  const close = page.getByRole('button', { name: 'Close' });
+  await page.keyboard.press('Tab');
+  await expect(settings).toBeFocused();
+  await tooltip.expectOpened();
+
+  await page.keyboard.press('Enter');
+  await expect(close).toBeFocused();
+  await tooltip.expectOpened(false);
+
+  await page.keyboard.press('Enter');
+  await expect(settings).toBeFocused();
+  await tooltip.expectOpened();
+});
+
+test('opens again after a modal dialog hid it during its hide delay', async ({ page }) => {
+  await loadComponent(page, {
+    template: DIALOG_TRIGGER_TEMPLATE.replace(
+      'jigTooltip=',
+      `[jigTooltipHideDelay]="'1m'" jigTooltip=`
+    ),
+    imports: ['tooltip', 'dialog'],
+  });
+
+  const tooltip = page.locator('jig-tooltip');
+  const settings = page.getByRole('button', { name: 'Settings' });
+  const close = page.getByRole('button', { name: 'Close' });
+  await page.keyboard.press('Tab');
+  await expect(tooltip).toBeVisible();
+
+  await page.keyboard.press('Enter');
+  await expect(close).toBeFocused();
+  await expect(tooltip).toBeHidden();
+
+  await page.keyboard.press('Enter');
+  await expect(settings).toBeFocused();
+  await expect(tooltip).toBeVisible();
+});
+
+test('opens on a clicked text input', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<input class="page-center" jigTooltip="Hint" [jigTooltipShowOnHover]="false" />`,
+    imports: ['tooltip'],
+  });
+
+  await page.getByRole('textbox').click();
+  await new JigTooltipHarness(page.getByRole('tooltip').first()).expectOpened();
+});
