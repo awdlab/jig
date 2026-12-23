@@ -150,6 +150,65 @@ test('submenu: parent item advertises a submenu and opens it on click', async ({
   await expect(menu.getItemByLabel('Child 1')).toBeVisible();
 });
 
+const NESTED_ITEMS = [
+  { id: '1', label: 'Item 1' },
+  {
+    id: '2',
+    label: 'Parent',
+    children: [
+      { id: '2-1', label: 'Child 1' },
+      { id: '2-2', label: 'Nested', children: [{ id: '2-2-1', label: 'Grandchild' }] },
+    ],
+  },
+];
+
+test('popover menu opens submenus of every level on hover', async ({ page }) => {
+  await loadComponent(
+    page,
+    { template: POPOVER_TEMPLATE, imports: ['menu'] },
+    { inputs: { items: NESTED_ITEMS } }
+  );
+
+  const menu = rootMenu(page);
+  await page.locator('button').first().click();
+  await expect(menu.getItemByLabel('Item 1')).toBeFocused();
+
+  await menu.getItemByLabel('Parent').hover();
+  await expect(menu.getItemByLabel('Child 1')).toBeVisible();
+  await menu.getItemByLabel('Nested').hover();
+  await expect(menu.getItemByLabel('Grandchild')).toBeVisible();
+
+  await menu.getItemByLabel('Item 1').hover();
+  await expect(menu.getItemByLabel('Parent')).toHaveAttribute('aria-expanded', 'false');
+});
+
+for (const [name, template] of [
+  ['an inline menu', '<jig-menu class="block w-40" [items]="inputs().items" />'],
+  [
+    'openSubmenuOnHover set to false',
+    POPOVER_TEMPLATE.replace('#menu', '#menu [openSubmenuOnHover]="false"'),
+  ],
+] as const) {
+  test(`submenus do not open on hover with ${name}`, async ({ page }) => {
+    await loadComponent(page, { template, imports: ['menu'] }, { inputs: { items: NESTED_ITEMS } });
+
+    const menu = rootMenu(page);
+    if (template.includes('#anchor')) {
+      await page.locator('button').first().click();
+    }
+    const parent = menu.getItemByLabel('Parent');
+    await parent.hover();
+    await page.waitForTimeout(150);
+    await expect(parent).toHaveAttribute('aria-expanded', 'false');
+
+    await parent.click();
+    const nested = menu.getItemByLabel('Nested');
+    await nested.hover();
+    await page.waitForTimeout(150);
+    await expect(nested).toHaveAttribute('aria-expanded', 'false');
+  });
+}
+
 test('item callback that destroys the menu does not warn', async ({ page }) => {
   const logs: string[] = [];
   page.on('console', msg => logs.push(msg.text()));
@@ -276,6 +335,28 @@ test('popover menu focuses its first item on open', async ({ page }) => {
   await page.locator('button').first().click();
   await expect(rootMenu(page).getItemByLabel('Item 1')).toBeFocused();
 });
+
+for (const [name, first] of [
+  ['a separator', { separator: true }],
+  ['disabled', { id: '0', label: 'Item 0', disabled: true }],
+] as const) {
+  test(`popover menu focuses its first enabled item when the first entry is ${name}`, async ({
+    page,
+  }) => {
+    await loadComponent(
+      page,
+      { template: POPOVER_TEMPLATE, imports: ['menu'] },
+      { inputs: { items: [first, ...ITEMS] } }
+    );
+
+    const menu = rootMenu(page);
+    await page.locator('button').first().click();
+    await expect(menu.getItemByLabel('Item 1')).toBeFocused();
+
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getItemByLabel('Item 2')).toBeFocused();
+  });
+}
 
 const TOGGLE_TEMPLATE = `
   <button #anchor (click)="menu.toggle()">Toggle Menu</button>

@@ -116,7 +116,6 @@ describe('jig-menu toggle', () => {
     const press = (key: string) =>
       document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
 
-    // A menu that is not positioned yet is hidden and cannot take focus.
     await vi.waitFor(() => expect(document.activeElement).toBe(items[0]));
     press('ArrowDown');
     expect(document.activeElement).toBe(items[2]);
