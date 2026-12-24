@@ -95,6 +95,8 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
   /** Source of truth: one raw string per field ordinal. */
   protected readonly values = signal<string[]>([]);
 
+  private readonly _pendingEchoes = new Set<string>();
+
   /** Whether the proxy input currently holds focus. The active-section
    * highlight and "actively edited" treatment only apply while focused. */
   protected readonly focused = signal(false);
@@ -223,6 +225,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
       const sig = this._structureSig();
       if (prevStructureSig !== null && prevStructureSig !== sig) {
         this.values.set([]);
+        this._pendingEchoes.clear();
       }
       prevStructureSig = sig;
     });
@@ -237,6 +240,13 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
       const current = untracked(() =>
         isComplete(parts, this.values()) ? serialize(parts, this.values()) : ''
       );
+      const staleEcho = !current && this._pendingEchoes.has(ext);
+      this._pendingEchoes.clear();
+      if (staleEcho) {
+        // A parent can echo a complete value after a newer partial edit in the same frame.
+        this.value.set(null);
+        return;
+      }
       if (ext !== current) {
         this.values.set(deserialize(parts, ext));
       }
@@ -300,7 +310,9 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
     this.values.set(values);
     const parts = this._parts();
     if (parts) {
-      this.value.set(isComplete(parts, values) ? serialize(parts, values) : null);
+      const next = isComplete(parts, values) ? serialize(parts, values) : null;
+      if (next !== null && next !== this.value()) this._pendingEchoes.add(next);
+      this.value.set(next);
     }
   }
 
