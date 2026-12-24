@@ -131,6 +131,43 @@ test('typing a complete date updates the calendar value live, exactly once', asy
     .toBe(1);
 });
 
+test('rapid typing keeps all digits when the parent writes back the calendar value', async ({
+  page,
+}) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-calendar [format]="'dd/MM/yyyy'" [value]="inputs().value" (valueChange)="output('value', $event)" />`,
+      imports: ['calendar'],
+    },
+    {
+      inputs: { value: new Date(2027, 3, 15) },
+      outputs: { value: `value => window.__jig_test_wrapper.inputs({ value })` },
+    }
+  );
+  const mask = new JigMaskInputHarness(page.locator('jig-calendar jig-mask-input').first());
+  await mask.expectText('15/04/2027');
+  await mask.focus();
+  // Complete the day/month, then start replacing the year before the next render.
+  await page.clock.install();
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 100));
+  await page.keyboard.type('06052');
+  await page.clock.runFor(32);
+  await page.keyboard.type('028');
+  await page.clock.runFor(32);
+  await page.clock.resume();
+  await mask.expectText('06/05/2028');
+  await expect
+    .poll(async () => (await handle.getOutputLog())['value']?.at(-1))
+    .toEqual(new Date(2028, 4, 6));
+
+  await mask.press('End');
+  await mask.press('Backspace');
+  await mask.expectText('06/05/YYYY');
+  await handle.setInputs({ value: new Date(2029, 6, 22) });
+  await mask.expectText('22/07/2029');
+});
+
 test('clearing every input mask section clears the calendar value', async ({ page }) => {
   const handle = await loadComponent(
     page,
