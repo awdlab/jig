@@ -382,16 +382,33 @@ export class JigCalendar extends CalendarTemplates {
 
   protected onKeyDown(event: KeyboardEvent) {
     // @todo: handle date selection with keys
+    const open = this._popover()?.open() ?? false;
+    const altArrow = event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+    const show = altArrow && event.key === 'ArrowDown';
+    const hide = altArrow && event.key === 'ArrowUp' && open;
+    const toggle = event.key === 'Enter' || (event.key === 'F4' && !event.altKey && !event.ctrlKey);
+    if (!show && !hide && !toggle) {
+      return;
+    }
+    event.stopPropagation();
+    event.preventDefault();
+    if (hide || (toggle && open)) {
+      this.hide();
+    } else {
+      this.show();
+    }
+  }
 
-    // if event is not handled by the listbox, we can handle it here
-    if (event.key === 'Enter' && !this.inline()) {
-      const popover = this._popover();
-      if (!popover) {
-        throw new JigError('calendar', 'popover not found despite inline being false');
-      }
-      popover.toggle();
-      event.stopPropagation();
-      event.preventDefault();
+  /** A screen reader or `click()` activates the button without a pointer, so it toggles like its keys do. */
+  protected onTriggerClick(event: MouseEvent) {
+    if (event.detail !== 0) {
+      return;
+    }
+    event.stopPropagation();
+    if (this._popover()?.open()) {
+      this.hide();
+    } else {
+      this.show();
     }
   }
 

@@ -484,6 +484,85 @@ test('the field is a single tab stop on its input', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Due date' })).toBeFocused();
 });
 
+test('the icon is a button that says whether the popup is open, and the popup is a named dialog', async ({
+  page,
+}) => {
+  await loadComponent(page, {
+    template: `
+      <jig-calendar native="never" [label]="'Due date'" />
+      <jig-input-field [label]="'Start'"><jig-calendar native="never" /></jig-input-field>`,
+    imports: ['calendar', 'inputField'],
+  });
+
+  for (const index of [0, 1]) {
+    const calendar = new JigCalendarHarness(page.locator('jig-calendar').nth(index));
+    const button = calendar.locator.getByRole('button', { name: 'Choose date' });
+    await expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+
+    // Without a pointer, as a screen reader activates it.
+    await button.dispatchEvent('click');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    const dialog = page.getByRole('dialog', { name: 'Choose date' });
+    await expect(dialog).toBeVisible();
+    const popup = page.locator(`[id="${await button.getAttribute('aria-controls')}"]`);
+    await expect(popup.getByRole('dialog')).toHaveCount(1);
+    await expectNoA11yViolations(page);
+
+    await button.dispatchEvent('click');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(dialog).toBeHidden();
+  }
+});
+
+test('Alt+ArrowDown, F4 and Enter in the field open the popup', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-calendar native="never" [value]="inputs().value" (valueChange)="output('value', $event)" />`,
+      imports: ['calendar'],
+    },
+    { inputs: { value: new Date(2025, 7, 18) } }
+  );
+  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+  const input = calendar.locator.getByRole('textbox').first();
+  await input.focus();
+
+  for (const [open, close] of [
+    ['Alt+ArrowDown', 'Alt+ArrowUp'],
+    ['F4', 'F4'],
+    ['Enter', 'Enter'],
+  ] as const) {
+    await page.keyboard.press(open);
+    await expect(calendar.days).toBeVisible();
+    await expect(input).toBeFocused();
+    await page.keyboard.press(close);
+    await expect(calendar.days).toBeHidden();
+  }
+  // Alt+Arrow does not step the date section, as a bare arrow does.
+  expect((await handle.getOutputLog())['value']).toBeUndefined();
+});
+
+test('a disabled or readonly calendar does not open from its button or keys', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <jig-calendar native="never" [disabled]="true" />
+      <jig-calendar native="never" [readonly]="true" />`,
+    imports: ['calendar'],
+  });
+  const disabled = new JigCalendarHarness(page.locator('jig-calendar').first());
+  const readonly = new JigCalendarHarness(page.locator('jig-calendar').last());
+
+  await expect(disabled.triggerButton).toBeDisabled();
+  await expect(readonly.triggerButton).toHaveAttribute('aria-disabled', 'true');
+  await readonly.triggerButton.dispatchEvent('click');
+  await readonly.locator.getByRole('textbox').first().focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(readonly.triggerButton).toHaveAttribute('aria-expanded', 'false');
+  await expect(readonly.days).toBeHidden();
+});
+
 test('a pointer press on the icon does not mark the calendar touched', async ({ page }) => {
   const handle = await loadComponent(page, {
     template: `

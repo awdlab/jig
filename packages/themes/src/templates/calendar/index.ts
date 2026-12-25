@@ -24,6 +24,7 @@ export const calendarControlTemplate = createControlTemplate({
     'day-disabled',
     'time',
     'input-field',
+    'trigger',
   ],
   dependencies: [
     { class: 'input', template: maskInputControlTemplate },
