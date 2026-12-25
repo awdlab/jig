@@ -19,6 +19,20 @@ export const calendarStyles = createThemePart({
       ${d('input')} {
         cursor: text;
       }
+      ${c('trigger')} {
+        display: flex;
+        flex-shrink: 0;
+        margin: 0;
+        border: none;
+        background: none;
+        padding: 0;
+        color: inherit;
+        font: inherit;
+
+        &:disabled ${d('trigger-icon')} {
+          cursor: inherit;
+        }
+      }
       ${d('trigger-icon')} {
         cursor: pointer;
       }

@@ -78,7 +78,23 @@
       [disabled]="disabled()"
       [readonly]="readonly()"
     />
-    <jig-icon #trigger defaultIcon="calendar-trigger" [ptInt]="this" [ptDep]="'trigger-icon'" />
+    <!-- Out of the tab order: the field stays one tab stop, and its keys open the popup too. -->
+    <button
+      #trigger
+      type="button"
+      tabindex="-1"
+      aria-haspopup="dialog"
+      [ptInt]="this"
+      [ptClass]="'trigger'"
+      [attr.aria-label]="i18n['calendar_chooseDate']()"
+      [attr.aria-expanded]="popover.open()"
+      [attr.aria-controls]="inputId() + '_popover'"
+      [attr.aria-disabled]="readonly() ? 'true' : null"
+      [disabled]="disabled()"
+      (click)="onTriggerClick($event)"
+    >
+      <jig-icon defaultIcon="calendar-trigger" [ptInt]="this" [ptDep]="'trigger-icon'" />
+    </button>
   </div>
   <jig-popover
     #popover
@@ -101,9 +117,9 @@
       root: true,
       inline: inline(),
     }"
-    [attr.role]="inline() ? 'group' : null"
+    [attr.role]="inline() ? 'group' : 'dialog'"
     [attr.id]="inline() ? inputId() : null"
-    [attr.aria-label]="inline() ? label() : null"
+    [attr.aria-label]="inline() ? label() : i18n['calendar_chooseDate']()"
     [attr.aria-labelledby]="inline() ? labelledBy() : null"
     [attr.aria-describedby]="inline() ? describedBy() : null"
   >
