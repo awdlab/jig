@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { switchStyles as baseSwitchStyles } from '@awdlab/jig-themes/base/switch';
 import { animationTemplate, colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/material/base';
 import { switchControlTemplate } from '@awdlab/jig-themes/templates/switch';
 
 export const switchStyles = createThemePart({
   controlTemplate: switchControlTemplate,
-  base: baseStyles.switch,
+  base: baseSwitchStyles,
   dependencies: [colorsTemplate, sizesTemplate, animationTemplate],
   root: {
     css: ({ v, c, d }) => css`

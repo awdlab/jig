@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { drawerStyles as baseDrawerStyles } from '@awdlab/jig-themes/base/drawer';
 import {
   animationTemplate,
   backdropTemplate,
@@ -12,7 +12,7 @@ import { drawerControlTemplate } from '@awdlab/jig-themes/templates/drawer';
 
 export const drawerStyles = createThemePart({
   controlTemplate: drawerControlTemplate,
-  base: baseStyles.drawer,
+  base: baseDrawerStyles,
   dependencies: [
     colorsTemplate,
     sizesTemplate,

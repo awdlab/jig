@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { listBoxStyles as baseListBoxStyles } from '@awdlab/jig-themes/base/list-box';
 import {
   colorsTemplate,
   fontTemplate,
@@ -10,7 +10,7 @@ import { listBoxControlTemplate } from '@awdlab/jig-themes/templates/list-box';
 
 export const listBoxStyles = createThemePart({
   controlTemplate: listBoxControlTemplate,
-  base: baseStyles.listBox,
+  base: baseListBoxStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, shadowTemplate],
   root: {
     css: ({ v, c, d }) => css`

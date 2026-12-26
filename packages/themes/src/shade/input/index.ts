@@ -1,6 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
-import { nativeActiveSection } from '@awdlab/jig-themes/base/input';
+import { inputStyles as baseInputStyles, nativeActiveSection } from '@awdlab/jig-themes/base/input';
 import {
   animationTemplate,
   colorsTemplate,
@@ -14,7 +13,7 @@ import { inputControlTemplate } from '@awdlab/jig-themes/templates/input';
 
 export const inputStyles = createThemePart({
   controlTemplate: inputControlTemplate,
-  base: baseStyles.input,
+  base: baseInputStyles,
   dependencies: [animationTemplate, colorsTemplate, fontTemplate, shadowTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`

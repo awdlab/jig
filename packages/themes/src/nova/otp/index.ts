@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { otpStyles as baseOtpStyles } from '@awdlab/jig-themes/base/otp';
 import {
   animationTemplate,
   colorsTemplate,
@@ -13,7 +13,7 @@ import { otpControlTemplate } from '@awdlab/jig-themes/templates/otp';
 
 export const otpStyles = createThemePart({
   controlTemplate: otpControlTemplate,
-  base: baseStyles.otp,
+  base: baseOtpStyles,
   dependencies: [colorsTemplate, fontTemplate, sizesTemplate, ringTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`

@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { tagStyles as baseTagStyles } from '@awdlab/jig-themes/base/tag';
 import {
   colorsTemplate,
   fontTemplate,
@@ -10,7 +10,7 @@ import { tagControlTemplate } from '@awdlab/jig-themes/templates/tag';
 
 export const tagStyles = createThemePart({
   controlTemplate: tagControlTemplate,
-  base: baseStyles.tag,
+  base: baseTagStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     // shadcn Badge: a filled label recolored by the color-* class; pill rounds it fully.

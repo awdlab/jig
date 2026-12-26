@@ -39,6 +39,8 @@ root, dark })`:
 
 - `controlTemplate` — the scope contract from `@awdlab/jig/themes/templates/*`.
 - `base` — the base-layer part to sit on top of (usually reuse the shipped one).
+  Import it from its own path, e.g. `@awdlab/jig/themes/base/badge`; the `baseStyles` object of
+  `@awdlab/jig/themes/base` pulls every base part into your bundle.
 - `dependencies` — the token templates this part reads (`colorsTemplate`, `sizesTemplate`, …).
 - `root` / `dark` — the styling, as a `css` function that receives helpers `v` (token →
   `var(--jig-*)`), `c` (own class selector), and `d` (a dependency control's class).
@@ -46,7 +48,7 @@ root, dark })`:
 ```ts
 export const widgetStyles = createThemePart({
   controlTemplate: widgetControlTemplate,
-  base: baseStyles.widget,
+  base: baseWidgetStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`

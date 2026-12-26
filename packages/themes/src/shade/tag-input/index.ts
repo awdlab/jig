@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { tagInputStyles as baseTagInputStyles } from '@awdlab/jig-themes/base/tag-input';
 import {
   colorsTemplate,
   focusRingStyles,
@@ -10,7 +10,7 @@ import { tagInputControlTemplate } from '@awdlab/jig-themes/templates/tag-input'
 
 export const tagInputStyles = createThemePart({
   controlTemplate: tagInputControlTemplate,
-  base: baseStyles.tagInput,
+  base: baseTagInputStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     // A tag is the shadcn `secondary` badge, bordered so it reads as a chip on the field surface.

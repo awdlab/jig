@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { filterFieldStyles as baseFilterFieldStyles } from '@awdlab/jig-themes/base/filter-field';
 import {
   animationTemplate,
   colorsTemplate,
@@ -10,7 +10,7 @@ import { filterFieldControlTemplate } from '@awdlab/jig-themes/templates/filter-
 
 export const filterFieldStyles = createThemePart({
   controlTemplate: filterFieldControlTemplate,
-  base: baseStyles.filterField,
+  base: baseFilterFieldStyles,
   dependencies: [colorsTemplate, sizesTemplate, animationTemplate],
   root: {
     css: ({ v, c, d }) => css`

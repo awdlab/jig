@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { skeletonStyles as baseSkeletonStyles } from '@awdlab/jig-themes/base/skeleton';
 import { colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { skeletonControlTemplate } from '@awdlab/jig-themes/templates/skeleton';
 
 export const skeletonStyles = createThemePart({
   controlTemplate: skeletonControlTemplate,
-  base: baseStyles.skeleton,
+  base: baseSkeletonStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     // Flat surface with a slow opacity pulse — no gradient, matching shade's flatter look.

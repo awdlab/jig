@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { sliderStyles as baseSliderStyles } from '@awdlab/jig-themes/base/slider';
 import {
   colorsTemplate,
   controlRing,
@@ -10,7 +10,7 @@ import { sliderControlTemplate } from '@awdlab/jig-themes/templates/slider';
 
 export const sliderStyles = createThemePart({
   controlTemplate: sliderControlTemplate,
-  base: baseStyles.slider,
+  base: baseSliderStyles,
   dependencies: [colorsTemplate, sizesTemplate, shadowTemplate],
   root: {
     css: ({ v, c }) => css`

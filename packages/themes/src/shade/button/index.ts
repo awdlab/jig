@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { buttonStyles as baseButtonStyles } from '@awdlab/jig-themes/base/button';
 import {
   animationTemplate,
   colorsTemplate,
@@ -14,7 +14,7 @@ import { buttonControlTemplate } from '@awdlab/jig-themes/templates/button';
 
 export const buttonStyles = createThemePart({
   controlTemplate: buttonControlTemplate,
-  base: baseStyles.button,
+  base: baseButtonStyles,
   dependencies: [animationTemplate, colorsTemplate, fontTemplate, shadowTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`

@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { recurrenceInputStyles as baseRecurrenceInputStyles } from '@awdlab/jig-themes/base/recurrence-input';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { recurrenceInputControlTemplate } from '@awdlab/jig-themes/templates/recurrence-input';
 
 export const recurrenceInputStyles = createThemePart({
   controlTemplate: recurrenceInputControlTemplate,
-  base: baseStyles.recurrenceInput,
+  base: baseRecurrenceInputStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c, d }) => css`

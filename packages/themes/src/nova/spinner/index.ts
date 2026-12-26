@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { spinnerStyles as baseSpinnerStyles } from '@awdlab/jig-themes/base/spinner';
 import { colorsTemplate, sizesTemplate, themedColors } from '@awdlab/jig-themes/nova/base';
 import { spinnerControlTemplate } from '@awdlab/jig-themes/templates/spinner';
 
 export const spinnerStyles = createThemePart({
   controlTemplate: spinnerControlTemplate,
-  base: baseStyles.spinner,
+  base: baseSpinnerStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     css: ({ v, c, d }) => css`

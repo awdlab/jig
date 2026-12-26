@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { stepperStyles as baseStepperStyles } from '@awdlab/jig-themes/base/stepper';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/material/base';
 import { stepperControlTemplate } from '@awdlab/jig-themes/templates/stepper';
 
 export const stepperStyles = createThemePart({
   controlTemplate: stepperControlTemplate,
-  base: baseStyles.stepper,
+  base: baseStepperStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c }) => css`

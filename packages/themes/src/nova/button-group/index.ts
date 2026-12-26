@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { buttonGroupStyles as baseButtonGroupStyles } from '@awdlab/jig-themes/base/button-group';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { buttonGroupControlTemplate } from '@awdlab/jig-themes/templates/button-group';
 
 export const buttonGroupStyles = createThemePart({
   controlTemplate: buttonGroupControlTemplate,
-  base: baseStyles.buttonGroup,
+  base: baseButtonGroupStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c, d }) => css`

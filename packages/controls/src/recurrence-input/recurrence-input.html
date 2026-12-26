@@ -58,9 +58,7 @@
       </span>
       @let repeatLabel = inputId() + '_repeat' + (r?.freq ? ' ' + inputId() + '_every' : '');
       <span [ptInt]="this" [ptClass]="'word'" [id]="inputId() + '_every'">
-        @if (r?.freq) {
-          {{ i18n.recurrenceInput_everyLabel() }}
-        }
+        {{ everyLabel() }}
       </span>
       <div [ptInt]="this" [ptClass]="'controls'">
         @if (r?.freq) {
