@@ -28,6 +28,7 @@ export const tabsStyles = createThemePart({
       }
       ${c('header')} {
         white-space: nowrap;
+        font: inherit;
       }
       ${c('header-active-indicator')} {
         position: absolute;

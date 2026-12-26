@@ -21,6 +21,8 @@ export const stepperStyles = createThemePart({
         background: none;
         border: none;
         cursor: pointer;
+        font: inherit;
+        text-align: start;
       }
       ${c('step')}[disabled] {
         cursor: default;
