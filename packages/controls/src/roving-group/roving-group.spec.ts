@@ -624,6 +624,21 @@ describe('roving-group disabled skipping', () => {
   });
 });
 
+@Component({
+  imports: [JigRovingGroup, JigRovingItem],
+  template: `
+    <div jigRovingGroup>
+      @if (showFirst()) {
+        <span jigRovingItem id="a">A</span>
+      }
+      <span jigRovingItem id="b">B</span>
+    </div>
+  `,
+})
+class ShrinkingHost {
+  public showFirst = signal(true);
+}
+
 describe('roving-group focus modes', () => {
   describe('tabindex mode', () => {
     it('active item (index 0) gets tabindex="0", others get tabindex="-1" after detectChanges', () => {
@@ -656,6 +671,43 @@ describe('roving-group focus modes', () => {
       fixture.detectChanges();
       const items = group.items();
       expect(document.activeElement).toBe(items[1]!.element);
+    });
+
+    it.each([
+      ['click', (item: HTMLElement) => item.click()],
+      [
+        'arrow key',
+        (item: HTMLElement) =>
+          item.previousElementSibling?.dispatchEvent(
+            new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+          ),
+      ],
+    ])('does not take the focus back after a %s once it has moved on', (_, activate) => {
+      const fixture = TestBed.createComponent(NestedHost);
+      fixture.detectChanges();
+      const other = document.body.appendChild(document.createElement('button'));
+      const item = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('#b')!;
+
+      activate(item);
+      expect(document.activeElement).toBe(item);
+      other.focus();
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(other);
+      expect(item.getAttribute('tabindex')).toBe('0');
+      other.remove();
+    });
+
+    it('hands the focus to the next item when the focused one is removed', () => {
+      const fixture = TestBed.createComponent(ShrinkingHost);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      root.querySelector<HTMLElement>('#a')!.focus();
+
+      fixture.componentInstance.showFirst.set(false);
+      fixture.detectChanges();
+
+      expect(document.activeElement).toBe(root.querySelector('#b'));
     });
 
     it('initial detectChanges does NOT steal focus (document.activeElement is not index-0 host)', () => {
