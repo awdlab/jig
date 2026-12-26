@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { tabsStyles as baseTabsStyles } from '@awdlab/jig-themes/base/tabs';
 import {
   animationTemplate,
   colorsTemplate,
@@ -10,7 +10,7 @@ import { tabsControlTemplate } from '@awdlab/jig-themes/templates/tabs';
 
 export const tabsStyles = createThemePart({
   controlTemplate: tabsControlTemplate,
-  base: baseStyles.tabs,
+  base: baseTabsStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`

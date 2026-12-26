@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { radioGroupStyles as baseRadioGroupStyles } from '@awdlab/jig-themes/base/radio-group';
 import { colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { radioGroupControlTemplate } from '@awdlab/jig-themes/templates/radio-group';
 
 export const radioGroupStyles = createThemePart({
   controlTemplate: radioGroupControlTemplate,
-  base: baseStyles.radioGroup,
+  base: baseRadioGroupStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`

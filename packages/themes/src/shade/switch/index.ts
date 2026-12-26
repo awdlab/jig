@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { switchStyles as baseSwitchStyles } from '@awdlab/jig-themes/base/switch';
 import {
   animationTemplate,
   colorsTemplate,
@@ -11,7 +11,7 @@ import { switchControlTemplate } from '@awdlab/jig-themes/templates/switch';
 
 export const switchStyles = createThemePart({
   controlTemplate: switchControlTemplate,
-  base: baseStyles.switch,
+  base: baseSwitchStyles,
   dependencies: [animationTemplate, colorsTemplate, shadowTemplate, sizesTemplate],
   root: {
     // Geometry (track width/height, thumb travel) mirrors nova so the thumb lands correctly;

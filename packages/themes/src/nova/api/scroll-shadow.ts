@@ -1,12 +1,12 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { scrollShadowStyles as baseScrollShadowStyles } from '@awdlab/jig-themes/base/api';
 import { colorsTemplate } from '@awdlab/jig-themes/nova/base';
 import { scrollShadowDirectiveTemplate } from '@awdlab/jig-themes/templates/api';
 
 // The tint is set on the scrolled-* classes so the overlay and consumer-painted shadows share it.
 export const scrollShadowStyles = createThemePart({
   controlTemplate: scrollShadowDirectiveTemplate,
-  base: baseStyles.scrollShadow,
+  base: baseScrollShadowStyles,
   dependencies: [colorsTemplate],
   root: {
     css: ({ c, v }) => css`

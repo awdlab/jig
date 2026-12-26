@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { accordionStyles as baseAccordionStyles } from '@awdlab/jig-themes/base/accordion';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { accordionControlTemplate } from '@awdlab/jig-themes/templates/accordion';
 
 export const accordionStyles = createThemePart({
   controlTemplate: accordionControlTemplate,
-  base: baseStyles.accordion,
+  base: baseAccordionStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c }) => css`

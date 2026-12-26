@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { treeStyles as baseTreeStyles } from '@awdlab/jig-themes/base/tree';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { treeControlTemplate } from '@awdlab/jig-themes/templates/tree';
 
 export const treeStyles = createThemePart({
   controlTemplate: treeControlTemplate,
-  base: baseStyles.tree,
+  base: baseTreeStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c, d }) => css`

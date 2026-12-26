@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { maskInputStyles as baseMaskInputStyles } from '@awdlab/jig-themes/base/mask-input';
 import { colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { maskInputControlTemplate } from '@awdlab/jig-themes/templates/mask-input';
 
 export const maskInputStyles = createThemePart({
   controlTemplate: maskInputControlTemplate,
-  base: baseStyles.maskInput,
+  base: baseMaskInputStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`

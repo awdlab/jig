@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { toastStyles as baseToastStyles } from '@awdlab/jig-themes/base/toast';
 import {
   animationTemplate,
   colorsTemplate,
@@ -18,7 +18,7 @@ const BORDER = greyColor['700'];
 
 export const toastStyles = createThemePart({
   controlTemplate: toastControlTemplate,
-  base: baseStyles.toast,
+  base: baseToastStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate, shadowTemplate],
   root: {
     css: ({ v, c }) => css`

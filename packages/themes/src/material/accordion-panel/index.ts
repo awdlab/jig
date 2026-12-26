@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { accordionPanelStyles as baseAccordionPanelStyles } from '@awdlab/jig-themes/base/accordion-panel';
 import {
   animationTemplate,
   colorsTemplate,
@@ -10,7 +10,7 @@ import { accordionPanelControlTemplate } from '@awdlab/jig-themes/templates/acco
 
 export const accordionPanelStyles = createThemePart({
   controlTemplate: accordionPanelControlTemplate,
-  base: baseStyles.accordionPanel,
+  base: baseAccordionPanelStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`

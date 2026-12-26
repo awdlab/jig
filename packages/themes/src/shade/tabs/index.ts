@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { tabsStyles as baseTabsStyles } from '@awdlab/jig-themes/base/tabs';
 import {
   animationTemplate,
   colorsTemplate,
@@ -12,7 +12,7 @@ import { tabsControlTemplate } from '@awdlab/jig-themes/templates/tabs';
 
 export const tabsStyles = createThemePart({
   controlTemplate: tabsControlTemplate,
-  base: baseStyles.tabs,
+  base: baseTabsStyles,
   dependencies: [animationTemplate, colorsTemplate, fontTemplate, shadowTemplate, sizesTemplate],
   root: {
     // shadcn "pill-in-tray": the headers row is a muted tray, the active header a raised pill.

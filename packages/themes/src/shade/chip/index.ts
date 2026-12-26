@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { chipStyles as baseChipStyles } from '@awdlab/jig-themes/base/chip';
 import {
   colorsTemplate,
   fontTemplate,
@@ -10,7 +10,7 @@ import { chipControlTemplate } from '@awdlab/jig-themes/templates/chip';
 
 export const chipStyles = createThemePart({
   controlTemplate: chipControlTemplate,
-  base: baseStyles.chip,
+  base: baseChipStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     // Secondary-toned pill by default; a color-* class recolors it via the slot vars.

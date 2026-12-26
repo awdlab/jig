@@ -72,6 +72,18 @@
       "rules": {
         "typescript/unbound-method": "off"
       }
+    },
+    {
+      "files": ["packages/themes/src/{nova,shade,material}/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "name": "@awdlab/jig-themes/base",
+            "message": "Import the part from '@awdlab/jig-themes/base/{name}', the index bundles every base part."
+          }
+        ]
+      }
     }
   ]
 }

@@ -1,5 +1,8 @@
 import { autoContrast, createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import {
+  avatarGroupStyles as baseAvatarGroupStyles,
+  avatarStyles as baseAvatarStyles,
+} from '@awdlab/jig-themes/base/avatar';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import {
   avatarControlTemplate,
@@ -8,7 +11,7 @@ import {
 
 export const avatarStyles = createThemePart({
   controlTemplate: avatarControlTemplate,
-  base: baseStyles.avatar,
+  base: baseAvatarStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c }) => css`
@@ -30,7 +33,7 @@ export const avatarStyles = createThemePart({
 
 export const avatarGroupStyles = createThemePart({
   controlTemplate: avatarGroupControlTemplate,
-  base: baseStyles.avatarGroup,
+  base: baseAvatarGroupStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c, d }) => css`

@@ -51,6 +51,20 @@ The panel needs about 360px of width.
 
 {{ demo: Demo_RecurrenceInput_Patterns }}
 
+### Date format and locale
+
+`format` sets the format of the start and "until" fields and takes the same tokens as `jig-calendar`.
+Include the time (`HH:mm`) when the rules are timed. `locale` is a BCP 47 tag for the dates, times
+and month and weekday names in the summary, the selects and the preview. The tag can carry a clock:
+`en-GB-u-hc-h12` lists the next dates in 12-hour time. The other words stay in the active jig
+language, so pick a locale of that language.
+
+```html
+<jig-recurrence-input format="dd.MM.yyyy HH:mm" locale="en-GB-u-hc-h12" [(value)]="rule" />
+```
+
+The preview adds the year as soon as one of the listed dates is not in the current year.
+
 ### Restricting choices
 
 `frequencies` limits the units in the unit select, which always also offers

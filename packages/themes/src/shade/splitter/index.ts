@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { splitterStyles as baseSplitterStyles } from '@awdlab/jig-themes/base/splitter';
 import { animationTemplate, colorsTemplate } from '@awdlab/jig-themes/shade/base';
 import { splitterControlTemplate } from '@awdlab/jig-themes/templates/splitter';
 
 export const splitterStyles = createThemePart({
   controlTemplate: splitterControlTemplate,
-  base: baseStyles.splitter,
+  base: baseSplitterStyles,
   dependencies: [colorsTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`
