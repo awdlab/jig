@@ -216,6 +216,21 @@ describe('layoutLanes', () => {
     expect(bar).toMatchObject({ start: 0, end: 2, continuesBefore: true, continuesAfter: false });
   });
 
+  it('keeps a timed span shorter than a day on its start day', () => {
+    const bars = layoutLanes(
+      [
+        entry('late', z('2026-12-15T23:00'), z('2026-12-16T01:00')),
+        entry('full', z('2026-12-17T09:00'), z('2026-12-18T09:00')),
+      ],
+      week(),
+      'UTC'
+    );
+    expect(bars.map(b => [b.entry.item.id, b.start, b.end, b.continuesAfter])).toEqual([
+      ['late', 1, 2, false],
+      ['full', 3, 5, false],
+    ]);
+  });
+
   it('skips hidden days', () => {
     const workWeek = week('2026-12-14', 5);
     const [bar] = layoutLanes([entry('x', d('2026-12-18'), d('2026-12-22'))], workWeek, 'UTC');
@@ -236,6 +251,33 @@ describe('layoutLanes', () => {
     expect(bars.map(b => [b.start, b.end, b.continuesBefore, b.continuesAfter])).toEqual([
       [0, 1, false, true],
       [2, 3, true, false],
+    ]);
+  });
+});
+
+describe('layoutLanes with doneLast', () => {
+  const task = (id: string, start: PlannerTime, done: boolean, end?: PlannerTime) => {
+    const base = entry(id, start, end);
+    return { ...base, definition: { ...base.definition, state: () => ({ done }) } };
+  };
+
+  it('puts done one-day bars after the open ones and keeps multi-day bars first', () => {
+    const entries = [
+      task('a-done', d('2026-12-14'), true),
+      task('b-open', z('2026-12-14T09:00'), false),
+      task('c-long', d('2026-12-14'), true, d('2026-12-16')),
+    ];
+    const order = (doneLast: boolean) =>
+      layoutLanes(entries, week(), 'UTC', doneLast).map(b => [b.entry.item.id, b.lane]);
+    expect(order(false)).toEqual([
+      ['c-long', 0],
+      ['a-done', 1],
+      ['b-open', 2],
+    ]);
+    expect(order(true)).toEqual([
+      ['c-long', 0],
+      ['b-open', 1],
+      ['a-done', 2],
     ]);
   });
 });
@@ -261,6 +303,16 @@ describe('limitLanes', () => {
     expect(limited.lanes).toBe(2);
     expect(limited.bars.every(b => b.lane === 0)).toBe(true);
     expect(limited.hidden).toEqual([0, 2, 0, 0, 0, 0, 0]);
+  });
+
+  it('keeps an item visible in place of the last visible bar', () => {
+    const limited = limitLanes(bars, 7, 2, 'c');
+    expect(limited.bars.map(b => [b.entry.item.id, b.lane])).toEqual([
+      ['c', 0],
+      ['d', 0],
+    ]);
+    expect(limited.hidden).toEqual([0, 2, 0, 0, 0, 0, 0]);
+    expect(limitLanes(bars, 7, 1, 'c').bars).toEqual([]);
   });
 });
 
