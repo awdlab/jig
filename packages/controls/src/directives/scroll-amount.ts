@@ -107,8 +107,10 @@ export class JigScrollAmount {
     this.clientHeight.set(target.clientHeight);
   }
 
-  /** Syncs all four scroll-geometry signals off `target`. */
+  /** Syncs all scroll-geometry signals off `target`, whose offset resets silently while hidden. */
   private _syncGeometry(target: HTMLElement): void {
+    this.scrollTop.set(target.scrollTop);
+    this.scrollInlineStart.set(Math.abs(target.scrollLeft));
     this._syncVerticalGeometry(target);
     this.scrollWidth.set(target.scrollWidth);
     this.clientWidth.set(target.clientWidth);
