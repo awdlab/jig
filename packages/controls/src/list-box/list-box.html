@@ -10,7 +10,7 @@
   #scroller
 />
 
-@if (!displayedItems().length) {
+@if (showEmpty()) {
   <div role="status">
     <ng-container
       *ngTemplateOutlet="emptyTemplate() || defaultEmptyTemplate; context: {}"
