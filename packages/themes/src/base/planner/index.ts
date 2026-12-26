@@ -368,6 +368,7 @@ export const plannerStyles = createThemePart({
         z-index: 1;
         align-self: start;
         justify-self: stretch;
+        min-height: 1.5rem;
         margin: 0 2px;
         padding: 0 0.375rem;
         border: 0;
@@ -379,6 +380,10 @@ export const plannerStyles = createThemePart({
         text-overflow: ellipsis;
         cursor: pointer;
       }
+      /* It only takes the focus while it opens, on the way to its items. */
+      ${c('more')} {
+        outline: none;
+      }
       ${c('more-list')} {
         display: flex;
         flex-direction: column;
@@ -389,7 +394,11 @@ export const plannerStyles = createThemePart({
         overflow: auto;
         & > ${c('item')} {
           flex: none;
+          min-height: 1.5rem;
           position: relative;
+          @media (pointer: coarse) {
+            min-height: 2.5rem;
+          }
         }
       }
 

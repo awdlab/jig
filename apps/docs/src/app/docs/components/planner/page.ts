@@ -69,12 +69,21 @@ export const PlannerPage: JigDocsPage = {
       viewSwitch: 'Accessible name of the header view switch.',
       untitled: 'Shown for items without a title.',
       newItem: 'Accessible name of a selected slot range; interpolates {{ range }}.',
-      moved: 'Announced after a keyboard move; interpolates {{ title }} and {{ range }}.',
-      resized: 'Announced after a keyboard resize; interpolates {{ title }} and {{ range }}.',
+      moved: 'Announced once a keyboard move is applied; interpolates {{ title }} and {{ range }}.',
+      resized:
+        'Announced once a keyboard resize is applied; interpolates {{ title }} and {{ range }}.',
       preview:
         'Announced while a keyboard edit is previewed; interpolates {{ title }} and {{ range }}.',
-      editCancelled: 'Announced when a previewed keyboard edit is dropped with Escape.',
+      editCancelled: 'Announced when a keyboard edit is dropped with Escape or not applied.',
       notAllowed: 'Announced when a guard rejects a keyboard edit; interpolates {{ title }}.',
+      selected: 'Announced while a range is selected from the keyboard; interpolates {{ range }}.',
+      selectionNotAllowed: 'Announced when a guard rejects that range; interpolates {{ range }}.',
+      selectionCleared: 'Announced when that selection is dropped.',
+      instructions: {
+        move: 'Describes to screen readers how to move an item.',
+        resize: 'Describes to screen readers how to change the end of an item.',
+        toggle: 'Describes to screen readers how to tick an item off.',
+      },
       region: 'Accessible name of the view; interpolates {{ range }}.',
       done: 'Appended to the accessible name of a completed task.',
       itemCount: {

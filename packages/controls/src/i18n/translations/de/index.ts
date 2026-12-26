@@ -335,6 +335,15 @@ export const de = {
     preview: '{{ title }} nach {{ range }}. Enter zum Bestätigen, Escape zum Abbrechen',
     editCancelled: 'Änderung verworfen',
     notAllowed: '{{ title }} kann dort nicht platziert werden',
+    selected: 'Ausgewählt: {{ range }}',
+    selectionNotAllowed: '{{ range }} kann nicht ausgewählt werden',
+    selectionCleared: 'Auswahl aufgehoben',
+    instructions: {
+      move: 'Zum Verschieben Umschalt und die Pfeiltasten drücken, dann mit Enter bestätigen.',
+      resize:
+        'Zum Ändern des Endes Umschalt, Alt und die Pfeiltasten drücken, dann mit Enter bestätigen.',
+      toggle: 'Zum Abhaken oder Wiederöffnen Strg und Enter drücken.',
+    },
     region: 'Planer, {{ range }}',
     done: 'erledigt',
     itemCount: { one: '{{ count }} Eintrag', other: '{{ count }} Einträge' },

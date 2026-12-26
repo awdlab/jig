@@ -625,7 +625,112 @@ test.describe('keyboard', () => {
       },
     ]);
     expect((await handle.getOutputLog())['resized']).toBeUndefined();
-    await expect(planner.liveRegion.first()).toContainText('Retro moved');
+    // Moved only once the app has applied it, however late.
+    await expect(planner.liveRegion.first()).toHaveText('Change cancelled');
+    await handle.setInputs({
+      items: evalValue(`${ITEMS}.map(x => x.id !== 'retro' ? x : { ...x,
+        start: x.start.add({ days: 1, minutes: 15 }), end: x.end.add({ days: 1, minutes: 30 }) })`),
+    });
+    await expect(planner.liveRegion.first()).toContainText('Retro moved to Friday, December 18');
+  });
+
+  test('announces a move to another calendar', async ({ page }) => {
+    const { handle, planner } = await load(page, { view: 'day', layout: 'columns' });
+    await planner.item('planning').focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('Enter');
+    await handle.setInputs({
+      items: evalValue(
+        `${ITEMS}.map(x => x.id !== 'planning' ? x : { ...x, calendarId: 'family' })`
+      ),
+    });
+    await expect(planner.liveRegion.first()).toContainText('Planning moved');
+  });
+
+  test('announces a range selected from the keyboard', async ({ page }) => {
+    const { planner } = await load(page);
+    await planner.slot(5, 9 * 60).focus();
+    await page.keyboard.press('Shift+ArrowDown');
+    await page.keyboard.press('Shift+ArrowDown');
+    await expect(planner.liveRegion.first()).toHaveText(
+      /^\s*Selected: Saturday, December 19, 9:00\sAM\s*–\s*10:30\sAM\s*$/
+    );
+    await page.keyboard.press('Escape');
+    await expect(planner.liveRegion.first()).toHaveText('Selection cleared');
+    await expect(planner.selection).toHaveCount(0);
+  });
+
+  test('skips the slots the clocks skip', async ({ page }) => {
+    // Europe/Berlin goes from 2:00 to 3:00 on 28 March 2027.
+    const { handle, planner } = await load(
+      page,
+      { date: evalValue("Temporal.PlainDate.from('2027-03-28')"), zone: 'Europe/Berlin' },
+      { attrs: '[timeZone]="inputs().zone"' }
+    );
+    await expect(planner.slot(6, 90)).toHaveAttribute('aria-label', / 1:30\sAM\s*–\s*3:00\sAM$/);
+    await expect(planner.slot(6, 120)).not.toHaveAttribute('role');
+    await expect(planner.slot(6, 150)).not.toHaveAttribute('aria-label');
+    await planner.slot(6, 90).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(planner.slot(6, 180)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(planner.slot(6, 90)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expectOutput(handle, 'slot', [
+      {
+        start: '2027-03-28T01:30:00+01:00[Europe/Berlin]',
+        end: '2027-03-28T03:00:00+02:00[Europe/Berlin]',
+      },
+    ]);
+  });
+
+  test('describes the keys an item takes', async ({ page }) => {
+    const { handle, planner } = await load(page, { readonly: false });
+    await expect(planner.item('planning')).toHaveAccessibleDescription(
+      /^Press Shift and the arrow keys to move.*Press Shift, Alt and the arrow keys/
+    );
+    await expect(planner.item('rent')).toHaveAccessibleDescription(/Press Control and Enter/);
+    await expect(planner.item('rent')).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Control+Enter Meta+Enter'
+    );
+    await handle.setInputs({ readonly: true });
+    await expect(planner.item('rent')).not.toHaveAttribute('aria-describedby');
+  });
+
+  test('the "+N more" list takes the focus and gives it back', async ({ page }) => {
+    const { planner } = await load(page, { view: 'month', maxMonthItems: 2 });
+    const button = planner.moreButtons.first();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(planner.moreDialog).toBeFocused();
+    await expect(planner.moreDialog).toHaveAccessibleName('Monday, December 14');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect((await planner.moreItems.first().boundingBox())!.height).toBeGreaterThanOrEqual(24);
+    await page.keyboard.press('Tab');
+    await expect(planner.moreItems.first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(button).toBeFocused();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('applies scrollTime to a new range until the user scrolls', async ({ page }) => {
+    const { handle, planner, header } = await load(page, { scrollTime: '23:00' });
+    const top = () => planner.timeGrid.evaluate(el => el.scrollTop);
+    const opened = await top();
+    expect(opened).toBeGreaterThan(400);
+    await handle.setInputs({ scrollTime: '04:00' });
+    await page.waitForTimeout(100);
+    expect(await top()).toBe(opened);
+    await header.next.click();
+    await expect.poll(top).toBeLessThan(300);
+    await planner.timeGrid.evaluate(el => (el.scrollTop = 30));
+    await handle.setInputs({ scrollTime: '08:00' });
+    await header.next.click();
+    await header.expectTitle('Dec 21 – 27, 2026');
+    expect(await top()).toBe(30);
   });
 
   test('resizes from the keyboard and cancels with Escape', async ({ page }) => {

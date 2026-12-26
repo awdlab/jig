@@ -26,6 +26,34 @@ export function formatDate(
   );
 }
 
+/** A day as its number and the text the locale puts before and after it, e.g. `Tue, Dec` `15` or `Di.,` `15.` `Dez.`. */
+export function formatDayParts(
+  date: Temporal.PlainDate,
+  locale: string
+): { before: string; day: string; after: string } {
+  const parts = formatter(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).formatToParts(Date.UTC(date.year, date.month - 1, date.day));
+  const index = parts.findIndex(part => part.type === 'day');
+  const text = (from: number, to?: number) =>
+    parts
+      .slice(from, to)
+      .map(part => part.value)
+      .join('')
+      .trim();
+  const after = text(index + 1);
+  // The dot of an ordinal number stays with the number.
+  const dot = after.startsWith('.') ? '.' : '';
+  return {
+    before: text(0, index),
+    day: text(index, index + 1) + dot,
+    after: after.slice(dot.length).trim(),
+  };
+}
+
 /**
  * Formats the wall-clock time of an instant in `timeZone`, e.g. `9:30 AM` or `09:30`. `time` overrides the hour style
  * (`{ hour: '2-digit' }` for `09:30` in a locale that writes `9:30`, `{ hourCycle: 'h23' }` for a 24-hour clock).

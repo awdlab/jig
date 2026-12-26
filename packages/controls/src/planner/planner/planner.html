@@ -1,6 +1,17 @@
 <div [ptInt]="this" [ptClass]="'sr-only'" aria-live="polite" aria-atomic="true">
   {{ announcement() }}
 </div>
+@if (!readonly()) {
+  <span [ptInt]="this" [ptClass]="'sr-only'" [id]="baseId + '-move'">
+    {{ i18n['planner_instructions_move']() }}
+  </span>
+  <span [ptInt]="this" [ptClass]="'sr-only'" [id]="baseId + '-resize'">
+    {{ i18n['planner_instructions_resize']() }}
+  </span>
+  <span [ptInt]="this" [ptClass]="'sr-only'" [id]="baseId + '-toggle'">
+    {{ i18n['planner_instructions_toggle']() }}
+  </span>
+}
 
 @switch (view()) {
   @case ('month') {
@@ -30,8 +41,13 @@
             [attr.aria-current]="day.today ? 'date' : null"
             (click)="onDayClick(day.date, $event)"
           >
-            <span [class]="theme.class('agenda-day-number')">{{ day.dayNumber }}</span>
-            &ngsp;<span [class]="theme.class('agenda-caption')">{{ day.caption }}</span>
+            @if (day.parts.before; as before) {
+              <span [class]="theme.class('agenda-caption')">{{ before }}</span>
+            }
+            &ngsp;<span [class]="theme.class('agenda-day-number')">{{ day.parts.day }}</span>&ngsp;
+            @if (day.parts.after; as after) {
+              <span [class]="theme.class('agenda-caption')">{{ after }}</span>
+            }
           </button>
           <div [class]="theme.class('agenda-items')" role="list">
             @for (row of day.rows; track row.key) {
@@ -241,7 +257,10 @@
           @for (column of columns(); track $index) {
             @if (allDayLayout().hidden[$index]; as hidden) {
               <button
+                #more
                 type="button"
+                aria-haspopup="dialog"
+                [attr.aria-expanded]="morePopover.open() && moreAnchor() === more"
                 [class]="theme.class('month-more')"
                 [style.grid-column]="$index + 1"
                 [style.grid-row]="allDayLayout().lanes"
@@ -293,17 +312,22 @@
               </div>
             }
             @for (slot of slots(); track slot.minute) {
+              <!-- A slot the clocks skip has no name; it only keeps its place. -->
+              @let label = slotLabel(column.index, slot.minute);
               <div
                 [class]="theme.class('slot')"
-                role="button"
+                [attr.role]="label ? 'button' : null"
+                [attr.aria-hidden]="label ? null : 'true'"
                 [attr.data-slot]="slot.minute"
                 [attr.data-hour-start]="slot.hourStart ? '' : null"
                 [attr.tabindex]="
-                  activeSlot().column === column.index && activeSlot().minute === slot.minute
-                    ? 0
-                    : -1
+                  !label
+                    ? null
+                    : activeSlot().column === column.index && activeSlot().minute === slot.minute
+                      ? 0
+                      : -1
                 "
-                [attr.aria-label]="slotLabel(column.index, slot.minute)"
+                [attr.aria-label]="label || null"
                 (keydown)="onSlotKeydown($event, column.index, slot.minute)"
                 (focus)="focusedSlot.set({ column: column.index, minute: slot.minute })"
               ></div>
@@ -372,16 +396,24 @@
   [ptDep]="'more-popover'"
   [anchor]="moreAnchor() ?? element.nativeElement"
 >
-  <h3 [class]="theme.class('more-title')">{{ moreTitle() }}</h3>
-  <div [class]="theme.class('more-list')">
-    @for (item of moreItems(); track item.key) {
-      <ng-container
-        *ngTemplateOutlet="
-          itemTemplate;
-          context: { $implicit: item, style: null, ghost: false, invalid: false }
-        "
-      ></ng-container>
-    }
+  <div
+    [class]="theme.class('more')"
+    role="dialog"
+    tabindex="-1"
+    [jigAutofocus]="morePopover.open()"
+    [attr.aria-labelledby]="baseId + '-more'"
+  >
+    <h3 [class]="theme.class('more-title')" [id]="baseId + '-more'">{{ moreTitle() }}</h3>
+    <div [class]="theme.class('more-list')">
+      @for (item of moreItems(); track item.key) {
+        <ng-container
+          *ngTemplateOutlet="
+            itemTemplate;
+            context: { $implicit: item, style: null, ghost: false, invalid: false }
+          "
+        ></ng-container>
+      }
+    </div>
   </div>
 </jig-popover>
 
@@ -404,6 +436,8 @@
     [attr.tabindex]="ghost ? (keyboardEditId() === view.entry.item.id ? -1 : null) : 0"
     [attr.aria-hidden]="ghost ? 'true' : null"
     [attr.aria-label]="ghost ? null : view.label"
+    [attr.aria-describedby]="ghost ? null : view.describedBy"
+    [attr.aria-keyshortcuts]="ghost ? null : view.keyShortcuts"
     [attr.data-item-id]="view.entry.item.id"
     [attr.data-type]="view.entry.item.type"
     [attr.data-calendar]="view.entry.item.calendarId"
@@ -610,7 +644,10 @@
         @for (day of week.days; track day.key) {
           @if (day.hidden) {
             <button
+              #more
               type="button"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="morePopover.open() && moreAnchor() === more"
               [class]="theme.class('month-more')"
               [style.grid-column]="day.column + 1"
               [style.grid-row]="week.lanes + 1"

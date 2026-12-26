@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatHour, formatRangeTitle, formatSpanDays, formatSpanTime, formatTime } from './format';
+import {
+  formatDayParts,
+  formatHour,
+  formatRangeTitle,
+  formatSpanDays,
+  formatSpanTime,
+  formatTime,
+} from './format';
 
 const d = (s: string) => Temporal.PlainDate.from(s);
 const z = (s: string) => Temporal.ZonedDateTime.from(`${s}[UTC]`);
@@ -46,6 +53,15 @@ describe('formatRangeTitle', () => {
     expect(formatRangeTitle('agenda', anchor, anchor, d('2027-01-14'), 'en-US')).toMatch(
       /^Dec 15, 2026\s*–\s*Jan 13, 2027$/
     );
+  });
+});
+
+describe('day parts', () => {
+  it('follow the order of the locale and keep the dot with the number', () => {
+    const day = Temporal.PlainDate.from('2026-12-24');
+    expect(formatDayParts(day, 'en-US')).toEqual({ before: 'Thu, Dec', day: '24', after: '' });
+    expect(formatDayParts(day, 'en-GB')).toEqual({ before: 'Thu', day: '24', after: 'Dec' });
+    expect(formatDayParts(day, 'de')).toEqual({ before: 'Do.,', day: '24.', after: 'Dez.' });
   });
 });
 
