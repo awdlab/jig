@@ -96,7 +96,10 @@ export const recurrenceInputStyles = createThemePart({
       ${c('controls')} jig-input-field:has(${d('interval')}, ${d('count')}) {
         width: 4rem;
       }
+      /* Longer dates wrap instead of widening the panel. */
       ${c('preview')} {
+        contain: inline-size;
+        contain-intrinsic-inline-size: 18rem;
         grid-column: 1 / -1;
         display: flex;
         flex-wrap: wrap;

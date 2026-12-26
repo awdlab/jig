@@ -48,7 +48,7 @@ test('IO', async ({ page }, testInfo) => {
   const start = '2026-12-16';
   const outputs: unknown[] = [];
 
-  await recurrence.setFrequency('weeks');
+  await recurrence.setFrequency('week');
   outputs.push({ start, freq: 'weekly', byDay: ['we'] });
   await expectOutput(handle, 'value', outputs);
 
@@ -84,7 +84,7 @@ test('does not repeat restores', async ({ page }) => {
   await expectOutput(handle, 'value', [{ start: '2026-12-16' }]);
   await expect(recurrence.interval.locator).toHaveCount(0);
 
-  await recurrence.setFrequency('weeks');
+  await recurrence.setFrequency('week');
   await expectOutput(handle, 'value', [{ start: '2026-12-16' }, rule]);
   await recurrence.interval.expectValue('2');
   await recurrence.count.expectValue('5');
@@ -104,7 +104,7 @@ test('remembered pattern is dropped when the host sets a new value', async ({ pa
   });
   await recurrence.start.expectVisible();
 
-  await recurrence.setFrequency('weeks');
+  await recurrence.setFrequency('week');
   await expectOutput(handle, 'value', [
     { start: '2026-12-16' },
     { start: '2026-12-17', freq: 'weekly', byDay: ['th'] },
@@ -118,7 +118,7 @@ test('restricted value shown as stored', async ({ page }) => {
     ),
   });
 
-  await recurrence.frequency.expectSelectedItemText('hours');
+  await recurrence.frequency.expectSelectedItemText('hour');
   await recurrence.expectPreview([
     /^Thu, Dec 17, 10:00\sAM$/,
     /^Thu, Dec 17, 11:00\sAM$/,
@@ -200,7 +200,7 @@ test('yearly pattern controls', async ({ page }, testInfo) => {
     ),
   });
 
-  await recurrence.setFrequency('years');
+  await recurrence.setFrequency('year');
   await expect.poll(() => patterns(handle)).toEqual([{ month: 12, pattern: { byMonthDay: 31 } }]);
   await recurrence.month.expectSelectedItemText('December');
   await recurrence.monthDay.expectSelectedItemText('31');
@@ -243,12 +243,12 @@ test('single pattern mode', async ({ page }) => {
     patternModes: ['nth'],
   });
 
-  await recurrence.setFrequency('months');
+  await recurrence.setFrequency('month');
   await expect(recurrence.patternGroup).toHaveCount(0);
   await expect(recurrence.monthDay.locator).toHaveCount(0);
   await recurrence.nth.expectSelectedItemText('third');
   await recurrence.nth.expectDisabled(false);
-  await recurrence.setFrequency('years');
+  await recurrence.setFrequency('year');
   await expect
     .poll(() => patterns(handle))
     .toEqual([{ pattern: { nth: 3, day: 'we' } }, { month: 12, pattern: { nth: 3, day: 'we' } }]);
@@ -440,7 +440,7 @@ test('a value after a reset is not taken for a host start change', async ({ page
       `({ start: Temporal.PlainDate.from('2027-01-20'), freq: 'monthly', pattern: { nth: 1, day: 'mo' } })`
     ),
   });
-  await recurrence.expectPreview(['Wed, Jan 20', 'Mon, Feb 1', 'Mon, Mar 1']);
+  await recurrence.expectPreview(['Wed, Jan 20, 2027', 'Mon, Feb 1, 2027', 'Mon, Mar 1, 2027']);
   expect(await starts(handle)).toEqual(['2027-01-06', '2027-01-04']);
 });
 
@@ -503,7 +503,7 @@ test('host start change after an outside value', async ({ page }) => {
 test('host start change reseeds an unedited pattern', async ({ page }) => {
   const { handle, recurrence } = await load(page, { value: evalValue(`({ start: ${START} })`) });
 
-  await recurrence.setFrequency('weeks');
+  await recurrence.setFrequency('week');
   await expectOutput(handle, 'value', [{ start: '2026-12-16', freq: 'weekly', byDay: ['we'] }]);
   await handle.setInputs({
     value: evalValue(
@@ -538,12 +538,12 @@ test('invalid value renders without errors', async ({ page }) => {
     value: evalValue(`({ start: ${START}, freq: 'yearly', month: 0 })`),
   });
 
-  await recurrence.frequency.expectSelectedItemText('years');
+  await recurrence.frequency.expectSelectedItemText('year');
   await recurrence.monthDay.expectVisible();
   await handle.setInputs({
     value: evalValue(`({ start: ${START}, freq: 'monthly', pattern: { byMonthDay: 0 } })`),
   });
-  await recurrence.frequency.expectSelectedItemText('months');
+  await recurrence.frequency.expectSelectedItemText('month');
   await recurrence.expectPreview([]);
   expect(errors).toEqual([]);
 });
@@ -558,13 +558,13 @@ test('feature restrictions', async ({ page }) => {
   });
 
   await recurrence.frequency.open();
-  await recurrence.frequency.listBox.scroller.expectItemsTexts(['Does not repeat', 'weeks']);
+  await recurrence.frequency.listBox.scroller.expectItemsTexts(['Does not repeat', 'week']);
   await recurrence.frequency.close();
   await expect(recurrence.endGroup).toHaveCount(0);
   await expect(recurrence.previewItems).toHaveCount(3);
 
   await handle.setInputs({ frequencies: ['weekly', 'monthly'], previewCount: 0 });
-  await recurrence.setFrequency('months');
+  await recurrence.setFrequency('month');
   await expectOutput(handle, 'value', [
     { start: '2026-12-16', freq: 'monthly', pattern: { nth: 3, day: 'we' } },
   ]);
@@ -575,7 +575,7 @@ test('feature restrictions', async ({ page }) => {
 test('single end mode is seeded', async ({ page }) => {
   const { handle, recurrence } = await load(page, { value: null, endModes: ['count'] });
 
-  await recurrence.setFrequency('weeks');
+  await recurrence.setFrequency('week');
   await expectOutput(handle, 'value', [
     { start: '2026-12-16', freq: 'weekly', byDay: ['we'], end: { count: 10 } },
   ]);
@@ -625,7 +625,7 @@ test('range section hides when empty', async ({ page }) => {
     endModes: ['never'],
     value: evalValue(`({ start: ${START}, freq: 'daily' })`),
   });
-  await recurrence.frequency.expectSelectedItemText('days');
+  await recurrence.frequency.expectSelectedItemText('day');
   await expect(sections).toHaveCount(1);
 });
 
@@ -889,4 +889,75 @@ test('field in a labelled input field', async ({ page }) => {
   await expect(page.locator(`[id="${controls}"]`).getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveAccessibleName('Repeat');
   await expectNoA11yViolations(page);
+});
+
+test('the unit agrees with the interval', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(WEEKLY) });
+  const word = page.locator('[id$="_every"]');
+
+  await recurrence.frequency.expectSelectedItemText('week');
+  await recurrence.setInterval(2);
+  await recurrence.frequency.expectSelectedItemText('weeks');
+  await recurrence.setInterval(1);
+
+  await page.evaluate(() => {
+    const control = (window as any).ng.getComponent(document.querySelector('jig-recurrence-input'));
+    control._i18n.setLanguage('de');
+  });
+  await expect(word).toHaveText('Jede');
+  await recurrence.frequency.expectSelectedItemText('Woche');
+  await recurrence.setFrequency('Tag');
+  await expect(word).toHaveText('Jeden');
+  await recurrence.setInterval(3);
+  await expect(word).toHaveText('Alle');
+  await recurrence.frequency.expectSelectedItemText('Tage');
+  await handle.setInputs({ value: evalValue(`({ start: ${START}, freq: 'yearly' })`) });
+  await expect(word).toHaveText('Jedes');
+});
+
+test('the preview shows the year once a date is not in the current year', async ({ page }) => {
+  const { recurrence } = await load(page, {
+    value: evalValue(`({ start: Temporal.PlainDate.from('2028-02-29'), freq: 'yearly' })`),
+  });
+
+  await recurrence.expectPreview(['Tue, Feb 29, 2028', 'Sun, Feb 29, 2032', 'Fri, Feb 29, 2036']);
+});
+
+test('format and locale', async ({ page }) => {
+  const { handle, recurrence } = await load(page, {
+    value: evalValue(
+      `({ start: Temporal.ZonedDateTime.from('2026-12-17T15:00[Europe/Berlin]'), freq: 'daily', end: { until: Temporal.ZonedDateTime.from('2026-12-19T15:00[Europe/Berlin]') } })`
+    ),
+    format: 'dd.MM.yyyy HH:mm',
+    locale: 'en-GB-u-hc-h12',
+  });
+  const text = (calendar: typeof recurrence.start) =>
+    new JigMaskInputHarness(calendar.locator.locator('jig-mask-input'));
+
+  await text(recurrence.start).expectText('17.12.2026 15:00');
+  await text(recurrence.until).expectText('19.12.2026 15:00');
+  await recurrence.expectPreview([
+    /17 Dec.* 3:00\spm$/,
+    /18 Dec.* 3:00\spm$/,
+    /19 Dec.* 3:00\spm$/,
+  ]);
+
+  await handle.setInputs({ format: undefined, locale: undefined });
+  await text(recurrence.start).expectText('12/17/2026 15:00');
+  await recurrence.expectPreview([/Dec 17, 3:00\sPM$/, /Dec 18, 3:00\sPM$/, /Dec 19, 3:00\sPM$/]);
+});
+
+test('the locale names the dates of the summary', async ({ page }) => {
+  const { recurrence } = await load(
+    page,
+    {
+      value: evalValue(
+        `({ start: ${START}, freq: 'yearly', end: { until: Temporal.PlainDate.from('2028-12-16') } })`
+      ),
+      locale: 'en-GB',
+    },
+    { field: true }
+  );
+
+  await recurrence.expectSummary('Every year on 16 December, until 16 Dec 2028');
 });
