@@ -1040,3 +1040,31 @@ for (const { name, value, day, expected } of [
     await expect.poll(() => handle.getOutputLog()).toEqual({ value: [expected] });
   });
 }
+
+for (const inline of [true, false]) {
+  test(`${inline ? 'inline' : 'popup'} fits a narrow screen with a large font size`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 1000 });
+    await loadComponent(page, {
+      template: `<div style="display: grid; justify-content: center">
+        <jig-calendar native="never" label="Date" [inline]="${inline}" />
+      </div>`,
+      imports: ['calendar'],
+    });
+    await page.addStyleTag({ content: 'html { font-size: 200% }' });
+    const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+    if (!inline) await calendar.trigger.click();
+
+    for (const part of [
+      calendar.backButton,
+      calendar.currentMonth.locator,
+      calendar.currentYear.locator,
+      calendar.day.nth(0),
+      calendar.day.nth(6),
+    ]) {
+      await expect(part).toBeInViewport({ ratio: 1 });
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  });
+}

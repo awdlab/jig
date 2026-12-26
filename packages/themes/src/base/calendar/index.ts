@@ -8,6 +8,7 @@ export const calendarStyles = createThemePart({
     css: ({ v, c, d }) => css`
       ${c('root')} {
         width: fit-content;
+        max-width: 100%;
       }
       ${c('input-field')} {
         display: flex;
@@ -22,16 +23,26 @@ export const calendarStyles = createThemePart({
       ${d('trigger-icon')} {
         cursor: pointer;
       }
+      /* As wide as its content, but the zero minimum lets the calendar shrink with its container. */
       ${c('details')} {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
+        display: grid;
+        grid-template-columns: minmax(0, max-content);
+        place-items: center;
+        place-content: center;
+        /* Asks for 300px in all, which a min-width would not give up in a narrow container. */
+        &::after {
+          content: '';
+          grid-area: 1 / 1;
+          width: 300px;
+          max-width: 100%;
+        }
       }
       ${c('header')} {
+        grid-area: 1 / 1;
         display: flex;
         align-items: center;
         justify-content: flex-start;
+        flex-wrap: wrap;
         width: 100%;
       }
       ${c('navigation')} {
@@ -39,18 +50,24 @@ export const calendarStyles = createThemePart({
       }
       ${c('days')} {
         display: grid;
-        grid-template-columns: repeat(7, 1fr);
+        grid-template-columns: repeat(7, minmax(0, 2rem));
         justify-items: center;
         align-items: center;
       }
       ${c('week-day')} {
-        font-size: inherit;
+        /* Capped by the viewport, as the columns are, so the names do not run into each other. */
+        font-size: min(1em, 5.5vw);
       }
       ${c('day')} {
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: inherit;
+        width: 100%;
+        aspect-ratio: 1;
+        padding: 0;
+        font: inherit;
+        /* Keeps the numbers of neighbouring days apart on narrow screens with a large font size. */
+        font-size: min(1em, 8vw);
       }
       ${d('current-year', 'input', 'root')} {
         &::-webkit-outer-spin-button,
