@@ -4,6 +4,7 @@ import {
   afterRenderEffect,
   booleanAttribute,
   numberAttribute,
+  ApplicationRef,
   Component,
   computed,
   DestroyRef,
@@ -23,7 +24,13 @@ import {
   viewChildren,
   type WritableSignal,
 } from '@angular/core';
-import { isRtl, JigTemplate, Platform } from '@awdlab/jig/api/ng';
+import {
+  elementSizeSignal,
+  elementsSizesSignal,
+  isRtl,
+  JigTemplate,
+  Platform,
+} from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
 import { I18n } from '@awdlab/jig/i18n';
 import { JigPopover } from '@awdlab/jig/popover';
@@ -435,8 +442,10 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   private readonly _i18n = inject(I18n);
   private readonly _providedFeatures = (inject(PLANNER_FEATURES, { optional: true }) ?? []).flat();
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _appRef = inject(ApplicationRef);
 
   private readonly _timeScroller = viewChild<ElementRef<HTMLElement>>('timeScroller');
+  private readonly _timeHead = viewChild<ElementRef<HTMLElement>>('timeHead');
   private readonly _monthElements = viewChildren<ElementRef<HTMLElement>>('monthView');
   private readonly _swipeView = viewChild(JigSwipeView);
   private readonly _morePopover = viewChild<JigPopover>('morePopover');
@@ -590,6 +599,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       '--_planner-slot-minutes': String(this._slotMinutes()),
     };
   });
+
+  protected readonly headSize = elementSizeSignal(this._timeHead);
+  private readonly _scrollerSize = elementSizeSignal(this._timeScroller);
+  /** Whether the time grid is wider than the planner; otherwise it leaves sideways swipes alone. */
+  protected readonly scrollsSideways = signal(false);
 
   protected readonly dayHeaders = computed<DayHeaderView[]>(() => {
     const locale = this.appliedLocale();
@@ -1309,6 +1323,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       this.items();
       untracked(() => {
         this.clearPending();
+        this.keepItemFocus();
         const editing = this._keyboardEdit();
         if (editing && !this.entries().some(entry => entry.item.id === editing.entry.item.id)) {
           this._keyboardEdit.set(null);
@@ -1326,6 +1341,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       });
       this.scrollToTimeOnOpen();
       this.measureMonthLanes();
+      this.measureSidewaysScroll();
       effect(() => {
         if (!this.swiping()) return;
         untracked(() => {
@@ -2443,6 +2459,19 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     if (next && !this.element.nativeElement.contains(next)) this.cancelKeyboardEdit(false);
   }
 
+  /** Focuses the focused item again when the next render replaces its element, as after a move. */
+  private keepItemFocus(): void {
+    const active = this._document.activeElement;
+    const id = active?.closest<HTMLElement>('[data-item-id]')?.dataset['itemId'];
+    if (id === undefined || !this.element.nativeElement.contains(active)) return;
+    afterNextRender(
+      () => {
+        if (!active?.isConnected) this.focusItem(id);
+      },
+      { injector: this.injector }
+    );
+  }
+
   /** Focuses an item, or its keyboard preview when the item itself is out of view. */
   private focusItem(id: string): void {
     const escaped = cssEscape(id);
@@ -2504,11 +2533,36 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     });
   }
 
-  /** Fits each month's lane limit to its row height. */
-  private measureMonthLanes(): void {
+  private measureSidewaysScroll(): void {
     afterRenderEffect({
-      earlyRead: () =>
-        this._monthElements().map(({ nativeElement }) => {
+      earlyRead: () => {
+        this._scrollerSize();
+        this.headSize();
+        this.columnTemplate();
+        const scroller = this._timeScroller()?.nativeElement;
+        return !!scroller && scroller.scrollWidth > scroller.clientWidth;
+      },
+      write: scrolls => this.scrollsSideways.set(scrolls()),
+    });
+  }
+
+  /** Fits each month's lane limit to its row height, again whenever that height changes. */
+  private measureMonthLanes(): void {
+    const sizes = elementsSizesSignal(this._monthElements);
+    const printing = signal(false);
+    const print = this._document.defaultView?.matchMedia('print');
+    const onPrint = () => {
+      printing.set(!!print?.matches);
+      // The paper is drawn right after this event, before a scheduled render.
+      this._appRef.tick();
+    };
+    print?.addEventListener('change', onPrint);
+    this._destroyRef.onDestroy(() => print?.removeEventListener('change', onPrint));
+    afterRenderEffect({
+      earlyRead: () => {
+        sizes();
+        printing();
+        return this._monthElements().map(({ nativeElement }) => {
           const pane = this.monthPaneOf(Number(nativeElement.dataset['month']));
           pane.emptyWeeks();
           const week = nativeElement.querySelector<HTMLElement>('[data-month-week]');
@@ -2518,7 +2572,8 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
           const header = this.lengthPx(styles, '--jig-planner-month-day-header') || 28;
           const lanes = Math.max(1, Math.floor((week.clientHeight - header) / lane));
           return { pane, lanes };
-        }),
+        });
+      },
       write: fits => {
         for (const fit of fits()) fit?.pane.fitLanes.set(fit.lanes);
       },

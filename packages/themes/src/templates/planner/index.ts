@@ -35,6 +35,7 @@ export const plannerControlTemplate = createControlTemplate({
     'all-day-cell',
     'time-body',
     'time-gutter',
+    'gutter-sizer',
     'time-label',
     'days',
     'day-column',

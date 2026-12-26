@@ -28,7 +28,7 @@ on `jig-planner` or any ancestor:
 
 | Property                            | Default    | Meaning                                                            |
 | ----------------------------------- | ---------- | ------------------------------------------------------------------ |
-| `--jig-planner-gutter`              | `4rem`     | Width of the time labels.                                          |
+| `--jig-planner-gutter`              | `4rem`     | Narrowest width of the time labels; longer labels widen it.        |
 | `--jig-planner-slot-height`         | `1.5rem`   | Height of one `slotDuration` row.                                  |
 | `--jig-planner-column-min`          | `7rem`     | Narrowest day column before scrolling.                             |
 | `--jig-planner-calendar-column-min` | `5.5rem`   | Narrowest calendar column in `columns` layout.                     |

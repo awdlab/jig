@@ -124,10 +124,13 @@
       #timeScroller
       [class]="theme.class('time-grid')"
       [style]="columnTemplate()"
+      [style.--_planner-head-height.px]="headSize().height"
+      [attr.data-scrolls-sideways]="scrollsSideways() ? '' : null"
       role="group"
       [attr.aria-label]="regionLabel()"
     >
-      <div [class]="theme.class('time-head')" data-time-head>
+      <div #timeHead [class]="theme.class('time-head')" data-time-head>
+        <ng-container *ngTemplateOutlet="gutterSizer" />
         <div [class]="theme.class('corner')" aria-hidden="true"></div>
         @for (header of dayHeaders(); track header.key) {
           <div [style.grid-column]="header.gridColumn" style="grid-row: 1; min-width: 0">
@@ -253,6 +256,7 @@
       </div>
 
       <div [class]="theme.class('time-body')" data-time-body>
+        <ng-container *ngTemplateOutlet="gutterSizer" />
         <div [class]="theme.class('time-gutter')" aria-hidden="true">
           @for (hour of hourLabels(); track hour.key) {
             <span [class]="theme.class('time-label')" [style.top.%]="hour.top">{{
@@ -380,6 +384,15 @@
     }
   </div>
 </jig-popover>
+
+<ng-template #gutterSizer>
+  <div [class]="theme.class('gutter-sizer')" aria-hidden="true">
+    @for (hour of hourLabels(); track hour.key) {
+      <span [class]="theme.class('time-label')">{{ hour.label }}</span>
+    }
+    <span [class]="theme.class('all-day-label')">{{ i18n['planner_allDay']() }}</span>
+  </div>
+</ng-template>
 
 <ng-template #itemTemplate let-view let-style="style" let-ghost="ghost" let-invalid="invalid">
   <div
