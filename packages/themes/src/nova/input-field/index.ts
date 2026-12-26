@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { inputFieldStyles as baseInputFieldStyles } from '@awdlab/jig-themes/base/input-field';
 import {
   animationTemplate,
   colorsTemplate,
@@ -14,7 +14,7 @@ import { inputFieldControlTemplate } from '@awdlab/jig-themes/templates/input-fi
 
 export const inputFieldStyles = createThemePart({
   controlTemplate: inputFieldControlTemplate,
-  base: baseStyles.inputField,
+  base: baseInputFieldStyles,
   dependencies: [colorsTemplate, sizesTemplate, animationTemplate, fontTemplate, ringTemplate],
   root: {
     css: ({ v, c, d }) => {

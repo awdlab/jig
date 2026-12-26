@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { stateStyles as baseStateStyles } from '@awdlab/jig-themes/base/state';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { stateControlTemplate } from '@awdlab/jig-themes/templates/state';
 
 export const stateStyles = createThemePart({
   controlTemplate: stateControlTemplate,
-  base: baseStyles.state,
+  base: baseStateStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c }) => css`

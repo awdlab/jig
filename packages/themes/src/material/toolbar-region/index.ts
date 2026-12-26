@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { toolbarRegionStyles as baseToolbarRegionStyles } from '@awdlab/jig-themes/base/toolbar-region';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/material/base';
 import { toolbarRegionControlTemplate } from '@awdlab/jig-themes/templates/toolbar-region';
 
 export const toolbarRegionStyles = createThemePart({
   controlTemplate: toolbarRegionControlTemplate,
-  base: baseStyles.toolbarRegion,
+  base: baseToolbarRegionStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ c }) => css`

@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { popoverStyles as basePopoverStyles } from '@awdlab/jig-themes/base/popover';
 import {
   animationTemplate,
   colorsTemplate,
@@ -13,7 +13,7 @@ const MOVE_AMOUNT = 6; // in px
 
 export const popoverStyles = createThemePart({
   controlTemplate: popoverControlTemplate,
-  base: baseStyles.popover,
+  base: basePopoverStyles,
   dependencies: [colorsTemplate, sizesTemplate, animationTemplate, shadowTemplate],
   root: {
     css: ({ v, c }) => css`

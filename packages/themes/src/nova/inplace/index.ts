@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { inplaceStyles as baseInplaceStyles } from '@awdlab/jig-themes/base/inplace';
 import { colorsTemplate, controlRing, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { inplaceControlTemplate } from '@awdlab/jig-themes/templates/inplace';
 
 export const inplaceStyles = createThemePart({
   controlTemplate: inplaceControlTemplate,
-  base: baseStyles.inplace,
+  base: baseInplaceStyles,
   dependencies: [sizesTemplate, colorsTemplate],
   root: {
     css: ({ v, c }) => css`

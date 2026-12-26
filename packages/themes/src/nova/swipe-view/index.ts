@@ -1,10 +1,10 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { swipeViewStyles as baseSwipeViewStyles } from '@awdlab/jig-themes/base/swipe-view';
 import { swipeViewControlTemplate } from '@awdlab/jig-themes/templates/swipe-view';
 
 export const swipeViewStyles = createThemePart({
   controlTemplate: swipeViewControlTemplate,
-  base: baseStyles.swipeView,
+  base: baseSwipeViewStyles,
   dependencies: [],
   root: {
     css: () => css``,

@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { selectButtonStyles as baseSelectButtonStyles } from '@awdlab/jig-themes/base/select-button';
 import { colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { selectButtonControlTemplate } from '@awdlab/jig-themes/templates/select-button';
 
 export const selectButtonStyles = createThemePart({
   controlTemplate: selectButtonControlTemplate,
-  base: baseStyles.selectButton,
+  base: baseSelectButtonStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     css: ({ v, c, d }) => css`

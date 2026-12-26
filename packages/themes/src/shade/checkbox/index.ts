@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { checkboxStyles as baseCheckboxStyles } from '@awdlab/jig-themes/base/checkbox';
 import {
   animationTemplate,
   colorsTemplate,
@@ -11,7 +11,7 @@ import { checkboxControlTemplate } from '@awdlab/jig-themes/templates/checkbox';
 
 export const checkboxStyles = createThemePart({
   controlTemplate: checkboxControlTemplate,
-  base: baseStyles.checkbox,
+  base: baseCheckboxStyles,
   dependencies: [animationTemplate, colorsTemplate, shadowTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`

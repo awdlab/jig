@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { breadcrumbStyles as baseBreadcrumbStyles } from '@awdlab/jig-themes/base/breadcrumb';
 import {
   animationTemplate,
   colorsTemplate,
@@ -11,7 +11,7 @@ import { breadcrumbControlTemplate } from '@awdlab/jig-themes/templates/breadcru
 
 export const breadcrumbStyles = createThemePart({
   controlTemplate: breadcrumbControlTemplate,
-  base: baseStyles.breadcrumb,
+  base: baseBreadcrumbStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     css: ({ v, c, d }) => css`
