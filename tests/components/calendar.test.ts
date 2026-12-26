@@ -923,6 +923,8 @@ for (const inline of [true, false]) {
       const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
       if (!inline) await calendar.trigger.click();
       const time = new JigTimeInputHarness(page.locator('jig-calendar-time jig-time-input'));
+      // Keys sent before the popup is positioned would reach the date field.
+      if (!inline) await time.expectVisible();
       return { handle, calendar, time };
     }
 
