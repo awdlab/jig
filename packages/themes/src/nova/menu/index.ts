@@ -1,6 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
 import { baseStyles } from '@awdlab/jig-themes/base';
-import { animationTemplate, colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/nova/base';
+import {
+  animationTemplate,
+  colorsTemplate,
+  controlRing,
+  sizesTemplate,
+} from '@awdlab/jig-themes/nova/base';
 import { menuControlTemplate } from '@awdlab/jig-themes/templates/menu';
 
 export const menuStyles = createThemePart({
@@ -43,6 +48,10 @@ export const menuStyles = createThemePart({
               ${v('color.primary.500')} 12%,
               ${v('color.background')}
             );
+          }
+          &:focus-visible {
+            outline: ${controlRing(v)};
+            outline-offset: -2px;
           }
           &:active {
             background: color-mix(
