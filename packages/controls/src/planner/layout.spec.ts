@@ -255,6 +255,33 @@ describe('layoutLanes', () => {
   });
 });
 
+describe('layoutLanes with doneLast', () => {
+  const task = (id: string, start: PlannerTime, done: boolean, end?: PlannerTime) => {
+    const base = entry(id, start, end);
+    return { ...base, definition: { ...base.definition, state: () => ({ done }) } };
+  };
+
+  it('puts done one-day bars after the open ones and keeps multi-day bars first', () => {
+    const entries = [
+      task('a-done', d('2026-12-14'), true),
+      task('b-open', z('2026-12-14T09:00'), false),
+      task('c-long', d('2026-12-14'), true, d('2026-12-16')),
+    ];
+    const order = (doneLast: boolean) =>
+      layoutLanes(entries, week(), 'UTC', doneLast).map(b => [b.entry.item.id, b.lane]);
+    expect(order(false)).toEqual([
+      ['c-long', 0],
+      ['a-done', 1],
+      ['b-open', 2],
+    ]);
+    expect(order(true)).toEqual([
+      ['c-long', 0],
+      ['b-open', 1],
+      ['a-done', 2],
+    ]);
+  });
+});
+
 describe('limitLanes', () => {
   const bars = layoutLanes(
     [
@@ -276,6 +303,16 @@ describe('limitLanes', () => {
     expect(limited.lanes).toBe(2);
     expect(limited.bars.every(b => b.lane === 0)).toBe(true);
     expect(limited.hidden).toEqual([0, 2, 0, 0, 0, 0, 0]);
+  });
+
+  it('keeps an item visible in place of the last visible bar', () => {
+    const limited = limitLanes(bars, 7, 2, 'c');
+    expect(limited.bars.map(b => [b.entry.item.id, b.lane])).toEqual([
+      ['c', 0],
+      ['d', 0],
+    ]);
+    expect(limited.hidden).toEqual([0, 2, 0, 0, 0, 0, 0]);
+    expect(limitLanes(bars, 7, 1, 'c').bars).toEqual([]);
   });
 });
 

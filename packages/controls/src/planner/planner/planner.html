@@ -185,14 +185,7 @@
                   ? $index === 0 || !columns()[$index - 1]?.date?.equals(column.date)
                   : null
               "
-              [attr.aria-label]="
-                i18n['planner_allDay']() +
-                ', ' +
-                (dayHeaders()[days().indexOf(column.date)]?.label ?? '') +
-                (timeColumns()[$index]?.calendar
-                  ? ', ' + timeColumns()[$index]?.calendar?.name
-                  : '')
-              "
+              [attr.aria-label]="i18n['planner_allDay']() + ', ' + columnLabels()[$index]"
               [attr.tabindex]="
                 column.date.equals(activeDate()) &&
                 (!column.calendarId || column.calendarId === columns()[0]?.calendarId)
@@ -242,6 +235,20 @@
               "
             ></ng-container>
           }
+          @for (column of columns(); track $index) {
+            @if (allDayLayout().hidden[$index]; as hidden) {
+              <button
+                type="button"
+                [class]="theme.class('month-more')"
+                [style.grid-column]="$index + 1"
+                [style.grid-row]="allDayLayout().lanes"
+                [attr.aria-label]="moreLabel(hidden) + ', ' + columnLabels()[$index]"
+                (click)="openMore(column.date, $event, column.calendarId)"
+              >
+                {{ moreLabel(hidden) }}
+              </button>
+            }
+          }
         </div>
       </div>
 
@@ -262,10 +269,7 @@
             [attr.data-today]="column.today ? '' : null"
             [attr.data-calendar]="column.column.calendarId ?? null"
             [attr.data-calendar-start]="column.column.calendarId ? column.dayStart : null"
-            [attr.aria-label]="
-              (dayHeaders()[days().indexOf(column.column.date)]?.label ?? '') +
-              (column.calendar ? ', ' + column.calendar.name : '')
-            "
+            [attr.aria-label]="columnLabels()[column.index]"
           >
             @for (decoration of column.decorations; track decoration.key) {
               <div
