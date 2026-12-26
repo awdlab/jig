@@ -47,6 +47,7 @@ export const recurrenceInputStyles = createThemePart({
       }
       ${d('popover', 'content')} {
         padding: 0;
+        overflow: auto;
       }
       /* Sections share the panel's columns, so words and controls line up across sections. */
       ${c('section')} {

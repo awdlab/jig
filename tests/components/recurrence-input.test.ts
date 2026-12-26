@@ -910,3 +910,24 @@ test('the popover closes when the focus leaves it, not for its own popups', asyn
   await recurrence.expectOpened(false);
   await expect.poll(touched).toEqual([true]);
 });
+
+test('the popover scrolls in a low window', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 400 });
+  const { recurrence } = await load(
+    page,
+    { value: evalValue(`({ start: ${START}, freq: 'monthly', byMonthDay: 16 })`) },
+    { field: true }
+  );
+  await recurrence.locator.evaluate(el => (el.style.marginTop = '150px'));
+  await recurrence.open();
+
+  const popover = recurrence.locator.locator('[popover]');
+  await expect
+    .poll(async () => {
+      const box = (await popover.boundingBox())!;
+      return box.y >= 0 && box.y + box.height <= 400;
+    })
+    .toBe(true);
+  await recurrence.preview.scrollIntoViewIfNeeded();
+  await expect(recurrence.preview).toBeInViewport({ ratio: 0.95 });
+});
