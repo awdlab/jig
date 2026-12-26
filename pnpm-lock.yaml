@@ -378,7 +378,7 @@ importers:
         specifier: workspace:*
         version: link:../themes
       '@floating-ui/dom':
-        specifier: ^1.8.0
+        specifier: ^1.8.1
         version: 1.8.1
       '@iconify/types':
         specifier: ^2.0.0
