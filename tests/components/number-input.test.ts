@@ -89,6 +89,11 @@ test('commits on blur — clamps out-of-range, empties to null, reverts garbage'
   await input.fill('abc');
   await input.blur();
   await input.expectValue(''); // reverts to the last committed value (null)
+
+  await input.fill('1,5'); // a decimal comma is no group separator
+  await input.blur();
+  await input.expectValue('');
+  await expect.poll(() => lastValue(handle)).toBe(null);
 });
 
 // ---------------------------------------------------------------------------

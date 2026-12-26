@@ -15,9 +15,10 @@ const fr = localeNumberInfo('fr-FR');
 
 describe('localeNumberInfo', () => {
   it('derives separators per locale', () => {
-    expect(en).toEqual({ decimal: '.', group: ',', digits: null });
-    expect(de).toEqual({ decimal: ',', group: '.', digits: null });
+    expect(en).toEqual({ decimal: '.', group: ',', groupSizes: [3, 3], digits: null });
+    expect(de).toEqual({ decimal: ',', group: '.', groupSizes: [3, 3], digits: null });
     expect(fr.decimal).toBe(',');
+    expect(localeNumberInfo('en-IN').groupSizes).toEqual([3, 2]);
   });
 });
 
@@ -33,8 +34,57 @@ describe('parseLocaleNumber', () => {
   it('parses de-DE numbers (comma decimal, dot grouping)', () => {
     expect(parseLocaleNumber('1234,5', de)).toEqual({ kind: 'value', value: 1234.5 });
     expect(parseLocaleNumber('1.234,5', de)).toEqual({ kind: 'value', value: 1234.5 });
-    // Documented locale trade-off: '.' is the de grouping separator and is stripped.
-    expect(parseLocaleNumber('1.5', de)).toEqual({ kind: 'value', value: 15 });
+    expect(parseLocaleNumber('1.500', de)).toEqual({ kind: 'value', value: 1500 });
+  });
+
+  it.each([
+    ['1,5', en],
+    ['1,50', en],
+    ['0,500', en],
+    ['1,5000', en],
+    ['1234,567', en],
+    ['1,,234', en],
+    ['1.234,567', en],
+    ['1 5', en],
+    ['1.5', de],
+    ['1.234.5', de],
+    ['1 5', fr],
+    ['1,23,456', en],
+    ['123,45,678', localeNumberInfo('en-IN')],
+  ])('rejects %j, where a group separator is misplaced', (text, info) => {
+    expect(parseLocaleNumber(text, info)).toEqual({ kind: 'invalid' });
+  });
+
+  it('accepts every spelling of the Swiss apostrophe', () => {
+    const ch = localeNumberInfo('de-CH');
+    expect(parseLocaleNumber("1'234.5", ch)).toEqual({ kind: 'value', value: 1234.5 });
+    expect(parseLocaleNumber('1\u2019234\u2019567', ch)).toEqual({ kind: 'value', value: 1234567 });
+    expect(parseLocaleNumber("1'5", ch)).toEqual({ kind: 'invalid' });
+  });
+
+  it.each([
+    'en',
+    'de',
+    'fr',
+    'de-CH',
+    'en-IN',
+    'es',
+    'pl',
+    'sv',
+    'he',
+    'fa',
+    'ar-EG',
+    'hi',
+    'ja',
+    'bg',
+  ])('parses what the %s formatter writes', locale => {
+    const info = localeNumberInfo(locale);
+    for (const useGrouping of [true, false]) {
+      const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 20, useGrouping });
+      for (const value of [0, 0.5, 1.25, 999, 1234, -1234.5, 123456, 12345678.125]) {
+        expect(parseLocaleNumber(format.format(value), info)).toEqual({ kind: 'value', value });
+      }
+    }
   });
 
   it('parses fr-FR numbers typed with plain spaces', () => {
@@ -65,7 +115,6 @@ describe('parseLocaleNumber', () => {
     expect(parseLocaleNumber('-', en)).toEqual({ kind: 'invalid' });
     expect(parseLocaleNumber('Infinity', en)).toEqual({ kind: 'invalid' });
     expect(parseLocaleNumber('0x10', en)).toEqual({ kind: 'invalid' });
-    // ',' only stripped when it is the grouping separator
     expect(parseLocaleNumber('1,5', de)).toEqual({ kind: 'value', value: 1.5 });
   });
 });
