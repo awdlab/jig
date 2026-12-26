@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { meterStyles as baseMeterStyles } from '@awdlab/jig-themes/base/meter';
 import {
   animationTemplate,
   colorsTemplate,
@@ -10,7 +10,7 @@ import { meterControlTemplate } from '@awdlab/jig-themes/templates/meter';
 
 export const meterStyles = createThemePart({
   controlTemplate: meterControlTemplate,
-  base: baseStyles.meter,
+  base: baseMeterStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     // Material's `secondary` is the neutral family, so the palette skips it and

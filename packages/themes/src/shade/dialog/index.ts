@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { dialogStyles as baseDialogStyles } from '@awdlab/jig-themes/base/dialog';
 import {
   animationTemplate,
   backdropTemplate,
@@ -15,7 +15,7 @@ const SLIDE_AMOUNT = '40px';
 
 export const dialogStyles = createThemePart({
   controlTemplate: dialogControlTemplate,
-  base: baseStyles.dialog,
+  base: baseDialogStyles,
   dependencies: [
     colorsTemplate,
     sizesTemplate,

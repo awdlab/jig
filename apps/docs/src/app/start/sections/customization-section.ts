@@ -347,10 +347,10 @@ const CODE_BY_MODE: Record<Mode, string> = {
   </ng-template>
 </jig-list-box>`,
   theme: `import { createTheme, createThemePart } from '@awdlab/jig/themes/api';
-import { baseStyles } from '@awdlab/jig/themes/base';
+import { listBoxStyles } from '@awdlab/jig/themes/base/list-box';
 
 const listBox = createThemePart({
-  base: baseStyles.listBox, // extend the functional base
+  base: listBoxStyles, // extend the functional base
   root: { css: ({ v, c }) => css\`
     \${c('root')} { border-radius: \${v('size.rounded.lg')}; }
     \${c('item-selected')} { background: \${v('color.primary.600')}; }

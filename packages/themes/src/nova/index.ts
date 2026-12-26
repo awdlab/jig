@@ -100,7 +100,7 @@ export const COLORS = [
   'error',
 ] as const;
 
-export const nova = createTheme(
+export const nova = /* #__PURE__ */ createTheme(
   'Nova',
   [
     accordionPanelStyles,

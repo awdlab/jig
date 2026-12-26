@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { progressStyles as baseProgressStyles } from '@awdlab/jig-themes/base/progress';
 import { animationTemplate, colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { progressControlTemplate } from '@awdlab/jig-themes/templates/progress';
 
 export const progressStyles = createThemePart({
   controlTemplate: progressControlTemplate,
-  base: baseStyles.progress,
+  base: baseProgressStyles,
   dependencies: [colorsTemplate, sizesTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`

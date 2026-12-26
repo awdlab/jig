@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { calendarStyles as baseCalendarStyles } from '@awdlab/jig-themes/base/calendar';
 import {
   colorsTemplate,
   controlRing,
@@ -10,7 +10,7 @@ import { calendarControlTemplate } from '@awdlab/jig-themes/templates/calendar';
 
 export const calendarStyles = createThemePart({
   controlTemplate: calendarControlTemplate,
-  base: baseStyles.calendar,
+  base: baseCalendarStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c, d }) => css`

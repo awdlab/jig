@@ -95,7 +95,7 @@ export const KINDS = {
 // text, chip/tag backgrounds) — they are just not offered as `color="…"` options.
 export const COLORS = PUBLIC_COLOR_SLOTS;
 
-export const shade = createTheme(
+export const shade = /* #__PURE__ */ createTheme(
   'Shade',
   [
     accordionPanelStyles,

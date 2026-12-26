@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { ratingStyles as baseRatingStyles } from '@awdlab/jig-themes/base/rating';
 import { colorsTemplate, focusRingStyles, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { ratingControlTemplate } from '@awdlab/jig-themes/templates/rating';
 
 export const ratingStyles = createThemePart({
   controlTemplate: ratingControlTemplate,
-  base: baseStyles.rating,
+  base: baseRatingStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`

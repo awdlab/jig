@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { iconStyles as baseIconStyles } from '@awdlab/jig-themes/base/icon';
 import { colorsTemplate } from '@awdlab/jig-themes/nova/base';
 import { iconControlTemplate } from '@awdlab/jig-themes/templates/icon';
 
 export const iconStyles = createThemePart({
   controlTemplate: iconControlTemplate,
-  base: baseStyles.icon,
+  base: baseIconStyles,
   dependencies: [colorsTemplate],
   root: {
     css: ({ v, c }) => css``,

@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { snackbarStyles as baseSnackbarStyles } from '@awdlab/jig-themes/base/snackbar';
 import {
   animationTemplate,
   colorsTemplate,
@@ -20,7 +20,7 @@ const ON_SURFACE = shadeDark.surfaceForeground;
 
 export const snackbarStyles = createThemePart({
   controlTemplate: snackbarControlTemplate,
-  base: baseStyles.snackbar,
+  base: baseSnackbarStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate, shadowTemplate],
   root: {
     css: ({ v, c, d }) => css`

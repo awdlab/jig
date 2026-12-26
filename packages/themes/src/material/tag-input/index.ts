@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { tagInputStyles as baseTagInputStyles } from '@awdlab/jig-themes/base/tag-input';
 import {
   animationTemplate,
   colorsTemplate,
@@ -11,7 +11,7 @@ import { tagInputControlTemplate } from '@awdlab/jig-themes/templates/tag-input'
 
 export const tagInputStyles = createThemePart({
   controlTemplate: tagInputControlTemplate,
-  base: baseStyles.tagInput,
+  base: baseTagInputStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     // MD3 input chip: outlined, transparent surface, 4dp corner.

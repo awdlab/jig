@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { kbdStyles as baseKbdStyles } from '@awdlab/jig-themes/base/kbd';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { kbdControlTemplate } from '@awdlab/jig-themes/templates/kbd';
 
 export const kbdStyles = createThemePart({
   controlTemplate: kbdControlTemplate,
-  base: baseStyles.kbd,
+  base: baseKbdStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ v, c }) => css`

@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { uploadStyles as baseUploadStyles } from '@awdlab/jig-themes/base/upload';
 import {
   colorsTemplate,
   controlRing,
@@ -11,7 +11,7 @@ import { uploadControlTemplate } from '@awdlab/jig-themes/templates/upload';
 
 export const uploadStyles = createThemePart({
   controlTemplate: uploadControlTemplate,
-  base: baseStyles.upload,
+  base: baseUploadStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => {
