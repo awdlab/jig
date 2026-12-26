@@ -4,7 +4,7 @@
     input: true,
     'input-editable': editable(),
   }"
-  (click)="focusAndShow()"
+  (click)="focusAndShow($event)"
   (keydown)="onKeyDown($event)"
   #field
   tabindex="-1"
@@ -104,12 +104,21 @@
   [value]="multiple() ? selectedItemsValues() : selectedItemsValues()[0]"
   (valueChange)="onSelect($event)"
   (keydown)="onKeyDown($event)"
+  (mousedown)="onListMouseDown($event)"
+  (closing)="restoreFocus()"
   (closed)="onPopoverClosed()"
 >
   @if (filter()) {
     <jig-input-field dropdownHeader [ptInt]="this" [ptDep]="'filter'">
       <input
         jigInput
+        [jigAutofocus]="dropdown.open() && focusFilter()"
+        role="combobox"
+        aria-autocomplete="list"
+        autocomplete="off"
+        [attr.aria-expanded]="dropdown.open()"
+        [attr.aria-controls]="inputId() + '_listbox'"
+        [attr.aria-activedescendant]="dropdown.highlightedOptionId()"
         [value]="filterText()"
         (valueChange)="filterText.set($event)"
         [attr.aria-label]="i18n['select_filterOptions']()"

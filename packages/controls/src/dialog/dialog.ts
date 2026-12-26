@@ -38,7 +38,7 @@ import { dialogControlTemplate } from '@awdlab/jig-themes/templates/dialog';
 import { DialogTemplates } from './dialog-templates';
 import { PromptDialogBase } from './prompt-dialog-base';
 
-import type { DialogSize } from './types';
+import type { DialogRole, DialogSize } from './types';
 import type { JigActionButtonConfig } from '@awdlab/jig/api';
 
 /** Maps `''`/`'true'` to `true` and `'false'` to `false`, keeping `'auto'`. */
@@ -73,6 +73,8 @@ type TypedContent = {
   templateUrl: './dialog.html',
 
   providers: [provideSelf(JigDialog)],
+  // The role belongs to the inner `<dialog>`, so a static `role` must not stay on the host.
+  host: { '[attr.role]': 'null' },
 })
 export class JigDialog<
   T,
@@ -136,6 +138,15 @@ export class JigDialog<
    * for example a chromeless dialog. Ignored when {@link title} is set.
    */
   public readonly label = input<string>();
+  /**
+   * The id of the element that describes the dialog, such as the text of a question. Set as `aria-describedby`.
+   */
+  public readonly describedBy = input<string>();
+  /**
+   * The role of the dialog. Use `alertdialog` for a message or question that needs an answer, together with {@link describedBy}.
+   * @default dialog
+   */
+  public readonly role = input<DialogRole>('dialog');
   /**
    * Determines how the dialog can be closed by the user.
    * - `'any'` - The dialog can be closed by clicking outside the dialog or pressing the Escape key.

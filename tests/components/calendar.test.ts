@@ -1040,3 +1040,23 @@ for (const { name, value, day, expected } of [
     await expect.poll(() => handle.getOutputLog()).toEqual({ value: [expected] });
   });
 }
+
+test('the popup closes when the focus leaves the field and the popup', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-calendar label="Date" native="never" /><input aria-label="After" />`,
+    imports: ['calendar'],
+  });
+  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+  await calendar.trigger.click();
+  await expect(calendar.nextButton).toBeVisible();
+
+  await calendar.nextButton.focus();
+  await calendar.currentMonth.open();
+  await expect(calendar.nextButton).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await calendar.nextButton.focus();
+  await page.getByLabel('After').focus();
+  await expect(calendar.nextButton).toBeHidden();
+  await expect(page.getByLabel('After')).toBeFocused();
+});

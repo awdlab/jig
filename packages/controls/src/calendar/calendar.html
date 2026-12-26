@@ -86,6 +86,7 @@
     [ptDep]="'popover'"
     [anchor]="anchorElement"
     [id]="inputId() + '_popover'"
+    closeOnFocusLeave
     (closing)="potentiallyBlurred()"
   >
     <ng-template #lazy>

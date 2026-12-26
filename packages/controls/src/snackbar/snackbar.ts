@@ -20,6 +20,7 @@ import { DEFAULT_SNACKBAR_OPTIONS } from './defaults';
 import { SnackbarTemplates } from './snackbar-templates';
 
 import type { JigActionButtonConfig } from '@awdlab/jig/api';
+import type { NotificationCloseReason } from '@awdlab/jig/utils-ng';
 import type { IconType } from '@awdlab/jig-custom-types';
 
 /**
@@ -33,7 +34,7 @@ import type { IconType } from '@awdlab/jig-custom-types';
   host: {
     '(mouseenter)': 'mouseEnter()',
     '(mouseleave)': 'mouseLeave()',
-    '(focusin)': 'focusEnter($event)',
+    '(focusin)': 'focusEnter()',
     '(focusout)': 'focusLeave($event)',
     '(keydown.escape)': 'onEscape($event)',
     '[animate.enter]': "theme.class('anim-enter')",
@@ -72,7 +73,7 @@ export class JigSnackbar extends SnackbarTemplates implements OnInit {
   public readonly autoHide = input<number | false | undefined>(DEFAULT_SNACKBAR_OPTIONS.autoHide);
 
   /** Emitted when the snackbar is dismissed (by the timer, close button, or an action). */
-  public readonly closed = output<void>();
+  public readonly closed = output<NotificationCloseReason>();
 
   // ponytail: snackbar has no [jigKeyboardShortcut] scope, so a config `shortcut` is inert here; add a scope host if needed.
   /**
@@ -153,8 +154,6 @@ export class JigSnackbar extends SnackbarTemplates implements OnInit {
   private _hovered = false;
   private _focused = false;
   private _regionPaused = false;
-  /** Element that had focus before the user moved into the snackbar; focus returns here on close. */
-  private _returnFocus: HTMLElement | null = null;
 
   public ngOnInit(): void {
     // autoHideMs() is the single source of truth for "is auto-hide enabled".
@@ -173,13 +172,16 @@ export class JigSnackbar extends SnackbarTemplates implements OnInit {
       // case the snackbar is overdue, so close now rather than leave it stuck open
       // with no active timer — otherwise a non-closable snackbar can never dismiss.
       if (this._startedAt > 0) {
-        this.close();
+        this.close('timeout');
       }
       return;
     }
     this._startedAt = performance.now();
     this.paused.set(false);
-    this._closeTimeout = setTimeout(() => this.close(), this._remaining) as unknown as number;
+    this._closeTimeout = setTimeout(
+      () => this.close('timeout'),
+      this._remaining
+    ) as unknown as number;
   }
 
   private pauseHideTimer() {
@@ -229,9 +231,8 @@ export class JigSnackbar extends SnackbarTemplates implements OnInit {
   // the close button, or an action), so it need not reset paused/_remaining —
   // the component is torn down right after. Revisit if close() ever keeps the
   // snackbar mounted.
-  protected close() {
-    this.restoreFocus();
-    this.closed.emit();
+  protected close(reason: NotificationCloseReason) {
+    this.closed.emit(reason);
     if (this._closeTimeout !== undefined) {
       clearTimeout(this._closeTimeout);
     }
@@ -245,19 +246,11 @@ export class JigSnackbar extends SnackbarTemplates implements OnInit {
     }
   }
 
-  /** Return focus to the pre-snackbar element when it is dismissed while focused within. */
-  private restoreFocus(): void {
-    const host = this._host.nativeElement;
-    if (host.contains(document.activeElement) && this._returnFocus?.isConnected) {
-      this._returnFocus.focus();
-    }
-  }
-
   protected onEscape(event: Event): void {
     if (this.closable()) {
       // Keeps a surrounding modal dialog open.
       event.preventDefault();
-      this.close();
+      this.close('dismiss');
     }
   }
 
@@ -271,11 +264,7 @@ export class JigSnackbar extends SnackbarTemplates implements OnInit {
     this.updatePause();
   }
 
-  protected focusEnter(event: FocusEvent): void {
-    const from = event.relatedTarget as HTMLElement | null;
-    if (from && !this._host.nativeElement.contains(from)) {
-      this._returnFocus = from;
-    }
+  protected focusEnter(): void {
     this._focused = true;
     this.updatePause();
   }

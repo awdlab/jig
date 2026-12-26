@@ -8,6 +8,8 @@
   [autofocus]="autofocus()"
   [attr.aria-labelledby]="labelledBy()"
   [attr.aria-label]="ariaLabel()"
+  [attr.aria-describedby]="describedBy()"
+  [attr.role]="role() === 'alertdialog' ? 'alertdialog' : null"
   (cancel)="$event.target === dialog && onCancel()"
   (toggle)="onCancel($event)"
   (keydown)="onCancel($event)"
