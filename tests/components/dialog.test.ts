@@ -672,6 +672,34 @@ function nextFrames(page: import('@playwright/test').Page) {
   );
 }
 
+test('destroying an open dialog returns the focus to its opener', async ({ page }) => {
+  for (const modal of [true, false]) {
+    await test.step(modal ? 'modal' : 'non-modal', async () => {
+      const handle = await loadComponent(
+        page,
+        {
+          template: `
+            <button>Opener</button>
+            @if (inputs().visible) {
+              <jig-dialog title="Edit" [modal]="${modal}"><input aria-label="Name" autofocus /></jig-dialog>
+            }
+          `,
+          imports: ['dialog'],
+        },
+        { inputs: { visible: false } }
+      );
+      const opener = page.getByRole('button', { name: 'Opener' });
+      await opener.focus();
+      await handle.setInputs({ visible: true });
+      await expect(page.getByLabel('Name')).toBeFocused();
+
+      await handle.setInputs({ visible: false });
+      await expect(page.locator('jig-dialog')).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
+  }
+});
+
 test('a question is an alertdialog with a description and a chosen first button', async ({
   page,
 }) => {

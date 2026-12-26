@@ -110,7 +110,8 @@ instead of recreating it each time.
 confirmations and one-off dialogs you don't want to declare in a template. The
 config mirrors the component inputs (`title`, `describedBy`, `role`, `size`, `modal`, `closeBy`,
 `footerButtons`, `content`, `movable`, `resizable`, `fullscreen`), and `content` may be a
-string, a `TemplateRef`, or a component type.
+string, a `TemplateRef`, or a component type. The returned handle's `close()` removes
+the dialog and returns the focus to the element that had it before.
 
 {{ demo: Demo_Dialog_CreateDialog }}
 
