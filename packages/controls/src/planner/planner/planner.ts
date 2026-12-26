@@ -49,6 +49,7 @@ import { BUILT_IN_ITEM_TYPES, itemFlag, keyCombination, type PlannerItemType } f
 import {
   dayMarkers,
   isAllDayEntry,
+  laneDays,
   layoutLanes,
   layoutTimeGrid,
   limitLanes,
@@ -809,27 +810,27 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
           }),
           hidden: layout.hidden[column] ?? 0,
         })),
-        bars: layout.bars.map(bar => {
-          const chip =
-            !isAllDayEntry(bar.entry) &&
-            bar.end - bar.start === 1 &&
-            spanDays(bar.entry.span, tz).end.since(spanDays(bar.entry.span, tz).start).days <= 1;
-          return {
-            ...this.itemView(
-              bar.entry,
-              chip ? 'chip' : 'all-day',
-              bar.continuesBefore,
-              bar.continuesAfter,
-              source
-            ),
-            key: `${bar.entry.item.id}|${bar.start}`,
-            bar,
-          };
-        }),
+        bars: layout.bars.map(bar => ({
+          ...this.itemView(
+            bar.entry,
+            this.monthPlacement(bar.entry),
+            bar.continuesBefore,
+            bar.continuesAfter,
+            source
+          ),
+          key: `${bar.entry.item.id}|${bar.start}`,
+          bar,
+        })),
         lanes: layout.lanes,
       });
     }
     return weeks;
+  }
+
+  /** Timed items of one day are chips in the month; everything else is a bar. */
+  private monthPlacement(entry: PlannerEntry<T>): PlannerPlacement {
+    const { start, end } = laneDays(entry.span, this.appliedTimeZone());
+    return isAllDayEntry(entry) || dayDiff(start, end) > 1 ? 'all-day' : 'chip';
   }
 
   /** The day whose hidden items the "+N more" popover lists. */
@@ -841,7 +842,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const tz = this.appliedTimeZone();
     const day = { start: date, end: date.add({ days: 1 }) };
     return this.entries()
-      .filter(entry => daysOverlap(spanDays(entry.span, tz), day))
+      .filter(entry => daysOverlap(laneDays(entry.span, tz), day))
       .sort(
         (a, b) =>
           Number(isAllDayEntry(b)) - Number(isAllDayEntry(a)) ||
@@ -1150,7 +1151,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       return layoutLanes([ghost.entry], columns, tz).map(bar => ({
         ...this.itemView(
           bar.entry,
-          isAllDayEntry(ghost.entry) || bar.end - bar.start > 1 ? 'all-day' : 'chip',
+          this.monthPlacement(bar.entry),
           bar.continuesBefore,
           bar.continuesAfter,
           null
@@ -1427,7 +1428,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       definition.label?.(item, labelContext) ??
       [
         shown.filter(Boolean).join(' '),
-        placement === 'agenda' ? timeLabel || this.i18n['planner_allDay']() : '',
+        placement === 'agenda'
+          ? timeLabel || this.i18n['planner_allDay']()
+          : placement === 'all-day'
+            ? timeLabel
+            : '',
         formatSpanDays(entry.span, locale, tz),
         entry.calendar?.name,
         stateLabel,

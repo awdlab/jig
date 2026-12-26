@@ -200,6 +200,22 @@ function placeCluster(
   }
 }
 
+/**
+ * The days an entry covers as a bar: a timed span shorter than a day stays on the day it starts,
+ * even when it runs past midnight.
+ */
+export function laneDays(
+  span: PlannerSpan,
+  timeZone: string
+): { start: Temporal.PlainDate; end: Temporal.PlainDate } {
+  const days = spanDays(span, timeZone);
+  if ('point' in span || span.allDay) return days;
+  const dayAfter = span.start.withTimeZone(timeZone).add({ days: 1 });
+  return Temporal.ZonedDateTime.compare(span.end, dayAfter) < 0
+    ? { start: days.start, end: days.start.add({ days: 1 }) }
+    : days;
+}
+
 /** Maps a day range onto visible column indices, or `null` when none of its days is visible. */
 function columnRange(
   columns: readonly PlannerColumn[],
@@ -234,7 +250,7 @@ export function layoutLanes<T extends PlannerItem>(
   const split = columns.some(column => column.calendarId !== undefined);
   const bars: LaneBar<T>[] = [];
   for (const entry of entries) {
-    const days = spanDays(entry.span, timeZone);
+    const days = laneDays(entry.span, timeZone);
     if (split) {
       columns.forEach((column, index) => {
         if (!columnAccepts(column, entry)) return;

@@ -216,6 +216,21 @@ describe('layoutLanes', () => {
     expect(bar).toMatchObject({ start: 0, end: 2, continuesBefore: true, continuesAfter: false });
   });
 
+  it('keeps a timed span shorter than a day on its start day', () => {
+    const bars = layoutLanes(
+      [
+        entry('late', z('2026-12-15T23:00'), z('2026-12-16T01:00')),
+        entry('full', z('2026-12-17T09:00'), z('2026-12-18T09:00')),
+      ],
+      week(),
+      'UTC'
+    );
+    expect(bars.map(b => [b.entry.item.id, b.start, b.end, b.continuesAfter])).toEqual([
+      ['late', 1, 2, false],
+      ['full', 3, 5, false],
+    ]);
+  });
+
   it('skips hidden days', () => {
     const workWeek = week('2026-12-14', 5);
     const [bar] = layoutLanes([entry('x', d('2026-12-18'), d('2026-12-22'))], workWeek, 'UTC');
