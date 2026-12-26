@@ -22,5 +22,7 @@ export type JigActionButtonConfig<T = unknown> = {
   kind?: CustomKind<'button'>;
   color?: CustomColor;
   disabled?: boolean;
+  /** Gives this button the initial focus when the dialog it is a footer button of opens. */
+  autofocus?: boolean;
   testId?: string;
 };

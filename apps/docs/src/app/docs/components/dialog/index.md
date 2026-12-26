@@ -44,6 +44,26 @@ row. Each config carries a `value`; clicking a button emits that value through
 (e.g. set `open` to `false`). This is the building block the prompt dialogs below
 use to report which button resolved them.
 
+Set `autofocus: true` on the config of the button that should get the focus when the
+dialog opens. For a question that needs an answer, also set `role="alertdialog"` and
+point `describedBy` at the id of its text, so screen readers read the question and not
+only the title and the focused button:
+
+```html
+<jig-dialog
+  title="Discard changes?"
+  modal
+  role="alertdialog"
+  describedBy="discard-text"
+  [footerButtons]="[
+    { label: 'Discard', value: true },
+    { label: 'Keep editing', value: false, autofocus: true },
+  ]"
+>
+  <p id="discard-text">What you entered is not saved.</p>
+</jig-dialog>
+```
+
 {{ demo: Demo_Dialog_Buttons }}
 
 ### Movable & resizable
@@ -88,7 +108,7 @@ instead of recreating it each time.
 
 `createDialog(injector, config)` spins up a dialog imperatively — handy for
 confirmations and one-off dialogs you don't want to declare in a template. The
-config mirrors the component inputs (`title`, `size`, `modal`, `closeBy`,
+config mirrors the component inputs (`title`, `describedBy`, `role`, `size`, `modal`, `closeBy`,
 `footerButtons`, `content`, `movable`, `resizable`, `fullscreen`), and `content` may be a
 string, a `TemplateRef`, or a component type.
 

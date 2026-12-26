@@ -13,11 +13,15 @@ export type DialogSize = {
   height?: string;
 };
 
+export type DialogRole = 'dialog' | 'alertdialog';
+
 export type DialogConfig<
   T,
   Buttons extends JigActionButtonConfig<T extends PromptDialogBase<any, infer B> ? B : unknown>[],
 > = {
   title?: string;
+  describedBy?: string;
+  role?: DialogRole;
   size?: DialogSize;
   modal?: boolean;
   closeBy?: CloseBy;
