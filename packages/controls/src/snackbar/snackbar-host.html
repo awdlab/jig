@@ -1,5 +1,6 @@
 @for (snackbar of snackbars(); track snackbar.id; let i = $index) {
   <jig-snackbar
+    #item
     [attr.tabindex]="region.tabbableIndex() === i ? 0 : -1"
     [header]="snackbar.header"
     [content]="snackbar.content"
@@ -13,6 +14,6 @@
     [templateContent]="snackbar.contentTemplate"
     [templateHeader]="snackbar.headerTemplate"
     [closable]="!!snackbar.closable"
-    (closed)="removeSnackbar(snackbar.id)"
+    (closed)="removeSnackbar(snackbar.id, item, $event)"
   />
 }

@@ -1,5 +1,6 @@
 import { TemplateRef } from '@angular/core';
 
+import type { NotificationCloseReason, NotificationRef } from '@awdlab/jig/utils-ng';
 import type { CustomColor, IconType } from '@awdlab/jig-custom-types';
 
 export type HeaderTemplateType = {
@@ -26,6 +27,6 @@ export type JigToastOptions = JigToastOptionsMeta & {
   contentTemplate?: TemplateRef<ContentTemplateType>;
 };
 
-export type JigToastRef = {
-  hide: () => void;
-};
+export type JigToastCloseReason = NotificationCloseReason;
+
+export type JigToastRef = NotificationRef;
