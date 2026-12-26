@@ -798,6 +798,54 @@ test.describe('native', () => {
     await calendar.native.expectValue('2025-12-31T17:30:10');
   });
 
+  for (const showTime of [false, true]) {
+    test(`a year typed digit by digit is kept with showTime="${showTime}"`, async ({ page }) => {
+      const handle = await loadComponent(
+        page,
+        {
+          template: `<jig-calendar native="always" [showTime]="inputs().showTime" [min]="inputs().min" [value]="inputs().value" (valueChange)="output('value', $event)" />`,
+          imports: ['calendar'],
+        },
+        {
+          inputs: { showTime, value: new Date(2026, 11, 28, 9, 30), min: new Date(2026, 0, 1) },
+        }
+      );
+      const native = new JigCalendarHarness(page.locator('jig-calendar')).native;
+      const time = showTime ? 'T09:30' : '';
+      await native.expectValue(`2026-12-28${time}`);
+
+      await native.locator.focus();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.type('2027', { delay: 30 });
+      await native.expectValue(`2027-12-28${time}`);
+      await expect
+        .poll(async () => (await handle.getOutputLog())['value']?.at(-1))
+        .toEqual(new Date(2027, 11, 28, 9, 30));
+    });
+  }
+
+  test('a year left half typed goes back to the value', async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `<jig-calendar native="always" [value]="inputs().value" (valueChange)="output('value', $event)" />`,
+        imports: ['calendar'],
+      },
+      { inputs: { value: new Date(2026, 11, 28) } }
+    );
+    const native = new JigCalendarHarness(page.locator('jig-calendar')).native;
+    await native.expectValue('2026-12-28');
+
+    await native.locator.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.type('20', { delay: 30 });
+    await native.locator.blur();
+    await native.expectValue('2026-12-28');
+    expect(await handle.getOutputLog()).toEqual({});
+  });
+
   test('the trigger icon opens the platform picker', async ({ page }) => {
     await loadComponent(page, {
       template: `<jig-calendar native="always" />`,

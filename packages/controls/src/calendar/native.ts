@@ -27,6 +27,11 @@ export function parseNativeDate(text: string | null): Date | null {
   return isNaN(date.getTime()) ? null : date;
 }
 
+/** Whether the year is still being typed: a native field reports `0002`, `0020` and `0202` on the way to `2027`. */
+export function isYearHalfTyped(text: string | null): boolean {
+  return /^0\d{3}-/.test(text ?? '');
+}
+
 /** The native `min` / `max` for the calendar's day bounds: a `datetime-local` spans the whole first and last day. */
 export function nativeBounds(
   min: Date | null,
