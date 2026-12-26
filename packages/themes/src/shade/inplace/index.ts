@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { inplaceStyles as baseInplaceStyles } from '@awdlab/jig-themes/base/inplace';
 import {
   animationTemplate,
   colorsTemplate,
@@ -10,7 +10,7 @@ import { inplaceControlTemplate } from '@awdlab/jig-themes/templates/inplace';
 
 export const inplaceStyles = createThemePart({
   controlTemplate: inplaceControlTemplate,
-  base: baseStyles.inplace,
+  base: baseInplaceStyles,
   dependencies: [sizesTemplate, colorsTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`

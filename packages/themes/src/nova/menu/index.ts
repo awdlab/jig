@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { menuStyles as baseMenuStyles } from '@awdlab/jig-themes/base/menu';
 import {
   animationTemplate,
   colorsTemplate,
@@ -10,7 +10,7 @@ import { menuControlTemplate } from '@awdlab/jig-themes/templates/menu';
 
 export const menuStyles = createThemePart({
   controlTemplate: menuControlTemplate,
-  base: baseStyles.menu,
+  base: baseMenuStyles,
   dependencies: [colorsTemplate, sizesTemplate, animationTemplate],
   root: {
     css: ({ v, c, d }) => css`

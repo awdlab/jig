@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { spinButtonsStyles as baseSpinButtonsStyles } from '@awdlab/jig-themes/base/spin-buttons';
 import { colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { spinButtonsControlTemplate } from '@awdlab/jig-themes/templates/spin-buttons';
 
 export const spinButtonsStyles = createThemePart({
   controlTemplate: spinButtonsControlTemplate,
-  base: baseStyles.spinButtons,
+  base: baseSpinButtonsStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     css: ({ v, c, d }) => css`

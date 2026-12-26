@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { itemViewStyles as baseItemViewStyles } from '@awdlab/jig-themes/base/item-view';
 import { colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { itemViewControlTemplate } from '@awdlab/jig-themes/templates/item-view';
 
 export const itemViewStyles = createThemePart({
   controlTemplate: itemViewControlTemplate,
-  base: baseStyles.itemView,
+  base: baseItemViewStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`

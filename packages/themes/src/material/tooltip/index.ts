@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { tooltipStyles as baseTooltipStyles } from '@awdlab/jig-themes/base/tooltip';
 import {
   animationTemplate,
   colorsTemplate,
@@ -10,7 +10,7 @@ import { tooltipControlTemplate } from '@awdlab/jig-themes/templates/tooltip';
 
 export const tooltipStyles = createThemePart({
   controlTemplate: tooltipControlTemplate,
-  base: baseStyles.tooltip,
+  base: baseTooltipStyles,
   dependencies: [animationTemplate, colorsTemplate, fontTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`

@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { toggleButtonStyles as baseToggleButtonStyles } from '@awdlab/jig-themes/base/toggle-button';
 import {
   animationTemplate,
   colorsTemplate,
@@ -11,7 +11,7 @@ import { toggleButtonControlTemplate } from '@awdlab/jig-themes/templates/toggle
 
 export const toggleButtonStyles = createThemePart({
   controlTemplate: toggleButtonControlTemplate,
-  base: baseStyles.toggleButton,
+  base: baseToggleButtonStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     css: ({ v, c, d }) => css`

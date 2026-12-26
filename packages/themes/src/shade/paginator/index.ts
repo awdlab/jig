@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { paginatorStyles as basePaginatorStyles } from '@awdlab/jig-themes/base/paginator';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { paginatorControlTemplate } from '@awdlab/jig-themes/templates/paginator';
 
 export const paginatorStyles = createThemePart({
   controlTemplate: paginatorControlTemplate,
-  base: baseStyles.paginator,
+  base: basePaginatorStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     css: ({ c, d, v }) => css`

@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { boardStyles as baseBoardStyles } from '@awdlab/jig-themes/base/board';
 import {
   animationTemplate,
   colorsTemplate,
@@ -13,7 +13,7 @@ import { boardControlTemplate } from '@awdlab/jig-themes/templates/board';
 
 export const boardStyles = createThemePart({
   controlTemplate: boardControlTemplate,
-  base: baseStyles.board,
+  base: baseBoardStyles,
   dependencies: [animationTemplate, colorsTemplate, fontTemplate, shadowTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`
