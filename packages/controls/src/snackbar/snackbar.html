@@ -8,7 +8,7 @@
       [ngTemplateOutletContext]="{
         header: header(),
         closable: !!closable(),
-        closeSnackbar: close.bind(this),
+        closeSnackbar: close.bind(this, 'dismiss'),
       }"
     ></ng-container>
   } @else {
@@ -37,7 +37,7 @@
 @if (actions()?.length || (!templateHeader() && closable())) {
   <div [ptInt]="this" [ptClass]="'actions'">
     @for (action of actions(); track $index) {
-      <jig-action-button [config]="action" (clicked)="close()" />
+      <jig-action-button [config]="action" (clicked)="close('action')" />
     }
     @if (!templateHeader() && closable()) {
       <button
@@ -47,7 +47,7 @@
         [ptInt]="this"
         [ptClass]="'close-button'"
         [attr.aria-label]="i18n['snackbar_close']()"
-        (click)="close()"
+        (click)="close('dismiss')"
       >
         <jig-icon [defaultIcon]="'snackbar-close'" [icon]="iconClose()" [attr.aria-hidden]="true" />
       </button>

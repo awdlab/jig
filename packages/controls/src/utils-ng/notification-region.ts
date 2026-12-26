@@ -1,5 +1,7 @@
 import { signal } from '@angular/core';
 
+import { getFocusable } from './focus-trap';
+
 /**
  * An item managed by a {@link NotificationRegionController} — a single snackbar or
  * toast. The controller drives focus and timer state through this narrow contract.
@@ -31,6 +33,8 @@ export class NotificationRegionController<T extends NotificationRegionItem> {
   private readonly _host: HTMLElement;
   private readonly _items: () => readonly T[];
   private readonly _reversed: boolean;
+  /** The element outside the region that had the focus last, followed by its ancestors. */
+  private _outsideFocus: HTMLElement[] = [];
 
   /** The item index currently exposed to the Tab sequence (roving tabindex). */
   public readonly activeIndex = signal(0);
@@ -44,6 +48,7 @@ export class NotificationRegionController<T extends NotificationRegionItem> {
     this._host = host;
     this._items = items;
     this._reversed = reversed;
+    this.rememberFocus(document.activeElement);
   }
 
   /**
@@ -113,6 +118,41 @@ export class NotificationRegionController<T extends NotificationRegionItem> {
     }
     for (const item of this._items()) {
       item.regionResume();
+    }
+  }
+
+  /** Document-level handler: remembers where the focus was before it came into the region. */
+  public handleGlobalFocusIn(event: FocusEvent): void {
+    this.rememberFocus(event.target as Element);
+  }
+
+  /**
+   * Moves the focus out of a notification that is about to close: to the last focused element outside the
+   * region or, when that is gone, to the first focusable element of its closest remaining ancestor.
+   */
+  public returnFocus(item: HTMLElement): void {
+    const [last, ...ancestors] = this._outsideFocus;
+    const targets = function* () {
+      yield last;
+      for (const ancestor of ancestors) {
+        yield ancestor.isConnected ? getFocusable(ancestor)[0] : undefined;
+      }
+    };
+    for (const target of targets()) {
+      if (!item.contains(document.activeElement)) {
+        return;
+      }
+      target?.focus();
+    }
+  }
+
+  private rememberFocus(element: Element | null): void {
+    if (!element || element === document.body || this._host.contains(element)) {
+      return;
+    }
+    this._outsideFocus = [];
+    for (let el: Element | null = element; el && el !== document.body; el = el.parentElement) {
+      this._outsideFocus.push(el as HTMLElement);
     }
   }
 

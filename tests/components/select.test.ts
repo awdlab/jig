@@ -449,16 +449,17 @@ test('Enter opens and closes popover', async ({ page }) => {
   await select.expectOpened(false);
 });
 
-test('arrow keys do not change value when popover is closed', async ({ page }) => {
+test('arrow keys on a closed list open it without changing the value', async ({ page }) => {
   await setupKeyboard(page);
   const select = new JigSelectHarness(page.locator('jig-select').first());
 
   await select.combobox.focus();
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowUp');
-
-  await select.expectOpened(false);
+  for (const key of ['ArrowDown', 'ArrowUp', 'Alt+ArrowDown', 'Space']) {
+    await page.keyboard.press(key);
+    await select.expectOpened(true);
+    await page.keyboard.press('Escape');
+    await select.expectOpened(false);
+  }
   await expect(select.input).toHaveText(/^[\s​]*$/);
 });
 
@@ -510,9 +511,7 @@ test('Enter re-opens popover after selecting an item', async ({ page }) => {
   await select.expectOpened(true);
 });
 
-test('arrow keys do not change value when popover is closed after prior selection', async ({
-  page,
-}) => {
+test('arrow keys do not change the value after a prior selection', async ({ page }) => {
   await setupKeyboard(page);
   const select = new JigSelectHarness(page.locator('jig-select').first());
 
@@ -1083,3 +1082,172 @@ test.describe('popup position', () => {
     });
   }
 });
+
+test.describe('typeahead', () => {
+  const options = ['Alpha', 'New York', 'New Zealand', 'Norway'].map(label => ({
+    label,
+    value: label,
+  }));
+  const highlighted = (page: Page) => page.locator('[role="option"][class*="highlighted"]');
+
+  test('typing opens the list and moves the highlight, spaces included', async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `<jig-select label="Place" [options]="inputs().options" (valueChange)="output('value', $event)" />`,
+        imports: ['select'],
+      },
+      { inputs: { options } }
+    );
+    const select = new JigSelectHarness(page.locator('jig-select'));
+    await select.combobox.focus();
+
+    await page.keyboard.type('new z');
+    await select.expectOpened(true);
+    await expect(highlighted(page)).toHaveText('New Zealand');
+    await expect(select.combobox).toHaveAttribute('aria-activedescendant', /New Zealand$/);
+    expect((await handle.getOutputLog())['value']).toBeUndefined();
+
+    await page.keyboard.press('Enter');
+    await select.expectOpened(false);
+    await select.expectSelectedItemText('New Zealand');
+
+    await page.waitForTimeout(600);
+    await page.keyboard.type('nn');
+    await expect(highlighted(page)).toHaveText('New York');
+  });
+
+  test('typing in an editable select stays text', async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `<jig-select label="Place" [editable]="true" [options]="inputs().options" />`,
+        imports: ['select'],
+      },
+      { inputs: { options } }
+    );
+    const select = new JigSelectHarness(page.locator('jig-select'));
+    await select.inputEditable.focus();
+    await page.keyboard.press('ArrowDown');
+    await select.expectOpened(true);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.type('New Y');
+    await select.inputEditable.expectValue('New Y');
+  });
+});
+
+test.describe('filter focus', () => {
+  const template = `
+    <div style="height: 1200px"></div>
+    <jig-input-field style="width: 240px">
+      <jig-select label="Country" [options]="inputs().options" [filter]="true" (valueChange)="output('value', $event)" />
+    </jig-input-field>
+    <div style="height: 1200px"></div>`;
+  const io = { inputs: { options: exampleData.items.flatPreformatted } };
+
+  for (const opening of ['mouse', 'keyboard'] as const) {
+    test(`typing filters right after opening by ${opening}`, async ({ page }) => {
+      const handle = await loadComponent(page, { template, imports: ['select', 'inputField'] }, io);
+      const select = new JigSelectHarness(page.locator('jig-select'));
+      const filter = select.filter.children.input;
+      const open = async () => {
+        if (opening === 'mouse') {
+          await select.icon.click();
+        } else {
+          await page.keyboard.press('Enter');
+        }
+        await select.expectOpened(true);
+      };
+      await select.combobox.focus();
+      const scrollY = await page.evaluate(() => window.scrollY);
+      expect(scrollY).toBeGreaterThan(0);
+
+      await open();
+      await expect(filter.locator).toBeFocused();
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+
+      await page.keyboard.type('ger');
+      await select.listBox.scroller.expectItemsTexts(['Nigeria', 'Algeria', 'Germany']);
+      await page.keyboard.press('ArrowDown');
+      await expect(filter.locator).toHaveAttribute('aria-activedescendant', /.+/);
+
+      // The highlighted option leaves the list, so Enter must not pick it.
+      await page.keyboard.type('m');
+      await select.listBox.scroller.expectItemsTexts(['Germany']);
+      await expect(filter.locator).not.toHaveAttribute('aria-activedescendant');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await select.expectOpened(false);
+      await expect(select.combobox).toBeFocused();
+      await select.expectSelectedItemText('Germany');
+      expect((await handle.getOutputLog())['value']).toHaveLength(1);
+
+      await open();
+      await expect(filter.locator).toBeFocused();
+      await page.keyboard.press('Escape');
+      await select.expectOpened(false);
+      await expect(select.combobox).toBeFocused();
+
+      await open();
+      await select.clickItemByText('Germany');
+      await expect(select.combobox).toBeFocused();
+    });
+  }
+
+  test('inside a popover the combobox gets the focus back too', async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `
+          <button #anchor (click)="popover.show()">Open</button>
+          <jig-popover #popover [anchor]="anchor">
+            <jig-select label="Country" [options]="inputs().options" [filter]="true" />
+          </jig-popover>`,
+        imports: ['select', 'popover'],
+      },
+      io
+    );
+    const select = new JigSelectHarness(page.locator('jig-select'));
+    await page.locator('button').first().click();
+    await select.open();
+    await expect(select.filter.children.input.locator).toBeFocused();
+    await page.keyboard.press('Escape');
+    await select.expectOpened(false);
+    await expect(select.combobox).toBeFocused();
+  });
+
+  test('a touch does not focus the filter field', async ({ page }) => {
+    await loadComponent(page, { template, imports: ['select', 'inputField'] }, io);
+    const select = new JigSelectHarness(page.locator('jig-select'));
+    await select.icon.evaluate(el =>
+      el.dispatchEvent(new PointerEvent('click', { pointerType: 'touch', bubbles: true }))
+    );
+    await select.expectOpened(true);
+    await expect(select.combobox).toBeFocused();
+  });
+});
+
+for (const virtual of [false, true]) {
+  test(`every opening shows the selected option${virtual ? ' of a virtual list' : ''}`, async ({
+    page,
+  }) => {
+    const options = Array.from({ length: 100 }, (_, i) => ({ label: `Option ${i}`, value: i }));
+    const handle = await loadComponent(
+      page,
+      {
+        template: `<jig-select label="Option" [options]="inputs().options" [value]="inputs().value" [virtual]="inputs().virtual" [itemHeight]="34" />`,
+        imports: ['select'],
+      },
+      { inputs: { options, virtual, value: 99 } }
+    );
+    const select = new JigSelectHarness(page.locator('jig-select'));
+    for (const value of [99, 0, 60]) {
+      await handle.setInputs({ value });
+      await select.open();
+      const option = select.listBox.scroller.getItemByText(`Option ${value}`).first();
+      await expect(option).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Escape');
+      await select.expectOpened(false);
+    }
+  });
+}

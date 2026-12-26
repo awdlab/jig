@@ -1,8 +1,10 @@
 import {
+  afterRenderEffect,
   booleanAttribute,
   ChangeDetectorRef,
   Component,
   computed,
+  DOCUMENT,
   ElementRef,
   inject,
   Injector,
@@ -29,6 +31,9 @@ import { popoverControlTemplate } from '@awdlab/jig-themes/templates/popover';
 import { PopoverTemplates } from './popover-templates';
 
 import type { PopoverOptions } from './types';
+
+/** The anchor of each popover that has been shown, by its wrapper element. */
+const anchors = new WeakMap<Element, Anchor>();
 
 /**
  * @category control
@@ -76,6 +81,12 @@ export class JigPopover extends PopoverTemplates implements Openable {
    * @default any
    */
   public readonly closeBy = input<PopoverCloseBy>('any');
+  /**
+   * Closes the popover when the focus moves from it or its {@link anchor} to another element, which keeps the focus.
+   * Popovers and menus opened from inside count as part of it.
+   * @default false
+   */
+  public readonly closeOnFocusLeave = input(false, { transform: booleanAttribute });
 
   protected readonly _content = viewChild.required<ElementRef<HTMLElement>>('content');
 
@@ -126,7 +137,10 @@ export class JigPopover extends PopoverTemplates implements Openable {
       this._positioned.set(false);
       this._cdr.detectChanges();
     },
-    onBeforeShow: () => this._autoPos()?.start(),
+    onBeforeShow: () => {
+      anchors.set(this._popover(), this.anchor());
+      this._autoPos()?.start();
+    },
     onClosing: () => this._autoPos()?.stop(),
   });
 
@@ -134,6 +148,45 @@ export class JigPopover extends PopoverTemplates implements Openable {
   protected readonly isFullyClosed = this._lifecycle.isFullyClosed;
   /** `true` while the exit animation is still running. */
   protected readonly isClosing = computed(() => this._lifecycle.phase() === 'closing');
+
+  constructor() {
+    super();
+    const document = inject(DOCUMENT);
+    afterRenderEffect(onCleanup => {
+      if (!this.closeOnFocusLeave() || !this.open()) {
+        return;
+      }
+      let wasInside = this.containsFocus(document.activeElement);
+      // A window that loses and regains the focus fires `focusin` on the same element, so only a move from inside counts.
+      const onFocusIn = (event: FocusEvent) => {
+        const isInside = this.containsFocus(event.target as Element);
+        if (wasInside && !isInside) {
+          this.hide();
+        }
+        wasInside = isInside;
+      };
+      document.addEventListener('focusin', onFocusIn);
+      onCleanup(() => document.removeEventListener('focusin', onFocusIn));
+    });
+  }
+
+  /** Whether `element` is in the popover, its anchor, or a popover anchored in one of them. */
+  private containsFocus(element: Element | null): boolean {
+    let current = element;
+    while (current) {
+      const anchor = untracked(this.anchor);
+      if (
+        untracked(this._popover).contains(current) ||
+        (anchor instanceof Element && anchor.contains(current))
+      ) {
+        return true;
+      }
+      const popover: Element | null = current.closest('[popover]');
+      const next: Anchor | null | undefined = popover && anchors.get(popover);
+      current = next instanceof Element ? next : null;
+    }
+    return false;
+  }
 
   /**
    * Opens the popover. Alternatively, you can also set the {@link open} input to `true`.

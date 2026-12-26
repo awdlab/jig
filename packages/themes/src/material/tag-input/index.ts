@@ -60,7 +60,7 @@ export const tagInputStyles = createThemePart({
           outline-offset: 1px;
         }
       }
-      ${c('field')}:has(${d('input', 'root')}:disabled) {
+      ${c('field')}:has(${d('input')}:disabled) {
         ${c('tag')} {
           border-color: ${v('color.disabled.border')};
           color: ${v('color.disabled.text')};

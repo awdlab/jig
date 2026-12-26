@@ -1,5 +1,6 @@
 @for (toast of toasts(); track toast.id; let i = $index) {
   <jig-toast
+    #item
     [attr.tabindex]="region.tabbableIndex() === i ? 0 : -1"
     [header]="toast.header"
     [content]="toast.content"
@@ -9,6 +10,6 @@
     [templateContent]="toast.contentTemplate"
     [templateHeader]="toast.headerTemplate"
     [closable]="!!toast.closable"
-    (closed)="removeToast(toast.id)"
+    (closed)="removeToast(toast.id, item, $event)"
   />
 }

@@ -662,6 +662,33 @@ test('suggestion callback', async ({ page }) => {
   });
 });
 
+test('a slow suggestion callback does not report an empty list while it loads', async ({
+  page,
+}) => {
+  await load(page, {
+    suggestions: evalValue(`text => {
+      window.__statuses ??= [];
+      if (!window.__observer) {
+        window.__observer = new MutationObserver(() =>
+          window.__statuses.push(
+            [...document.querySelectorAll('jig-list-box [role="status"]')].map(el => el.textContent).join('')
+          )
+        );
+        window.__observer.observe(document.body, { childList: true, subtree: true });
+      }
+      return new Promise(resolve =>
+        setTimeout(() => resolve(['leek', 'lemon'].filter(o => o.startsWith(text))), 400)
+      );
+    }`),
+  });
+  const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+
+  await tags.type('le');
+  await expect(tags.dropdown.listBox.item).toHaveCount(2);
+  const statuses: string[] = await page.evaluate(() => (window as any).__statuses);
+  expect(statuses.filter(Boolean)).toEqual([]);
+});
+
 // The `tagCount` / `tagLength` validators, driven through a signal form. The
 // bounds are read when the form is built, so each case loads its own component.
 test('signal-forms validators', async ({ page }) => {

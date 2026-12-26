@@ -891,6 +891,47 @@ test('field in a labelled input field', async ({ page }) => {
   await expectNoA11yViolations(page);
 });
 
+test('the popover closes when the focus leaves it, not for its own popups', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(WEEKLY) }, { field: true });
+  const touched = async () => (await handle.getOutputLog())['touched'];
+  await recurrence.open();
+
+  await recurrence.interval.focus();
+  await recurrence.start.trigger.click();
+  await recurrence.start.nextButton.focus();
+  await expect(recurrence.start.nextButton).toBeFocused();
+  await recurrence.expectOpened();
+
+  await page.evaluate(() => {
+    const next = document.createElement('input');
+    document.body.append(next);
+    next.focus();
+  });
+  await recurrence.expectOpened(false);
+  await expect.poll(touched).toEqual([true]);
+});
+
+test('the popover scrolls in a low window', async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 400 });
+  const { recurrence } = await load(
+    page,
+    { value: evalValue(`({ start: ${START}, freq: 'monthly', byMonthDay: 16 })`) },
+    { field: true }
+  );
+  await recurrence.locator.evaluate(el => (el.style.marginTop = '150px'));
+  await recurrence.open();
+
+  const popover = recurrence.locator.locator('[popover]');
+  await expect
+    .poll(async () => {
+      const box = (await popover.boundingBox())!;
+      return box.y >= 0 && box.y + box.height <= 400;
+    })
+    .toBe(true);
+  await recurrence.preview.scrollIntoViewIfNeeded();
+  await expect(recurrence.preview).toBeInViewport({ ratio: 0.95 });
+});
+
 test('the unit agrees with the interval', async ({ page }) => {
   const { handle, recurrence } = await load(page, { value: evalValue(WEEKLY) });
   const word = page.locator('[id$="_every"]');

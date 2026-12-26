@@ -264,3 +264,91 @@ for (const { name, button, width, placement, check } of GAP_CASES) {
     check(box.x, 400 - box.x - box.width);
   });
 }
+
+test('closeOnFocusLeave closes once the focus moves out, and leaves it there', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <button #anchor (click)="popover.toggle()">Open</button>
+      <jig-popover #popover [anchor]="anchor" closeBy="none" closeOnFocusLeave>
+        <input #inside aria-label="Inside" (focus)="nested.show()" />
+      </jig-popover>
+      <jig-popover #nested [anchor]="inside" closeBy="none">
+        <input aria-label="Nested" />
+      </jig-popover>
+      <input aria-label="Next" style="display: block; margin-top: 200px" />
+    `,
+    imports: ['popover'],
+  });
+  const popover = new JigPopoverHarness(page.locator('jig-popover').first());
+  const inside = page.getByLabel('Inside');
+
+  await page.getByRole('button', { name: 'Open' }).focus();
+  await page.keyboard.press('Enter');
+  await popover.expectOpened();
+
+  for (const target of [
+    inside,
+    page.getByLabel('Nested'),
+    page.getByRole('button', { name: 'Open' }),
+    inside,
+  ]) {
+    await expect(target).toBeVisible();
+    await target.focus();
+    await expect(target).toBeFocused();
+    await popover.expectOpened();
+  }
+
+  // What the browser does when the window loses the focus: no element gets it.
+  await inside.blur();
+  await popover.expectOpened();
+
+  await page.getByLabel('Next').focus();
+  await expect(inside).toBeHidden();
+  await expect(page.getByLabel('Next')).toBeFocused();
+});
+
+test('without closeOnFocusLeave the popover stays open when the focus leaves', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <button #anchor (click)="popover.toggle()">Open</button>
+      <jig-popover #popover [anchor]="anchor"><input aria-label="Inside" /></jig-popover>
+      <input aria-label="Next" style="display: block; margin-top: 200px" />
+    `,
+    imports: ['popover'],
+  });
+  const popover = new JigPopoverHarness(page.locator('jig-popover').first());
+  await page.getByRole('button', { name: 'Open' }).click();
+  await popover.expectOpened();
+  await expect(page.getByLabel('Inside')).toBeVisible();
+  await page.getByLabel('Inside').focus();
+  await page.getByLabel('Next').focus();
+  await expect(page.getByLabel('Next')).toBeFocused();
+  await popover.expectOpened();
+});
+
+test('returns the focus when it is destroyed while open', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <button #anchor>Open</button>
+        @if (inputs().visible) {
+          <jig-popover #popover [anchor]="anchor" [open]="inputs().open">
+            <input aria-label="Inside" />
+          </jig-popover>
+        }
+      `,
+      imports: ['popover'],
+    },
+    { inputs: { visible: true, open: false } }
+  );
+  const opener = page.getByRole('button', { name: 'Open' });
+  await opener.focus();
+  await handle.setInputs({ visible: true, open: true });
+  await expect(page.getByLabel('Inside')).toBeVisible();
+  await page.getByLabel('Inside').focus();
+  await expect(page.getByLabel('Inside')).toBeFocused();
+  await handle.setInputs({ visible: false, open: true });
+  await expect(page.locator('jig-popover')).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});

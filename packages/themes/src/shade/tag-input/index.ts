@@ -57,7 +57,7 @@ export const tagInputStyles = createThemePart({
         }
       }
       /* A disabled tag keeps only its border, so it doesn't read as an active chip. */
-      ${c('field')}:has(${d('input', 'root')}:disabled) ${c('tag')} {
+      ${c('field')}:has(${d('input')}:disabled) ${c('tag')} {
         background: transparent;
         color: ${v('color.muted.foreground')};
       }

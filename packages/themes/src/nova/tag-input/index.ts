@@ -60,7 +60,7 @@ export const tagInputStyles = createThemePart({
       }
       /* A disabled field's background is the same grey the tag fill uses, which
          would swallow the outline — drop the fill and keep the border. */
-      ${c('field')}:has(${d('input', 'root')}:disabled) {
+      ${c('field')}:has(${d('input')}:disabled) {
         ${c('tag')} {
           background: transparent;
           border-color: ${v('color.disabled.border')};

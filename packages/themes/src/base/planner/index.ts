@@ -51,7 +51,7 @@ export const plannerStyles = createThemePart({
       /* Time grid: one scroll container, sticky head and gutter. */
       ${c('time-grid')} {
         --_cols: var(--_planner-columns, 7);
-        --_template: var(--jig-planner-gutter)
+        --_template: max-content
           repeat(
             var(--_cols),
             minmax(var(--_planner-column-min, var(--jig-planner-column-min)), 1fr)
@@ -63,6 +63,10 @@ export const plannerStyles = createThemePart({
         overscroll-behavior: contain;
         display: flex;
         flex-direction: column;
+        /* a sideways swipe would page the browser's history */
+        &:not([data-scrolls-sideways]) {
+          touch-action: pan-y pinch-zoom;
+        }
       }
       ${c('time-head')} {
         flex: none;
@@ -139,6 +143,9 @@ export const plannerStyles = createThemePart({
         display: flex;
         align-items: flex-start;
         justify-content: flex-end;
+        /* the sizer sets the gutter's width, in the head as in the body */
+        width: 0;
+        min-width: 100%;
       }
       ${c('all-day-body')} {
         grid-column: 2 / -1;
@@ -183,6 +190,27 @@ export const plannerStyles = createThemePart({
         transform: translateY(-50%);
         white-space: nowrap;
         line-height: 1;
+      }
+      /* The gutter is as wide as its longest label; the head and the body each hold a copy. */
+      ${c('gutter-sizer')} {
+        grid-column: 1;
+        grid-row: 1;
+        display: grid;
+        height: 0;
+        min-width: var(--jig-planner-gutter);
+        overflow: hidden;
+        visibility: hidden;
+        & > * {
+          position: static;
+          transform: none;
+          min-width: 0;
+        }
+        & > ${c('all-day-label')} {
+          width: min-content;
+        }
+        & > ${c('time-label')} {
+          padding-inline: 0.25rem 0.5rem;
+        }
       }
       ${c('day-column')} {
         grid-row: 1;
@@ -232,7 +260,7 @@ export const plannerStyles = createThemePart({
       }
 
       /* Month view */
-      ${d('swipe-view', 'root')} {
+      ${d('swipe-view')} {
         --jig-swipe-view-duration: var(--jig-planner-swipe-duration);
         --jig-swipe-view-easing: var(--jig-planner-swipe-easing);
         flex: 1 1 auto;
@@ -357,8 +385,10 @@ export const plannerStyles = createThemePart({
         gap: 2px;
         min-width: 12rem;
         max-height: 20rem;
+        max-width: min(20rem, 100vw - 2rem);
         overflow: auto;
         & > ${c('item')} {
+          flex: none;
           position: relative;
         }
       }
@@ -541,6 +571,19 @@ export const plannerStyles = createThemePart({
       }
       ${c('item')}[data-placement='timed'] {
         min-height: 1.125rem;
+      }
+      /* The title of an item that runs past its day stays below the sticky head while the item scrolls by. */
+      ${c('item')}[data-placement='timed']:is(
+      [data-continues-before],
+      [data-continues-after]
+      ):not([data-compact]) {
+        overflow: clip;
+        ${c('item-content')} {
+          position: sticky;
+          top: var(--_planner-head-height, 0px);
+          align-self: flex-start;
+          max-height: 100%;
+        }
       }
       ${c('item')}[data-placement='timed'] ${c('item-title')} {
         white-space: normal;

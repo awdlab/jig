@@ -92,6 +92,8 @@ export class OverlayLifecycle {
   private readonly _options: OverlayLifecycleOptions;
   private readonly _phase = signal<OverlayPhase>('closed');
   private _destroyed = false;
+  /** The element that had the focus before the overlay opened, while it is open. */
+  private _opener: Element | null = null;
 
   /** Current phase. */
   public readonly phase = this._phase.asReadonly();
@@ -109,7 +111,10 @@ export class OverlayLifecycle {
 
     const injector = options.injector;
     const destroyRef = injector?.get(DestroyRef) ?? inject(DestroyRef);
-    destroyRef.onDestroy(() => (this._destroyed = true));
+    destroyRef.onDestroy(() => {
+      this._destroyed = true;
+      this.returnFocusOnDestroy();
+    });
 
     // Follows the open predicate or `open` model untracked, so phase writes in show/hide cannot re-run the effect.
     const isOpen = options.openWhen ?? options.control?.open;
@@ -129,6 +134,7 @@ export class OverlayLifecycle {
     if (this._destroyed || this.isOpen()) {
       return;
     }
+    this._opener = document.activeElement;
     this._phase.set('opening');
     // Sync the model now, not once the (possibly deferred) show lands — the effect that
     // follows the model would otherwise see a stale `false` and close this straight back.
@@ -238,6 +244,7 @@ export class OverlayLifecycle {
 
   /** Phase entered `closing`: sync the control's model and emit `closing`. */
   private startClosing(silent: boolean): void {
+    this._opener = null;
     this.notify(() => {
       const control = this._options.control;
       control?.open.set(false);
@@ -310,6 +317,23 @@ export class OverlayLifecycle {
         )
         .map(animation => animation.finished);
       void Promise.allSettled(pending).then(finish);
+    });
+  }
+
+  /** The browser returns the focus when an overlay is hidden, but not when its element is removed while open. */
+  private returnFocusOnDestroy(): void {
+    const opener = this._opener as HTMLElement | null;
+    this._opener = null;
+    if (!opener || ['hint', 'manual'].includes(untracked(this._options.mode))) {
+      return;
+    }
+    const element = untracked(this._element);
+    // Waits for the removal, and leaves a focus that the app has set meanwhile alone.
+    queueMicrotask(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || element?.contains(active)) {
+        opener.focus();
+      }
     });
   }
 
