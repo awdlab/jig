@@ -24,6 +24,12 @@ export const drawerStyles = createThemePart({
         display: flex;
         align-items: center;
         justify-content: space-between;
+        > button {
+          flex-shrink: 0;
+        }
+      }
+      ${c('default-header-text')} {
+        overflow-wrap: anywhere;
       }
       ${c('footer')} {
         width: 100%;

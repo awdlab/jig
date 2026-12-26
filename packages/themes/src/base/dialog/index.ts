@@ -26,7 +26,15 @@ export const dialogStyles = createThemePart({
         align-items: center;
         justify-content: space-between;
       }
+      ${c('default-header')} {
+        overflow-wrap: anywhere;
+      }
+      ${c('close-button')} {
+        flex-shrink: 0;
+      }
       ${c('content')} {
+        /* Contains absolutely positioned content, which would otherwise scroll the dialog itself. */
+        position: relative;
         overflow: auto;
         /* Ensure overflowing outlines are visible in the content */
         margin: -4px;
@@ -37,6 +45,7 @@ export const dialogStyles = createThemePart({
       }
       ${c('default-footer')} {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: flex-end;
       }
