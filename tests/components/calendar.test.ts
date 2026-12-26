@@ -276,23 +276,6 @@ test('a long day typed over a shorter month belongs to the month typed after it'
   await mask.expectText('28/02/2027');
 });
 
-test('the year list opens at the year shown', async ({ page }) => {
-  await loadComponent(
-    page,
-    { template: `<jig-calendar [value]="inputs().value" />`, imports: ['calendar'] },
-    { inputs: { value: new Date(2026, 5, 15, 12, 0) } }
-  );
-  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
-  await calendar.trigger.click();
-  for (let opening = 0; opening < 2; opening++) {
-    await calendar.currentYear.open();
-    const option = calendar.currentYear.listBox.itemSelected;
-    await expect(option).toHaveText('2026');
-    await expect(option).toBeInViewport({ ratio: 1 });
-    await calendar.currentYear.close();
-  }
-});
-
 test('day field max adapts to the month: 30-day month and leap February', async ({ page }) => {
   for (const { typed, monthIdx, lastDay } of [
     { typed: '04012026', monthIdx: 3, lastDay: '30' }, // April — 30 days

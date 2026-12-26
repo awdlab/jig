@@ -16,6 +16,20 @@ class Host {
   public readonly f = form(this.model);
 }
 
+@Component({
+  imports: [JigMaskInput],
+  template: `<jig-mask-input mask="timeShort" [value]="time()" (valueChange)="onChange($event)" />`,
+})
+class OneWayHost {
+  public readonly time = signal('09:30');
+
+  public onChange(value: string | null): void {
+    if (value) {
+      this.time.set(value);
+    }
+  }
+}
+
 it('writes a completed mask to a signal-forms field before the event ends', () => {
   TestBed.configureTestingModule({
     providers: [provideJigControls({ theme: { preset: nova }, disableAnimations: true })],
@@ -36,4 +50,29 @@ it('writes a completed mask to a signal-forms field before the event ends', () =
 
   proxy.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace' }));
   expect(model().time).toBeNull();
+});
+
+it('keeps what was typed before a one-way binding hands the previous value back', () => {
+  TestBed.configureTestingModule({
+    providers: [provideJigControls({ theme: { preset: nova }, disableAnimations: true })],
+  });
+  const fixture = TestBed.createComponent(OneWayHost);
+  fixture.autoDetectChanges();
+  const proxy = fixture.nativeElement.querySelector('input') as HTMLInputElement;
+  const { time } = fixture.componentInstance;
+  const type = (digits: string) => {
+    for (const data of digits) {
+      proxy.dispatchEvent(new InputEvent('beforeinput', { data, cancelable: true }));
+    }
+    TestBed.tick();
+  };
+
+  type('104');
+  expect(time()).toBe('10:30');
+  type('5');
+  expect(time()).toBe('10:45');
+
+  time.set('10:30');
+  TestBed.tick();
+  expect(fixture.nativeElement.textContent).not.toContain('45');
 });
