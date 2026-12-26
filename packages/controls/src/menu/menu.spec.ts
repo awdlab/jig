@@ -125,6 +125,11 @@ describe('jig-menu toggle', () => {
     expect(document.activeElement).toBe(items[2]);
     press('ArrowUp');
     expect(document.activeElement).toBe(items[0]);
+
+    press('Home');
+    expect(document.activeElement).toBe(items[0]);
+    press('End');
+    expect(document.activeElement).toBe(items[2]);
   });
 
   it('marks checkable items with their role and state', async () => {

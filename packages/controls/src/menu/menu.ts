@@ -278,6 +278,9 @@ export class JigMenu extends MenuTemplates implements Openable {
         currentIndex = 0;
       }
       enabledItems[currentIndex]?.focus();
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault();
+      enabledItems.at(event.key === 'Home' ? 0 : -1)?.focus();
     } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       // Submenus nest along the inline axis: away from the parent opens, back closes.
       const step = inlineArrowStep(event.currentTarget as Element, event.key);
