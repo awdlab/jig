@@ -33,6 +33,27 @@ const GLYPHS: Record<string, string> = {
   end: '↘',
 };
 
+/** Keys that have a name of their own; the arrows and single characters look the same everywhere. */
+const NAMED_KEYS = [
+  'ctrl',
+  'alt',
+  'shift',
+  'meta',
+  'enter',
+  'escape',
+  'tab',
+  'space',
+  'backspace',
+  'delete',
+  'pageup',
+  'pagedown',
+  'home',
+  'end',
+] as const;
+
+/** A key `formatShortcut` can write by name instead of as a glyph. */
+export type ShortcutKeyName = (typeof NAMED_KEYS)[number];
+
 /** Display order of the modifier glyphs. */
 const MODIFIER_ORDER = ['ctrl', 'alt', 'shift', 'mod', 'meta'];
 
@@ -134,9 +155,18 @@ function modGlyph(): string {
   return isMacPlatform() ? '⌘' : '⌃';
 }
 
-/** Renders a shortcut as glyphs, e.g. `mod+shift+a` → `⇧⌘A` on macOS, `⇧⌃A` elsewhere. */
-export function formatShortcut(shortcut: string): string {
+/**
+ * Renders a shortcut as glyphs, e.g. `mod+shift+a` → `⇧⌘A` on macOS, `⇧⌃A` elsewhere. With
+ * `keyName`, platforms other than macOS get key names instead: `Ctrl Shift A`.
+ */
+export function formatShortcut(
+  shortcut: string,
+  keyName?: (key: ShortcutKeyName) => string
+): string {
   const tokens = tokenize(shortcut);
+  if (keyName && !isMacPlatform()) {
+    return formatKeyNames(tokens, keyName);
+  }
   const modifiers = MODIFIER_ORDER.filter(token => tokens.includes(token))
     .map(token => (token === 'mod' ? modGlyph() : GLYPHS[token]))
     .filter(notNullish);
@@ -167,6 +197,20 @@ export function ariaKeyShortcuts(shortcut: string): string {
       return ARIA_KEY_NAMES[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
     })
     .join('+');
+}
+
+function formatKeyNames(tokens: string[], keyName: (key: ShortcutKeyName) => string): string {
+  const resolved = tokens.map(token => (token === 'mod' ? 'ctrl' : token));
+  const key = resolved.filter(token => !MODIFIER_ORDER.includes(token)).pop() ?? '';
+  return [...MODIFIER_ORDER.filter(token => resolved.includes(token)), key]
+    .filter(Boolean)
+    .map(token => {
+      const name = NAMED_KEYS.find(
+        named => named === (KEY_ALIASES[token] ?? token) || named === token
+      );
+      return name ? keyName(name) : formatKey(token);
+    })
+    .join(' ');
 }
 
 function formatKey(key: string): string {

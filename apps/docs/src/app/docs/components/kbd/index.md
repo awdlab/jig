@@ -17,6 +17,21 @@ everywhere else — so the keycap never names a key the combo does not use.
 
 {{ demo: Demo_Kbd_Base }}
 
+### Key names
+
+Set `keyNames` to show the names printed on Windows and Linux keyboards instead: `Ctrl Shift A`, or
+`Strg Umschalt A` in German. The names come from the [translations](/guides/i18n). macOS keeps the
+glyphs, and arrows stay arrows everywhere.
+
+{{ demo: Demo_Kbd_KeyNames }}
+
+Action buttons and the command palette render their shortcuts themselves. To switch those as well,
+set the default for the whole app; `keyNames` on a single `jig-kbd` overrides it.
+
+```ts
+provideJigControls({ defaults: { kbd: { keyNames: true } } });
+```
+
 ### Handling a shortcut
 
 `[jigKeyboardShortcut]` takes an array of `{ shortcut, callback }` and fires only

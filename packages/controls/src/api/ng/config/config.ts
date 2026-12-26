@@ -73,6 +73,10 @@ export type JigConfig = {
       /** Default `fullscreen` of every dialog: `'auto'` fills the screen only on compact viewports. */
       readonly fullscreen: boolean | 'auto';
     };
+    readonly kbd: {
+      /** Default `keyNames` of every `jig-kbd`, including those in action buttons and the command palette. */
+      readonly keyNames: boolean;
+    };
     readonly tooltip: TooltipOptions;
   };
 };
@@ -109,6 +113,9 @@ export const defaultJigConfig: JigConfig = {
     },
     dialog: {
       fullscreen: 'auto',
+    },
+    kbd: {
+      keyNames: false,
     },
     tooltip: {
       placement: 'bottom',
@@ -159,6 +166,9 @@ export function provideJigConfig(config?: JigConfigInit): EnvironmentProviders {
           dialog: {
             fullscreen:
               config?.defaults?.dialog?.fullscreen ?? defaultJigConfig.defaults.dialog.fullscreen,
+          },
+          kbd: {
+            keyNames: config?.defaults?.kbd?.keyNames ?? defaultJigConfig.defaults.kbd.keyNames,
           },
           tooltip: {
             placement:

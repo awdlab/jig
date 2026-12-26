@@ -198,3 +198,24 @@ describe('ariaKeyShortcuts', () => {
     expect(ariaKeyShortcuts('mod+/')).toBe('Control+/');
   });
 });
+
+describe('formatShortcut with key names', () => {
+  const name = (key: string) => `<${key}>`;
+
+  it.each([
+    ['shift+mod+a', '<ctrl> <shift> A'],
+    ['ctrl+alt+delete', '<ctrl> <alt> <delete>'],
+    ['mod+ctrl+arrowup', '<ctrl> ↑'],
+    ['esc', '<escape>'],
+    ['meta+space', '<meta> <space>'],
+    ['f2', 'F2'],
+  ])('writes %s as %s off mac', (shortcut, expected) => {
+    setPlatform('Win32');
+    expect(formatShortcut(shortcut, name)).toBe(expected);
+  });
+
+  it('keeps the glyphs on mac', () => {
+    setPlatform('MacIntel');
+    expect(formatShortcut('mod+shift+a', name)).toBe('⇧⌘A');
+  });
+});
