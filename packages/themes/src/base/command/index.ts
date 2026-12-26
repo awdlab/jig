@@ -82,6 +82,14 @@ export const commandStyles = createThemePart({
           display: none;
         }
       }
+      /* A run command keeps no selected look here, in forced colours either. */
+      @media (forced-colors: active) {
+        ${c('root')} ${d('dialog', 'wrapper')} ${d('list-box', 'item-selected')} {
+          forced-color-adjust: auto;
+          background: transparent !important;
+          color: inherit !important;
+        }
+      }
     `,
   },
 });
