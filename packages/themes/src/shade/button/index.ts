@@ -48,10 +48,12 @@ export const buttonStyles = createThemePart({
         }
       }
 
-      /* Single-line buttons share the field height; inline, link and icon buttons size to content. */
+      /* One-line buttons share the field height and grow with a wrapping label; inline, link and icon buttons size to content. */
       ${c('root')}:not(${c('inline')}):not(${c('kind-link')}):not(${c('kind-icon')}) {
-        height: ${v('size.height.control')};
-        padding-block: 0;
+        /* Not auto, so a flex row cannot stretch the button. */
+        height: fit-content;
+        min-height: ${v('size.height.control')};
+        padding-block: 0.125rem;
       }
 
       /* Shared kind vocabulary across all themes: primary | secondary | text | icon | link.

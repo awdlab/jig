@@ -225,7 +225,7 @@ Soft, consistent corners from one scale: `sm` 0.5rem for inline code and blockqu
 
 Precise and quietly tactile.
 
-- **Shape:** gently rounded (0.75rem), 34px tall, semibold label.
+- **Shape:** gently rounded (0.75rem), 34px tall (grows with a wrapping label), semibold label.
 - **Primary:** ink fill, auto-contrast text, resting `shadow.sm`.
 - **Hover / Focus:** hover darkens to ink 600 and lifts to `shadow.md`; pressed drops to ink 700 and `shadow.sm`. Text on the fill uses the `-contrast` token of the current shade, so it can switch between dark and light. Focus-visible draws the 2px text-colored ring.
 - **Secondary:** slate-50 fill with a hairline border; hover borders in ink and turns the label ink 600.
