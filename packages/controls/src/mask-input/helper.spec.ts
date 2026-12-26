@@ -8,6 +8,7 @@ import {
   isSectionComplete,
   nearestSectionIndex,
   paste,
+  reopenAfterDay,
   resolveMask,
   serialize,
   stepSection,
@@ -723,5 +724,65 @@ describe('range + input validation', () => {
   it('deserialize keeps the best-effort prefix despite a trailing tail', () => {
     expect(deserialize(timeParts, '12:34abc')).toEqual(['12', '34']);
     expect(deserialize(timeParts, '12:x')).toEqual(['12', '']);
+  });
+});
+
+describe('a day the month shown does not have', () => {
+  const day = (max: number) =>
+    ({ kind: 'number', segment: 'day', min: 1, max, length: 2, placeholder: 'DD' }) as const;
+  const month = { kind: 'number', segment: 'month', min: 1, max: 12, length: 2 } as const;
+  const year = { kind: 'number', segment: 'year', min: 0, max: 9999, length: 4 } as const;
+
+  /** Types digits from the first section on, as the control does. */
+  function type(mask: MaskInputCfg, values: string[], digits: string): string {
+    const parts = resolveMask(mask)!;
+    const fields = fieldList(parts);
+    let ord = 0;
+    for (const digit of digits) {
+      const result = typeIntoSection(fields[ord]!, values[ord] ?? '', digit);
+      if (!result) continue;
+      const next = [...values];
+      next[ord] = result.value;
+      values = reopenAfterDay(fields, next, ord);
+      if (result.advance) ord = Math.min(ord + 1, fields.length - 1);
+    }
+    return `${serialize(parts, values)}${isComplete(parts, values) ? '' : ' incomplete'}`;
+  }
+
+  const dayFirst: MaskInputCfg = [day(28), '/', month, '/', year];
+  const inFebruary = ['15', '02', '2027'];
+
+  it.each([
+    ['31032027', '31/03/2027'],
+    ['30042027', '30/04/2027'],
+    ['29022028', '29/02/2028'],
+    // The host clamps a complete date to its month.
+    ['29022027', '29/02/2027'],
+    ['3102', '31/02/2027'],
+    // Waits for the section that decides whether the day exists.
+    ['31', '31/00/2027 incomplete'],
+    ['2902', '29/02/0000 incomplete'],
+    ['28', '28/02/2027'],
+  ])('day first: typing %s gives %s', (digits, expected) => {
+    expect(type(dayFirst, inFebruary, digits)).toBe(expected);
+  });
+
+  it('keeps the other sections when nothing after the day can make it valid', () => {
+    expect(type([year, '-', month, '-', day(28)], ['2027', '02', '15'], '20270231')).toBe(
+      '2027-02-31'
+    );
+    expect(type([month, '/', day(28), '/', year], ['02', '15', '2027'], '0231')).toBe('02/31/2027');
+  });
+
+  it('steps within the month', () => {
+    const field = fieldList(resolveMask(dayFirst)!)[0]!;
+    expect(stepSection(field, '28', 1)).toBe('01');
+    expect(stepSection(field, '01', -1)).toBe('28');
+    expect(stepSection(field, '31', 1)).toBe('01');
+    expect(stepSection(field, '31', -1)).toBe('28');
+  });
+
+  it('accepts a pasted date of a longer month', () => {
+    expect(paste(resolveMask(dayFirst)!, '31/03/2027')?.values).toEqual(['31', '03', '2027']);
   });
 });

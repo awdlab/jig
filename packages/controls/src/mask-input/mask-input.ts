@@ -22,6 +22,7 @@ import {
   isComplete,
   nearestSectionIndex,
   paste,
+  reopenAfterDay,
   resolveMask,
   serialize,
   stepSection,
@@ -344,7 +345,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
         // Immutable update of the values array
         const newValues = [...this.values()];
         newValues[ord] = r.value;
-        this._setValues(newValues);
+        this._setValues(reopenAfterDay(fields, newValues, ord));
         if (r.advance) {
           this.rovingGroup().next();
         }
