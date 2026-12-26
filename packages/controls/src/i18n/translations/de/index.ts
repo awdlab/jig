@@ -144,6 +144,7 @@ export const de = {
     addColumn: 'Spalte hinzufügen',
     instructions:
       'Leertaste nimmt die Karte auf, die Pfeiltasten verschieben sie, Leertaste oder Eingabetaste legt sie ab.',
+    openInstructions: 'Die Eingabetaste öffnet die Karte, falls sie sich öffnen lässt.',
     grabbed:
       '{{ title }} in {{ column }} aufgenommen, Position {{ position }} von {{ total }}. Pfeiltasten verschieben, Eingabetaste legt ab, Escape bricht ab.',
     moved: '{{ title }}: {{ column }}, Position {{ position }} von {{ total }}.',

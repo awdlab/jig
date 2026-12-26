@@ -144,6 +144,7 @@ export const en = {
     addColumn: 'Add column',
     instructions:
       'Press Space to pick up the card, move it with the arrow keys and press Space or Enter to drop it.',
+    openInstructions: 'Press Enter to open the card, if it can be opened.',
     grabbed:
       '{{ title }} picked up in {{ column }}, position {{ position }} of {{ total }}. Arrow keys move it, Enter drops it, Escape cancels.',
     moved: '{{ title }}: {{ column }}, position {{ position }} of {{ total }}.',
