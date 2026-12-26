@@ -890,3 +890,23 @@ test('field in a labelled input field', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveAccessibleName('Repeat');
   await expectNoA11yViolations(page);
 });
+
+test('the popover closes when the focus leaves it, not for its own popups', async ({ page }) => {
+  const { handle, recurrence } = await load(page, { value: evalValue(WEEKLY) }, { field: true });
+  const touched = async () => (await handle.getOutputLog())['touched'];
+  await recurrence.open();
+
+  await recurrence.interval.focus();
+  await recurrence.start.trigger.click();
+  await recurrence.start.nextButton.focus();
+  await expect(recurrence.start.nextButton).toBeFocused();
+  await recurrence.expectOpened();
+
+  await page.evaluate(() => {
+    const next = document.createElement('input');
+    document.body.append(next);
+    next.focus();
+  });
+  await recurrence.expectOpened(false);
+  await expect.poll(touched).toEqual([true]);
+});
