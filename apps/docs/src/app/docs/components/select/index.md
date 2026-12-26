@@ -33,7 +33,8 @@ and `touched`. The next demo shows it inside a validated form.
 Set `filter` to `true` to add a search box to the dropdown, or pass
 `SelectFilterOptions` to customise matching (and `clearFilterOnClose`). Bind `[(filterText)]` to
 drive the query yourself, or just to read what the user typed. Provide `iconFilter`
-to customise the search icon.
+to customise the search icon. The search box has the focus as soon as the dropdown opens,
+except after a touch.
 
 {{ demo: Demo_Select_Filter }}
 
@@ -107,8 +108,9 @@ the demo shows each on its own and combined.
 
 ### Keyboard & long lists
 
-The field takes a single tab stop. Enter opens and closes the dropdown, and
-while it's open the arrow keys move the highlight through the options (delegated
-to the underlying listbox); the current selection is scrolled into view on open.
+The field takes a single tab stop. Enter, Space and the arrow keys open the dropdown, and
+while it's open the arrow keys move the highlight through the options. Typing jumps to the
+option that starts with the text. The current selection is scrolled into view on every
+opening (`scrollToSelectedItemOnOpen`).
 For large option sets, set `virtual` with an `itemHeight` so only the visible
 options are rendered.

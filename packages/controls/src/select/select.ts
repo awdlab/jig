@@ -19,6 +19,7 @@ import { type FilterConfig, mapToItems, type JigItem } from '@awdlab/jig/api';
 import { JigTemplate } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
 import { I18n } from '@awdlab/jig/i18n';
+import { JigAutofocus } from '@awdlab/jig/directives';
 import { JigDropdownList } from '@awdlab/jig/dropdown-list';
 import { JigIcon } from '@awdlab/jig/icon';
 import { JigInput } from '@awdlab/jig/input';
@@ -30,6 +31,7 @@ import { optionalBooleanAttribute } from '@awdlab/jig/utils-ng';
 import { selectControlTemplate } from '@awdlab/jig-themes/templates/select';
 
 import { SelectTemplates, type ValueType } from './select-templates';
+import { findByTypedText, TYPEAHEAD_PAUSE } from './typeahead';
 
 import type { SelectFilterOptions } from './types';
 import type { IconType } from '@awdlab/jig-custom-types';
@@ -42,6 +44,7 @@ import type { IconType } from '@awdlab/jig-custom-types';
   templateUrl: './select.html',
   imports: [
     JigPt,
+    JigAutofocus,
     JigDropdownList,
     JigInput,
     JigInputField,
@@ -69,7 +72,12 @@ export class JigSelect<
     viewChild.required<JigDropdownList<readonly JigItem<unknown, V>[]>>(JigDropdownList);
   private readonly _field = viewChild.required<ElementRef<HTMLElement>>('field');
   private readonly _customEditableInput = contentChild(JigInput);
+  /** Whether the filter field takes the focus once the list is open. */
+  protected readonly focusFilter = signal(false);
   private _customEditableSub?: OutputRefSubscription;
+  private _typed = '';
+  private _typedAt = 0;
+  private _escapePressed = false;
 
   /**
    * Options for the popover.
@@ -318,41 +326,111 @@ export class JigSelect<
   }
 
   protected onKeyDown(event: KeyboardEvent) {
+    const target = event.target;
+    this._escapePressed = event.key === 'Escape';
     // A button inside the trigger, such as the field's clear button, keeps its own keys.
-    if (event.target instanceof Element && event.target.closest('button')) {
+    if (target instanceof Element && target.closest('button')) {
       return;
     }
-    if (this._dropdown().open()) {
+    // In a text field, a space is text.
+    if (event.key === ' ' && target instanceof HTMLInputElement) {
+      return;
+    }
+    if (this.typeahead(event)) {
+      event.stopPropagation();
+      event.preventDefault();
+      return;
+    }
+    const open = this._dropdown().open();
+    if (open) {
       this._dropdown().onKeyDown(event);
     }
     // if event is not handled by the listbox, we can handle it here
-    if (!event.defaultPrevented) {
-      if (event.key === 'Enter') {
-        if (this.readonly() || this.disabled()) {
-          return;
-        }
-        this._dropdown().toggle();
-        event.stopPropagation();
-        event.preventDefault();
-      }
-      if (this._dropdown().open() && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-        if (this.readonly() || this.disabled()) {
-          return;
-        }
-        const currentIndex = this.options().findIndex(option => option.value === this.value());
-        let newIndex = event.key === 'ArrowDown' ? currentIndex + 1 : currentIndex - 1;
-        if (newIndex < 0) {
-          newIndex = 0;
-        }
-        if (newIndex >= this.options().length) {
-          newIndex = this.options().length - 1;
-        }
-        const newValue = this.options()[newIndex]?.value;
-        if (newValue !== undefined) {
-          this.onSelect(newValue as ValueType<V, false, Multiple>);
-        }
-      }
+    if (event.defaultPrevented || this.readonly() || this.disabled()) {
+      return;
     }
+    const isToggleKey = event.key === 'Enter' || event.key === ' ';
+    if (!isToggleKey && (open || !this.opensOnArrowKey(event))) {
+      return;
+    }
+    if (open) {
+      this.hide();
+    } else {
+      this.openByUser(true);
+    }
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  /** Arrow keys open the list, except in a number field, which steps its own value with them. */
+  private opensOnArrowKey(event: KeyboardEvent): boolean {
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return false;
+    }
+    const isNumberField =
+      event.target instanceof HTMLInputElement && event.target.type === 'number';
+    return event.altKey || !isNumberField;
+  }
+
+  /** Moves the highlight to the option starting with the typed text, opening the list if needed. */
+  private typeahead(event: KeyboardEvent): boolean {
+    if (this.editable() || this.filter() || this.readonly() || this.disabled()) {
+      return false;
+    }
+    if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) {
+      return false;
+    }
+    const typed = event.timeStamp - this._typedAt < TYPEAHEAD_PAUSE ? this._typed : '';
+    const onCombobox = this._field().nativeElement.contains(event.target as Node);
+    if (!onCombobox || (event.key === ' ' && !typed)) {
+      return false;
+    }
+    this._typed = typed + event.key;
+    this._typedAt = event.timeStamp;
+
+    const options = this._flatOptions();
+    const current = this._dropdown().highlightedValue() ?? this.valueArray().at(-1);
+    const match = findByTypedText(
+      options,
+      this._typed,
+      options.findIndex(option => option.value === current)
+    );
+    this.show();
+    if (match) {
+      this._dropdown().highlight(match.value);
+    }
+    return true;
+  }
+
+  private openByUser(focusFilter: boolean) {
+    this.focusFilter.set(focusFilter);
+    this.show();
+  }
+
+  /** Picking an option with the mouse leaves the focus in the filter field. */
+  protected onListMouseDown(event: MouseEvent) {
+    if (this.filter() && (event.target as Element).closest('[role="listbox"]')) {
+      event.preventDefault();
+    }
+  }
+
+  /** Gives the focus back to the combobox when it is inside the closing list. */
+  protected restoreFocus() {
+    this.focusFilter.set(false);
+    const host = this.element.nativeElement;
+    const { activeElement, body } = host.ownerDocument;
+    const inList =
+      host.contains(activeElement) && !this._field().nativeElement.contains(activeElement);
+    // On Escape the browser has already hidden the list and dropped its focus.
+    if (inList || (this._escapePressed && activeElement === body)) {
+      this.focusTrigger();
+    }
+  }
+
+  private focusTrigger() {
+    this._field()
+      .nativeElement.querySelector<HTMLElement>('input, [role="combobox"]')
+      ?.focus({ preventScroll: true });
   }
 
   protected onPopoverClosed() {
@@ -398,17 +476,20 @@ export class JigSelect<
     if (target?.closest('button, a[href], [tabindex]:not([tabindex="-1"])')) {
       return false;
     }
-    this.focusAndShow();
+    this.focusAndShow(event);
     return true;
   }
 
-  /** Focuses the combobox (or the editable input) and opens the list. */
-  protected focusAndShow() {
+  /**
+   * Focuses the combobox (or the editable input) and opens the list. A touch leaves the filter
+   * field alone, which would bring up the on-screen keyboard.
+   */
+  protected focusAndShow(event: MouseEvent) {
     if (this.disabled()) {
       return;
     }
-    this._field().nativeElement.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
-    this.show();
+    this.focusTrigger();
+    this.openByUser((event as PointerEvent).pointerType !== 'touch');
   }
 
   /**
@@ -437,7 +518,7 @@ export class JigSelect<
     if (this.editable()) {
       this.filterText.set(null);
     }
-    this._field().nativeElement.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
+    this.focusTrigger();
     return true;
   }
 
