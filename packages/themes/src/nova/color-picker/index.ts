@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { colorPickerStyles as baseColorPickerStyles } from '@awdlab/jig-themes/base/color-picker';
 import { colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { colorPickerControlTemplate } from '@awdlab/jig-themes/templates/color-picker';
 
 export const colorPickerStyles = createThemePart({
   controlTemplate: colorPickerControlTemplate,
-  base: baseStyles.colorPicker,
+  base: baseColorPickerStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     css: ({ v, c }) => css`

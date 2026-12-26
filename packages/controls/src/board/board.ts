@@ -37,6 +37,8 @@ const TOUCH_SLOP = 8;
 const EDGE = 48;
 /** Auto-scroll speed in px per frame at the very edge. */
 const MAX_SPEED = 16;
+/** Distance in px beside the board where a drop still lands in the nearest column. */
+const SIDE_SLOP = 48;
 
 let boardSeq = 0;
 
@@ -66,8 +68,9 @@ type Session = {
 
 /** Scroll step for a pointer at `pos` inside `[start, end]`, negative near the start. */
 const edgeStep = (pos: number, start: number, end: number): number => {
-  if (pos < start + EDGE) return -Math.ceil(((start + EDGE - pos) / EDGE) * MAX_SPEED);
-  if (pos > end - EDGE) return Math.ceil(((pos - end + EDGE) / EDGE) * MAX_SPEED);
+  const step = (depth: number) => Math.ceil(Math.min(1, depth / EDGE) * MAX_SPEED);
+  if (pos < start + EDGE) return -step(start + EDGE - pos);
+  if (pos > end - EDGE) return step(pos - end + EDGE);
   return 0;
 };
 
@@ -164,6 +167,7 @@ export class JigBoard extends BoardTemplates {
   protected readonly theme = this.injectThemeTemplate(boardControlTemplate, 'board');
   protected readonly i18n = inject(I18n).translations;
   protected readonly instructionsId = `jig-board-instructions-${++boardSeq}`;
+  protected readonly openInstructionsId = `${this.instructionsId}-open`;
   protected readonly columnInstructionsId = `${this.instructionsId}-column`;
   private readonly _document = inject(DOCUMENT);
   private readonly _injector = inject(Injector);
@@ -718,21 +722,56 @@ export class JigBoard extends BoardTemplates {
     const board = this._host.getBoundingClientRect();
     const dx = edgeStep(x, board.left, board.right);
     if (dx) this._host.scrollLeft += dx;
-    if (this.session.kind === 'card') {
-      const body = this.hit()?.querySelector<HTMLElement>('[data-column-body]');
-      const rect = body?.getBoundingClientRect();
-      const dy = rect ? edgeStep(y, rect.top, rect.bottom) : 0;
-      if (body && dy) body.scrollTop += dy;
-    }
+    if (this.session.kind === 'card') this.scrollVertically(y);
     this.updateDrag();
     this._frame = requestAnimationFrame(this.autoScroll);
   };
 
-  /** The column under the pointer. */
+  /** Scrolls the innermost scroller that can still move: the column body, its ancestors, then the page. */
+  private scrollVertically(y: number): void {
+    const page = this._document.scrollingElement;
+    const viewHeight = page?.clientHeight ?? 0;
+    const body = this.hit()?.querySelector('[data-column-body]');
+    for (let el: Element | null = body ?? this._host; el; el = el.parentElement) {
+      const { overflowY, position } = getComputedStyle(el);
+      const isPage = el === page;
+      const locked = overflowY === 'hidden' || overflowY === 'clip';
+      if (locked && (isPage || el === this._document.body)) return;
+      // Off every column only the page scrolls, so a sticky header above the board does not block it.
+      if (isPage || (body && (overflowY === 'auto' || overflowY === 'scroll'))) {
+        const rect = el.getBoundingClientRect();
+        const dy = isPage
+          ? edgeStep(y, 0, viewHeight)
+          : edgeStep(y, Math.max(0, rect.top), Math.min(viewHeight, rect.bottom));
+        const before = el.scrollTop;
+        if (dy) el.scrollBy({ top: dy, behavior: 'instant' });
+        if (el.scrollTop !== before) return;
+      }
+      // The page behind a fixed layer, such as a dialog, stays where it is.
+      if (position === 'fixed') return;
+    }
+  }
+
+  /** The column under the pointer, else the nearest one while the pointer is on the board or just beside it. */
   private hit(): HTMLElement | null {
     const { x, y } = this._point;
-    const column = this._document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-column-id]');
-    return column && this._host.contains(column) ? column : null;
+    const board = this._host.getBoundingClientRect();
+    const inside = Math.max(board.left + 1, Math.min(board.right - 1, x));
+    if (Math.abs(x - inside) > SIDE_SLOP) return null;
+    const el = this._document.elementFromPoint(inside, y);
+    if (!el || !this._host.contains(el)) return null;
+    const under = el.closest<HTMLElement>('[data-column-id]');
+    if (under && this._host.contains(under)) return under;
+    const distance = (column: HTMLElement) => {
+      const r = column.getBoundingClientRect();
+      return Math.max(r.left - x, x - r.right);
+    };
+    return Array.from(
+      this._host.querySelectorAll<HTMLElement>(':scope > [data-column-id]')
+    ).reduce<HTMLElement | null>(
+      (best, column) => (best && distance(best) <= distance(column) ? best : column),
+      null
+    );
   }
 
   private updateDrag(): void {

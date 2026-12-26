@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { radioStyles as baseRadioStyles } from '@awdlab/jig-themes/base/radio';
 import {
   animationTemplate,
   colorsTemplate,
@@ -10,7 +10,7 @@ import { radioControlTemplate } from '@awdlab/jig-themes/templates/radio';
 
 export const radioStyles = createThemePart({
   controlTemplate: radioControlTemplate,
-  base: baseStyles.radio,
+  base: baseRadioStyles,
   dependencies: [colorsTemplate, sizesTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`

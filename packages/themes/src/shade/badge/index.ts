@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { badgeStyles as baseBadgeStyles } from '@awdlab/jig-themes/base/badge';
 import { colorsTemplate, fontTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { badgeControlTemplate } from '@awdlab/jig-themes/templates/badge';
 
 export const badgeStyles = createThemePart({
   controlTemplate: badgeControlTemplate,
-  base: baseStyles.badge,
+  base: baseBadgeStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     // --jig-badge-color is set by the directive; falls back to the primary color.

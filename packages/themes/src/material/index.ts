@@ -104,7 +104,7 @@ export const COLORS = [
   'error',
 ] as const;
 
-export const material = createTheme(
+export const material = /* #__PURE__ */ createTheme(
   'Material',
   [
     accordionPanelStyles,

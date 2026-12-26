@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { filterFieldStyles as baseFilterFieldStyles } from '@awdlab/jig-themes/base/filter-field';
 import { animationTemplate, colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/nova/base';
 import { filterFieldControlTemplate } from '@awdlab/jig-themes/templates/filter-field';
 
 export const filterFieldStyles = createThemePart({
   controlTemplate: filterFieldControlTemplate,
-  base: baseStyles.filterField,
+  base: baseFilterFieldStyles,
   dependencies: [colorsTemplate, sizesTemplate, animationTemplate],
   root: {
     css: ({ v, c, d }) => css`

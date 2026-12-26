@@ -171,6 +171,16 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
    */
   public readonly firstDayOfWeek = input<WeekDay>('monday');
   /**
+   * The date format of the start and "until" fields, as in `jig-calendar`; timed rules need the time in it.
+   * @default 'MM/dd/yyyy', or 'MM/dd/yyyy HH:mm' for timed rules
+   */
+  public readonly format = input<string | undefined>(undefined);
+  /**
+   * The locale of dates, times and month and weekday names in the summary, the selects and the preview,
+   * e.g. `en-GB-u-hc-h12`; defaults to the active jig language, which the other words always follow.
+   */
+  public readonly locale = input<string | undefined>(undefined);
+  /**
    * How many upcoming occurrences the preview lists; `0` hides the preview.
    * @default 3
    */
@@ -226,7 +236,8 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
 
   private readonly _translate: RecurrenceTranslate = (key, params) =>
     this._i18n.translate(`recurrenceInput_${key}`, params);
-  private readonly _locale = computed(() => this._i18n.language() || 'en');
+  private readonly _language = computed(() => this._i18n.language() || 'en');
+  private readonly _locale = computed(() => this.locale() ?? this._language());
 
   protected readonly rule = computed(() => this.value() ?? null);
   protected readonly summary = computed(() => {
@@ -245,8 +256,8 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const rule = this.rule();
     return rule ? !isDateOnly(rule.start) : this.timed();
   });
-  protected readonly dateFormat = computed(() =>
-    this.isTimed() ? 'MM/dd/yyyy HH:mm' : 'MM/dd/yyyy'
+  protected readonly dateFormat = computed(
+    () => this.format() ?? (this.isTimed() ? 'MM/dd/yyyy HH:mm' : 'MM/dd/yyyy')
   );
   protected readonly startDate = computed(() => {
     const rule = this.rule();
@@ -258,8 +269,16 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     return end && 'count' in end ? end.count : DEFAULT_COUNT;
   });
   protected readonly timesLabel = computed(() =>
-    this.i18n[`recurrenceInput_times_${pluralOf(this.count(), this._locale())}`]()
+    this.i18n[`recurrenceInput_times_${pluralOf(this.count(), this._language())}`]()
   );
+  private readonly _intervalPlural = computed(() =>
+    pluralOf(this.rule()?.interval ?? 1, this._language())
+  );
+  /** The word before the interval, agreeing with the interval and the unit. */
+  protected readonly everyLabel = computed(() => {
+    const freq = this.rule()?.freq;
+    return freq ? this.i18n[`recurrenceInput_everyLabel_${this._intervalPlural()}_${freq}`]() : '';
+  });
   /** The rule's end date, else the date picking "On" would set. */
   protected readonly untilDate = computed(() => {
     const rule = this.rule();
@@ -271,11 +290,12 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
   protected readonly frequencyOptions = computed<JigItem<unknown, FrequencyOption>[]>(() => {
     const freq = this.rule()?.freq;
     const allowed = this.frequencies();
+    const plural = this._intervalPlural();
     const units = freq && !allowed.includes(freq) ? [...allowed, freq] : allowed;
     return [
       { label: this.i18n.recurrenceInput_doesNotRepeat, value: 'none' },
       ...units.map(unit => ({
-        label: this.i18n[`recurrenceInput_unit_${unit}`],
+        label: this.i18n[`recurrenceInput_unit_${plural}_${unit}`],
         value: unit,
         disabled: unit === 'hourly' && !this.isTimed(),
       })),
@@ -293,7 +313,7 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
       return {
         day,
         label: this.i18n[`calendar_weekdaysShort_${name}`](),
-        name: weekdayName(day, this._locale(), 'long'),
+        name: weekdayName(day, this._language(), 'long'),
         active: active.includes(day),
         last: active.length === 1 && active[0] === day,
       };
@@ -413,10 +433,10 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
     const from = startIsPast ? now : start;
     const to = from.add({ years: 100 });
     const time = isDateOnly(rule.start) ? {} : ({ hour: 'numeric', minute: '2-digit' } as const);
-    const format = { weekday: 'short', month: 'short', day: 'numeric', ...time } as const;
-    return expandRecurrence(rule, { from, to }, count).map(date =>
-      date.toLocaleString(this._locale(), format)
-    );
+    const dates = expandRecurrence(rule, { from, to }, count);
+    const year = dates.some(date => date.year !== now.year) ? ({ year: 'numeric' } as const) : {};
+    const format = { weekday: 'short', ...year, month: 'short', day: 'numeric', ...time } as const;
+    return dates.map(date => date.toLocaleString(this._locale(), format));
   });
 
   /** Focuses the field and opens the popover; inline, the panel's own controls handle their clicks. */

@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { commandStyles as baseCommandStyles } from '@awdlab/jig-themes/base/command';
 import {
   colorsTemplate,
   fontTemplate,
@@ -10,7 +10,7 @@ import { commandControlTemplate } from '@awdlab/jig-themes/templates/command';
 
 export const commandStyles = createThemePart({
   controlTemplate: commandControlTemplate,
-  base: baseStyles.command,
+  base: baseCommandStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, shadowTemplate],
   root: {
     css: ({ v, c, d }) => css`

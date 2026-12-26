@@ -94,7 +94,7 @@ export class JigRecurrenceInputHarness extends JigHarness {
     await expect(this.panel).toBeVisible({ visible: opened });
   }
 
-  /** Picks a unit by its label, e.g. `weeks` or `Does not repeat`. */
+  /** Picks a unit by its label, e.g. `week` (`weeks` for an interval above 1) or `Does not repeat`. */
   public async setFrequency(label: string): Promise<void> {
     await this.frequency.open();
     await this.frequency.clickItemByText(label);

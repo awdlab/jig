@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { messageStyles as baseMessageStyles } from '@awdlab/jig-themes/base/message';
 import {
   colorsTemplate,
   fontTemplate,
@@ -10,7 +10,7 @@ import { messageControlTemplate } from '@awdlab/jig-themes/templates/message';
 
 export const messageStyles = createThemePart({
   controlTemplate: messageControlTemplate,
-  base: baseStyles.message,
+  base: baseMessageStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate],
   root: {
     // shadcn Alert: a bordered card whose text and border take the color slot's base.

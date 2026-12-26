@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { filterFieldStyles as baseFilterFieldStyles } from '@awdlab/jig-themes/base/filter-field';
 import { animationTemplate, colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { filterFieldControlTemplate } from '@awdlab/jig-themes/templates/filter-field';
 
 export const filterFieldStyles = createThemePart({
   controlTemplate: filterFieldControlTemplate,
-  base: baseStyles.filterField,
+  base: baseFilterFieldStyles,
   dependencies: [colorsTemplate, sizesTemplate, animationTemplate],
   root: {
     // color.border swaps automatically between schemes, so no separate dark block is needed.

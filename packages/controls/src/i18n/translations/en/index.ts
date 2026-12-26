@@ -144,6 +144,7 @@ export const en = {
     addColumn: 'Add column',
     instructions:
       'Press Space to pick up the card, move it with the arrow keys and press Space or Enter to drop it.',
+    openInstructions: 'Press Enter to open the card, if it can be opened.',
     grabbed:
       '{{ title }} picked up in {{ column }}, position {{ position }} of {{ total }}. Arrow keys move it, Enter drops it, Escape cancels.',
     moved: '{{ title }}: {{ column }}, position {{ position }} of {{ total }}.',
@@ -292,7 +293,16 @@ export const en = {
       monthly: 'Every {{ n }} months',
       yearly: 'Every {{ n }} years',
     },
-    unit: { hourly: 'hours', daily: 'days', weekly: 'weeks', monthly: 'months', yearly: 'years' },
+    unit: {
+      one: { hourly: 'hour', daily: 'day', weekly: 'week', monthly: 'month', yearly: 'year' },
+      other: {
+        hourly: 'hours',
+        daily: 'days',
+        weekly: 'weeks',
+        monthly: 'months',
+        yearly: 'years',
+      },
+    },
     onDays: 'on {{ days }}',
     onMonthDay: 'on day {{ day }}',
     onNthWeekday: 'on the {{ nth }} {{ weekday }}',
@@ -315,7 +325,16 @@ export const en = {
     count: { one: '{{ count }} time', other: '{{ count }} times' },
     sectionRepeat: 'Repeat',
     sectionRange: 'Range',
-    everyLabel: 'Every',
+    everyLabel: {
+      one: { hourly: 'Every', daily: 'Every', weekly: 'Every', monthly: 'Every', yearly: 'Every' },
+      other: {
+        hourly: 'Every',
+        daily: 'Every',
+        weekly: 'Every',
+        monthly: 'Every',
+        yearly: 'Every',
+      },
+    },
     starts: 'Starts',
     on: 'on',
     ends: 'Ends',

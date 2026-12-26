@@ -1,10 +1,10 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { iconStyles as baseIconStyles } from '@awdlab/jig-themes/base/icon';
 import { iconControlTemplate } from '@awdlab/jig-themes/templates/icon';
 
 export const iconStyles = createThemePart({
   controlTemplate: iconControlTemplate,
-  base: baseStyles.icon,
+  base: baseIconStyles,
   dependencies: [],
   root: {
     // Icons stay undecorated and inherit `currentColor` via the base part (svg fill: currentColor).

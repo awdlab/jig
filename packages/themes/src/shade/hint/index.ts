@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { hintStyles as baseHintStyles } from '@awdlab/jig-themes/base/hint';
 import {
   animationTemplate,
   colorsTemplate,
@@ -10,7 +10,7 @@ import { hintControlTemplate } from '@awdlab/jig-themes/templates/hint';
 
 export const hintStyles = createThemePart({
   controlTemplate: hintControlTemplate,
-  base: baseStyles.hint,
+  base: baseHintStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate],
   root: {
     css: ({ v, c }) => css`

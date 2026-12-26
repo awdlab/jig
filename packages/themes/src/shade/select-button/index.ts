@@ -1,11 +1,11 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { selectButtonStyles as baseSelectButtonStyles } from '@awdlab/jig-themes/base/select-button';
 import { colorsTemplate, sizesTemplate } from '@awdlab/jig-themes/shade/base';
 import { selectButtonControlTemplate } from '@awdlab/jig-themes/templates/select-button';
 
 export const selectButtonStyles = createThemePart({
   controlTemplate: selectButtonControlTemplate,
-  base: baseStyles.selectButton,
+  base: baseSelectButtonStyles,
   dependencies: [colorsTemplate, sizesTemplate],
   root: {
     // The choices are composed buttons (styled by the button part); only the invalid frame is added.

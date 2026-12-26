@@ -1,5 +1,5 @@
 import { createThemePart, css } from '@awdlab/jig-themes/api';
-import { baseStyles } from '@awdlab/jig-themes/base';
+import { toastStyles as baseToastStyles } from '@awdlab/jig-themes/base/toast';
 import {
   animationTemplate,
   colorsTemplate,
@@ -12,7 +12,7 @@ import { toastControlTemplate } from '@awdlab/jig-themes/templates/toast';
 
 export const toastStyles = createThemePart({
   controlTemplate: toastControlTemplate,
-  base: baseStyles.toast,
+  base: baseToastStyles,
   dependencies: [colorsTemplate, sizesTemplate, fontTemplate, animationTemplate, shadowTemplate],
   root: {
     // Popover-surfaced card by default; a color-* class tints it (e.g. destructive toasts).

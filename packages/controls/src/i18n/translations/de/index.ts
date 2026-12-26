@@ -144,6 +144,7 @@ export const de = {
     addColumn: 'Spalte hinzufügen',
     instructions:
       'Leertaste nimmt die Karte auf, die Pfeiltasten verschieben sie, Leertaste oder Eingabetaste legt sie ab.',
+    openInstructions: 'Die Eingabetaste öffnet die Karte, falls sie sich öffnen lässt.',
     grabbed:
       '{{ title }} in {{ column }} aufgenommen, Position {{ position }} von {{ total }}. Pfeiltasten verschieben, Eingabetaste legt ab, Escape bricht ab.',
     moved: '{{ title }}: {{ column }}, Position {{ position }} von {{ total }}.',
@@ -291,11 +292,14 @@ export const de = {
       yearly: 'Alle {{ n }} Jahre',
     },
     unit: {
-      hourly: 'Stunden',
-      daily: 'Tage',
-      weekly: 'Wochen',
-      monthly: 'Monate',
-      yearly: 'Jahre',
+      one: { hourly: 'Stunde', daily: 'Tag', weekly: 'Woche', monthly: 'Monat', yearly: 'Jahr' },
+      other: {
+        hourly: 'Stunden',
+        daily: 'Tage',
+        weekly: 'Wochen',
+        monthly: 'Monate',
+        yearly: 'Jahre',
+      },
     },
     onDays: 'am {{ days }}',
     onMonthDay: 'am {{ day }}.',
@@ -325,7 +329,10 @@ export const de = {
     count: { one: '{{ count }} Mal', other: '{{ count }} Mal' },
     sectionRepeat: 'Wiederholung',
     sectionRange: 'Zeitraum',
-    everyLabel: 'Alle',
+    everyLabel: {
+      one: { hourly: 'Jede', daily: 'Jeden', weekly: 'Jede', monthly: 'Jeden', yearly: 'Jedes' },
+      other: { hourly: 'Alle', daily: 'Alle', weekly: 'Alle', monthly: 'Alle', yearly: 'Alle' },
+    },
     starts: 'Beginnt',
     on: 'am',
     ends: 'Endet',
