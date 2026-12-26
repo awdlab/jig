@@ -51,6 +51,11 @@ export function isAllDayEntry(entry: PlannerEntry): boolean {
   return 'allDay' in entry.span && entry.span.allDay;
 }
 
+/** Whether the entry's type reports it as done, such as a ticked task. */
+export function isDoneEntry(entry: PlannerEntry): boolean {
+  return !!entry.definition.state?.(entry.item)['done'];
+}
+
 /** Whether a column accepts an entry: always in the stacked layout, by calendar in the columns layout. */
 function columnAccepts(column: PlannerColumn, entry: PlannerEntry): boolean {
   return (
@@ -200,6 +205,22 @@ function placeCluster(
   }
 }
 
+/**
+ * The days an entry covers as a bar: a timed span shorter than a day stays on the day it starts,
+ * even when it runs past midnight.
+ */
+export function laneDays(
+  span: PlannerSpan,
+  timeZone: string
+): { start: Temporal.PlainDate; end: Temporal.PlainDate } {
+  const days = spanDays(span, timeZone);
+  if ('point' in span || span.allDay) return days;
+  const dayAfter = span.start.withTimeZone(timeZone).add({ days: 1 });
+  return Temporal.ZonedDateTime.compare(span.end, dayAfter) < 0
+    ? { start: days.start, end: days.start.add({ days: 1 }) }
+    : days;
+}
+
 /** Maps a day range onto visible column indices, or `null` when none of its days is visible. */
 function columnRange(
   columns: readonly PlannerColumn[],
@@ -225,16 +246,21 @@ function columnRange(
 /**
  * Assigns entries to lanes over a row of columns: each bar takes the first lane free over all its
  * columns. In the `columns` layout bars are split per day, since a calendar's columns aren't adjacent.
+ *
+ * @param doneLast - Places done one-day bars after the open ones that start on the same day.
  */
 export function layoutLanes<T extends PlannerItem>(
   entries: readonly PlannerEntry<T>[],
   columns: readonly PlannerColumn[],
-  timeZone: string
+  timeZone: string,
+  doneLast = false
 ): LaneBar<T>[] {
+  const doneRank = (bar: LaneBar<T>) =>
+    Number(doneLast && bar.end - bar.start === 1 && isDoneEntry(bar.entry));
   const split = columns.some(column => column.calendarId !== undefined);
   const bars: LaneBar<T>[] = [];
   for (const entry of entries) {
-    const days = spanDays(entry.span, timeZone);
+    const days = laneDays(entry.span, timeZone);
     if (split) {
       columns.forEach((column, index) => {
         if (!columnAccepts(column, entry)) return;
@@ -272,6 +298,7 @@ export function layoutLanes<T extends PlannerItem>(
     (a, b) =>
       a.start - b.start ||
       b.end - b.start - (a.end - a.start) ||
+      doneRank(a) - doneRank(b) ||
       Number(isAllDayEntry(b.entry)) - Number(isAllDayEntry(a.entry)) ||
       startKey(a.entry, timeZone) - startKey(b.entry, timeZone) ||
       a.entry.item.id.localeCompare(b.entry.item.id)
@@ -298,8 +325,8 @@ function startKey(entry: PlannerEntry, timeZone: string): number {
   return span.start.epochMilliseconds;
 }
 
-/** The lanes of a month week after applying a lane limit, plus the hidden counts per column. */
-export interface MonthWeekLayout<T extends PlannerItem = PlannerItem> {
+/** The lanes of a month week or the all-day row after applying a lane limit, plus the hidden counts per column. */
+export interface LimitedLanes<T extends PlannerItem = PlannerItem> {
   bars: LaneBar<T>[];
   /** Hidden entries per column, for the "+N more" buttons. */
   hidden: number[];
@@ -308,14 +335,17 @@ export interface MonthWeekLayout<T extends PlannerItem = PlannerItem> {
 }
 
 /**
- * Applies a lane limit to a week: when some column needs more lanes, the last allowed lane turns
- * into "+N more" buttons for the columns that overflow.
+ * Applies a lane limit: when some column needs more lanes, the last allowed lane turns into
+ * "+N more" buttons for the columns that overflow.
+ *
+ * @param keptId - An item that stays visible: it takes the last visible lane from the bars there.
  */
 export function limitLanes<T extends PlannerItem>(
   bars: readonly LaneBar<T>[],
   columnCount: number,
-  maxLanes: number
-): MonthWeekLayout<T> {
+  maxLanes: number,
+  keptId: string | null = null
+): LimitedLanes<T> {
   const needed = bars.reduce((max, bar) => Math.max(max, bar.lane + 1), 0);
   if (needed <= maxLanes) {
     return { bars: [...bars], hidden: Array.from({ length: columnCount }, () => 0), lanes: needed };
@@ -323,8 +353,16 @@ export function limitLanes<T extends PlannerItem>(
   const visibleLanes = Math.max(0, maxLanes - 1);
   const hidden = Array.from({ length: columnCount }, () => 0);
   const visible: LaneBar<T>[] = [];
+  const lastLane = visibleLanes - 1;
+  const kept = bars.filter(
+    bar => visibleLanes > 0 && bar.entry.item.id === keptId && bar.lane > lastLane
+  );
+  const givesWay = (bar: LaneBar<T>) =>
+    bar.lane === lastLane && kept.some(k => k.start < bar.end && bar.start < k.end);
   for (const bar of bars) {
-    if (bar.lane < visibleLanes) {
+    if (kept.includes(bar)) {
+      visible.push({ ...bar, lane: lastLane });
+    } else if (bar.lane < visibleLanes && !givesWay(bar)) {
       visible.push(bar);
     } else {
       for (let column = bar.start; column < bar.end; column++) {

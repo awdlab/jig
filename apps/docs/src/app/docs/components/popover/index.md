@@ -31,6 +31,17 @@ recreating it each time.
 
 `closeBy` controls how the user can dismiss the popover: `any` (default) light-
 dismisses on an outside click or `Escape`, while `none` keeps it open until you
-close it programmatically. Set `hasShrinkableContent` when the content should
+close it programmatically.
+
+By default a popover stays open when the focus moves on with `Tab` and can then cover
+the focused control. Set `closeOnFocusLeave` to close it when the focus moves to an
+element outside of the popover and its anchor. The focus stays where the user moved it,
+and popovers and menus opened from inside count as part of the popover.
+
+```html
+<jig-popover [anchor]="anchor" closeOnFocusLeave>…</jig-popover>
+```
+
+Set `hasShrinkableContent` when the content should
 scroll or shrink to fit the available space, and use `options.sizeConstraints`
 to bound its dimensions.

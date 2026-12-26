@@ -672,6 +672,67 @@ function nextFrames(page: import('@playwright/test').Page) {
   );
 }
 
+test('destroying an open dialog returns the focus to its opener', async ({ page }) => {
+  for (const modal of [true, false]) {
+    await test.step(modal ? 'modal' : 'non-modal', async () => {
+      const handle = await loadComponent(
+        page,
+        {
+          template: `
+            <button>Opener</button>
+            @if (inputs().visible) {
+              <jig-dialog title="Edit" [modal]="${modal}"><input aria-label="Name" autofocus /></jig-dialog>
+            }
+          `,
+          imports: ['dialog'],
+        },
+        { inputs: { visible: false } }
+      );
+      const opener = page.getByRole('button', { name: 'Opener' });
+      await opener.focus();
+      await handle.setInputs({ visible: true });
+      await expect(page.getByLabel('Name')).toBeFocused();
+
+      await handle.setInputs({ visible: false });
+      await expect(page.locator('jig-dialog')).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
+  }
+});
+
+test('a question is an alertdialog with a description and a chosen first button', async ({
+  page,
+}) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        @if (inputs().buttons) {
+          <jig-dialog title="Discard changes?" modal role="alertdialog" describedBy="lost"
+            [footerButtons]="inputs().buttons">
+            <p id="lost">What you entered is not saved.</p>
+          </jig-dialog>
+        }
+      `,
+      imports: ['dialog'],
+    },
+    {
+      inputs: {
+        buttons: [
+          { label: 'Discard', value: true },
+          { label: 'Keep editing', value: false, autofocus: true },
+        ],
+      },
+    }
+  );
+  const dialog = page.getByRole('alertdialog', { name: 'Discard changes?' });
+  // The role is only on the native dialog, not on the host as well.
+  await expect(dialog).toHaveCount(1);
+  await expect(dialog).toHaveAccessibleDescription('What you entered is not saved.');
+  await expect(page.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+  await expectNoA11yViolations(page);
+});
+
 test('keeps the title and buttons inside on a narrow screen with a large font size', async ({
   page,
 }) => {

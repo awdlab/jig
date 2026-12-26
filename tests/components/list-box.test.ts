@@ -198,3 +198,20 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('reports an empty list only when nothing is loading', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-list-box label="Items" [items]="[]" [loading]="inputs().loading" />`,
+      imports: ['listBox'],
+    },
+    { inputs: { loading: true } }
+  );
+  const status = page.locator('jig-list-box [role="status"]').filter({ hasText: 'No items found' });
+  await expect(page.locator('jig-list-box')).toBeVisible();
+  await expect(status).toHaveCount(0);
+
+  await handle.setInputs({ loading: false });
+  await expect(status).toBeVisible();
+});

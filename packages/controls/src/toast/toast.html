@@ -4,7 +4,7 @@
     [ngTemplateOutletContext]="{
       header: header(),
       closable: !!closable(),
-      closeToast: close.bind(this),
+      closeToast: close.bind(this, 'dismiss'),
     }"
   ></ng-container>
 } @else {
@@ -21,7 +21,7 @@
         jigButton
         kind="icon"
         [attr.aria-label]="i18n['toast_close']()"
-        (click)="close()"
+        (click)="close('dismiss')"
       >
         <jig-icon [defaultIcon]="'toast-close'" [icon]="iconClose()" [attr.aria-hidden]="true" />
       </button>

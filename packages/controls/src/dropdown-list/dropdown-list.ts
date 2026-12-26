@@ -139,6 +139,11 @@ export class JigDropdownList<Items extends readonly JigItem[], Multiple extends 
     () => this._listBox()?.currentHighlightedValue() ?? null
   );
 
+  /** Moves the keyboard highlight to an item. Does nothing before the list was first opened. */
+  public highlight(value: JigItemsValue<Items>): void {
+    this._listBox()?.currentHighlightedValue.set(value);
+  }
+
   /** Clears the keyboard highlight. */
   public clearHighlight(): void {
     this._listBox()?.currentHighlightedValue.set(null);

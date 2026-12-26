@@ -1,4 +1,4 @@
-import test, { expect, type CDPSession, type Page } from '@playwright/test';
+import test, { expect, type CDPSession, type Locator, type Page } from '@playwright/test';
 import { JigPlannerHarness, JigPlannerHeaderHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
@@ -196,6 +196,186 @@ test.describe('views', () => {
     await expect(planner.item('dentist')).toHaveCount(0);
     await expect(planner.item('trip')).toHaveCount(0);
     await expect(planner.item('review')).toHaveCount(1);
+  });
+});
+
+test.describe('layout', () => {
+  /** `count` all-day items on 2026-12-15. */
+  const many = (count: number, extra = '') =>
+    evalValue(`Array.from({ length: ${count} }, (_, i) => ({ id: 'x' + i, type: 'event', calendarId: 'work',
+      title: 'Item ' + i, start: Temporal.PlainDate.from('2026-12-15') }))${extra}`);
+  const height = async (locator: Locator) => (await locator.boundingBox())!.height;
+
+  test('the "+N more" list scrolls and stays inside a narrow screen', async ({ page }) => {
+    const { planner } = await load(page, {
+      view: 'month',
+      maxMonthItems: 2,
+      items: many(26, `.map(x => ({ ...x, title: x.title + ' long title'.repeat(12) }))`),
+    });
+    await page.setViewportSize({ width: 412, height: 800 });
+    await planner.openMore();
+    const row = await planner.moreItems.first().evaluate(el => [el.scrollHeight, el.clientHeight]);
+    expect(row[0]).toBeLessThanOrEqual(row[1]!);
+    const list = page.locator('.jig-planner-more-list');
+    expect((await list.boundingBox())!.width).toBeLessThanOrEqual(412 - 32);
+    expect(await list.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  });
+
+  test('a wide hour label widens the gutter of the head and the body alike', async ({ page }) => {
+    const { planner } = await load(page);
+    await page.addStyleTag({ content: '.jig-planner-time-label { font-size: 40px !important; }' });
+    const label = page.locator('.jig-planner-time-gutter .jig-planner-time-label').nth(11);
+    const gutter = (await page.locator('.jig-planner-time-gutter').boundingBox())!;
+    expect(gutter.width).toBeGreaterThan(64);
+    expect((await label.boundingBox())!.x).toBeGreaterThanOrEqual(gutter.x);
+    const column = (await planner.getColumnByIndex(0).boundingBox())!;
+    const cell = (await planner.day('2026-12-14').boundingBox())!;
+    expect(Math.abs(column.x - cell.x)).toBeLessThan(0.5);
+    expect(Math.abs(column.width - cell.width)).toBeLessThan(0.5);
+  });
+
+  test('blocks sideways panning only while nothing scrolls sideways', async ({ page }) => {
+    const { planner } = await load(page);
+    const grid = planner.locator.locator('.jig-planner-time-grid');
+    await expect(grid).toHaveCSS('touch-action', 'pan-y pinch-zoom');
+    await planner.locator.evaluate(el => (el.style.width = '400px'));
+    await expect(grid).toHaveCSS('touch-action', 'auto');
+  });
+
+  test('keeps the title of a long timed event in view', async ({ page }) => {
+    const { planner } = await load(page, {
+      items: evalValue(`[{ id: 'camp', type: 'event', calendarId: 'work', title: 'Camp',
+        start: Temporal.ZonedDateTime.from('2026-12-14T09:00[UTC]'),
+        end: Temporal.ZonedDateTime.from('2026-12-17T16:00[UTC]') }]`),
+    });
+    const head = (await page.locator('[data-time-head]').boundingBox())!;
+    const title = planner.item('camp').nth(1).getByText('Camp');
+    await expect
+      .poll(async () => (await title.boundingBox())!.y - head.y - head.height)
+      .toBeGreaterThanOrEqual(0);
+    await expect(title).toBeInViewport();
+  });
+
+  test('a swipeable month fills the planner', async ({ page }) => {
+    const { planner } = await load(page, { view: 'month', swipe: 'full' });
+    expect(await height(planner.shownMonth)).toBeCloseTo(await height(planner.locator), 0);
+  });
+
+  test('a month shows more items when its weeks grow and on paper', async ({
+    page,
+    browserName,
+  }) => {
+    const { planner } = await load(page, { view: 'month', items: many(9) });
+    await expect(planner.moreButtons).toHaveCount(1);
+    const shown = await planner.items.count();
+    await planner.locator.evaluate(el => (el.style.minHeight = '900px'));
+    await expect.poll(() => planner.items.count()).toBeGreaterThan(shown);
+    await planner.locator.evaluate(el => (el.style.minHeight = '0'));
+    await planner.expectItemCount(shown);
+    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium only');
+    await page.addStyleTag({
+      content: '@media print { jig-planner { min-height: 1400px !important; } }',
+    });
+    await page.evaluate(() => {
+      matchMedia('print').addEventListener('change', event => {
+        if (event.matches) {
+          document.body.dataset['printed'] = String(
+            document.querySelectorAll('.jig-planner-month-week [data-item-id]').length
+          );
+        }
+      });
+    });
+    await page.pdf();
+    await expect(page.locator('body')).toHaveAttribute('data-printed', '9');
+  });
+
+  test('a short event over midnight is a chip on its start day', async ({ page }) => {
+    const { planner } = await load(page, {
+      view: 'month',
+      items: evalValue(`[{ id: 'late', type: 'event', calendarId: 'work', title: 'Late show',
+        start: Temporal.ZonedDateTime.from('2026-12-15T23:00[UTC]'),
+        end: Temporal.ZonedDateTime.from('2026-12-16T01:00[UTC]') }]`),
+    });
+    const late = planner.item('late');
+    await expect(late).toHaveAttribute('data-placement', 'chip');
+    await expect(late).toContainText('11:00 PM');
+    const day = (await planner.day('2026-12-15').boundingBox())!;
+    expect((await late.boundingBox())!.width).toBeLessThanOrEqual(day.width);
+  });
+
+  test('doneLast lists done items after the open ones', async ({ page }) => {
+    const { handle, planner } = await load(page, {
+      view: 'agenda',
+      doneLast: false,
+      items: evalValue(`['a', 'b'].map(id => ({ id, type: 'task', calendarId: 'me', title: id,
+        due: Temporal.PlainDate.from('2026-12-15'), done: id === 'a' }))`),
+    });
+    const ids = () => planner.items.evaluateAll(els => els.map(el => el.dataset['itemId']));
+    expect(await ids()).toEqual(['a', 'b']);
+    await handle.setInputs({ doneLast: true });
+    await expect.poll(ids).toEqual(['b', 'a']);
+  });
+});
+
+test.describe('all-day limit', () => {
+  const FULL = `Array.from({ length: 6 }, (_, i) => ({ id: 'x' + i, type: 'event', calendarId: 'work',
+    title: 'Item ' + i, start: Temporal.PlainDate.from('2026-12-15') })).concat({ id: 'other', type: 'event',
+    calendarId: 'work', title: 'Other', start: Temporal.PlainDate.from('2026-12-17') })`;
+
+  test('shows "+N more" with the rest of the day', async ({ page }) => {
+    const { handle, planner } = await load(page, {
+      items: evalValue(FULL),
+      maxAllDayItems: 3,
+    });
+    await planner.expectItemCount(3);
+    await expect(planner.moreButtons).toHaveText('+4 more');
+    await planner.openMore();
+    await expect(planner.moreItems).toHaveCount(6);
+    await planner.moreItems.last().click();
+    await expectOutput(handle, 'click', ['x5']);
+    await handle.setInputs({ maxAllDayItems: Infinity });
+    await planner.expectItemCount(7);
+  });
+
+  test('keeps an item visible that is moved into a full day', async ({ page }) => {
+    const { handle, planner } = await load(page, { items: evalValue(FULL) });
+    await planner.item('other').focus();
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('Shift+ArrowLeft');
+    await expect(planner.ghosts).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expectOutput(handle, 'moved', [
+      {
+        item: 'other',
+        span: { allDay: true, start: '2026-12-15', end: '2026-12-16' },
+        calendarId: 'work',
+      },
+    ]);
+    await handle.setInputs({
+      items: evalValue(
+        `${FULL}.map(x => ({ ...x, start: Temporal.PlainDate.from('2026-12-15') }))`
+      ),
+    });
+    await expect(planner.item('other')).toBeFocused();
+    await expect(planner.moreButtons).toHaveText('+5 more');
+  });
+
+  test('edits a hidden item from the list and takes a drop', async ({ page }) => {
+    const { handle, planner } = await load(page, { items: evalValue(FULL) });
+    await planner.openMore();
+    await planner.moreItems.last().focus();
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect(planner.moreItems.first()).toBeHidden();
+    await expect(planner.item('x5')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await planner.dragItem('other', planner.moreButtons);
+    await expectOutput(handle, 'moved', [
+      {
+        item: 'other',
+        span: { allDay: true, start: '2026-12-15', end: '2026-12-16' },
+        calendarId: 'work',
+      },
+    ]);
   });
 });
 

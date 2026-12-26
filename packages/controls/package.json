@@ -128,7 +128,7 @@
     "@angular/forms": "catalog:",
     "@angular/platform-browser": "catalog:",
     "@angular/router": "catalog:",
-    "@floating-ui/dom": "^1.8.0",
+    "@floating-ui/dom": "^1.8.1",
     "@iconify/icons-tabler": "^1.0.0",
     "@ngneers/signal-translate": "^22.0.0",
     "@tiptap/core": "^3.0.0",

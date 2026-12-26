@@ -5,6 +5,7 @@
   [color]="config().color"
   [jigButtonInline]="inline()"
   [disabled]="config().disabled"
+  [attr.autofocus]="config().autofocus ? '' : null"
   (click)="click($event)"
   [attr.data-testid]="config().testId"
   [attr.aria-label]="ariaLabel()"

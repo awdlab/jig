@@ -1,6 +1,7 @@
 import { TemplateRef } from '@angular/core';
 
 import type { JigActionButtonConfig } from '@awdlab/jig/api';
+import type { NotificationCloseReason, NotificationRef } from '@awdlab/jig/utils-ng';
 import type { CustomColor, IconType } from '@awdlab/jig-custom-types';
 
 export type HeaderTemplateType = {
@@ -31,6 +32,6 @@ export type JigSnackbarOptions = JigSnackbarOptionsMeta & {
   contentTemplate?: TemplateRef<ContentTemplateType>;
 };
 
-export type JigSnackbarRef = {
-  hide: () => void;
-};
+export type JigSnackbarCloseReason = NotificationCloseReason;
+
+export type JigSnackbarRef = NotificationRef;

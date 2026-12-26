@@ -4,6 +4,7 @@ import { I18n } from '@awdlab/jig/i18n';
 import {
   NotificationRegionController,
   OverlayLifecycle,
+  type NotificationCloseReason,
   placeInTopmostModal,
 } from '@awdlab/jig/utils-ng';
 import { toastControlTemplate } from '@awdlab/jig-themes/templates/toast';
@@ -22,6 +23,7 @@ import { JigToastManager } from './toast-manager';
   host: {
     role: 'region',
     '[attr.aria-label]': "i18n['toast_region']()",
+    '(document:focusin)': 'region.handleGlobalFocusIn($event)',
     '(document:keydown)': 'region.handleGlobalKeydown($event)',
     '(keydown)': 'region.handleKeydown($event)',
     '(focusin)': 'region.handleFocusIn()',
@@ -66,7 +68,8 @@ export class JigToastHost extends JigBase<'toast'> {
     placeInTopmostModal(this._el.nativeElement, this.toasts);
   }
 
-  protected removeToast(id: number): void {
-    this._manager.remove(id);
+  protected removeToast(id: number, item: JigToast, reason: NotificationCloseReason): void {
+    this.region.returnFocus(item.element.nativeElement);
+    this._manager.remove(id, reason);
   }
 }

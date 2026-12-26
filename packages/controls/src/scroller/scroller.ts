@@ -123,6 +123,8 @@ export class JigScroller<T> extends ScrollerTemplates<T> {
   private readonly _scrollOffset = computed(() => {
     const target = this._scrollAmount.scrollTarget();
     if (target === this._el.nativeElement) return 0;
+    // Measured again once the container has a size, as a hidden one reports 0.
+    this._viewportSize();
     return this._el.nativeElement.offsetTop;
   });
 

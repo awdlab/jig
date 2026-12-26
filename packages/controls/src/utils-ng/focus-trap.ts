@@ -9,7 +9,7 @@ const FOCUSABLE_SELECTOR = [
 ].join(',');
 
 /** Visible, focusable descendants of `container`, in DOM order. */
-function getFocusable(container: HTMLElement): HTMLElement[] {
+export function getFocusable(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
     el => el.offsetWidth > 0 || el.offsetHeight > 0 || el.getClientRects().length > 0
   );

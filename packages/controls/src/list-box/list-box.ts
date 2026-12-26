@@ -6,6 +6,7 @@ import {
   computed,
   effect,
   input,
+  linkedSignal,
   signal,
   untracked,
   viewChild,
@@ -20,7 +21,7 @@ import {
   type JigItem,
   type JigItemsValue,
 } from '@awdlab/jig/api';
-import { JigTemplate } from '@awdlab/jig/api/ng';
+import { elementSizeSignal, JigTemplate } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
 import { JigCheckbox } from '@awdlab/jig/checkbox';
 import { I18n } from '@awdlab/jig/i18n';
@@ -90,7 +91,8 @@ export class JigListBox<
   private readonly _scroller = viewChild.required<JigScroller<JigItemsValue<Items>>>(JigScroller);
 
   /**
-   * Whether to scroll to the selected item when the list box is first rendered.
+   * Whether to scroll to the selected item whenever the list box becomes visible, such as on
+   * every opening of the popover it sits in.
    * Pass a `ScrollLogicalPosition` to control where the item lands in the viewport.
    * @default false
    */
@@ -175,6 +177,23 @@ export class JigListBox<
 
   protected readonly filterIsExecuting = this.filteredItems.isRunning;
 
+  /** Holds its state while the filter runs, so the message never comes early or flickers. */
+  protected readonly showEmpty = linkedSignal<
+    { empty: boolean; loading: boolean; filtering: boolean },
+    boolean
+  >({
+    source: () => ({
+      empty: !this.displayedItems().length,
+      loading: this.loading(),
+      filtering: this.filterIsExecuting() || !this.filteredItems.firstRunCompleted(),
+    }),
+    computation: ({ empty, loading, filtering }, previous) =>
+      !loading && (filtering ? (previous?.value ?? false) : empty),
+  });
+
+  private readonly _size = elementSizeSignal(this.element);
+  private readonly _hasSize = computed(() => this._size().height > 0);
+
   constructor() {
     super();
     createConditionalSpinner(computed(() => this.loading() || this.filterIsExecuting()));
@@ -187,18 +206,41 @@ export class JigListBox<
       const index = flatItems(this.filteredItems()).findIndex(
         option => option.value === currentHighlightedValue
       );
-      this._scroller().scrollToIndex(index);
+      if (index >= 0) {
+        this._scroller().scrollToIndex(index);
+      } else if (this.filteredItems.firstRunCompleted() && !this.filterIsExecuting()) {
+        // Filtered out: Enter must not select an item that is not shown.
+        this.currentHighlightedValue.set(null);
+      }
     });
 
-    afterRenderEffect(() => {
-      const pos = this.scrollToSelectedItemOnInit();
-      const filterDone = this.filteredItems.firstRunCompleted();
-      if (pos && filterDone) {
-        const val = untracked(this.value);
-        const index = flatItems(untracked(this.filteredItems)).findIndex(
-          option => option.value === val
-        );
-        this._scroller().scrollToIndex(index, pos === true ? 'nearest' : pos);
+    afterRenderEffect(onCleanup => {
+      if (!this._hasSize() || !this.filteredItems.firstRunCompleted()) {
+        return;
+      }
+      const position = this.scrollToSelectedItemOnInit();
+      let frame = 0;
+      const scroll = () => {
+        // A popover is hidden, and not at its final size, until it is positioned.
+        if (!this.element.nativeElement.checkVisibility({ visibilityProperty: true })) {
+          frame = requestAnimationFrame(scroll);
+          return;
+        }
+        this.scrollToCurrentItem(position);
+      };
+      scroll();
+      onCleanup(() => cancelAnimationFrame(frame));
+    });
+  }
+
+  /** Shows the highlighted item, else the selected one if `position` asks for it. */
+  private scrollToCurrentItem(position: boolean | ScrollLogicalPosition) {
+    untracked(() => {
+      const highlighted = this.currentHighlightedValue();
+      const current = highlighted ?? (position ? this.valueArray()[0] : null);
+      const index = this.displayedItems().findIndex(option => option.value === current);
+      if (current != null && index >= 0) {
+        this._scroller().scrollToIndex(index, typeof position === 'string' ? position : 'nearest');
       }
     });
   }

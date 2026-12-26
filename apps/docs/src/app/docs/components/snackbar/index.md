@@ -30,6 +30,24 @@ A snackbar shown while a modal dialog is open appears in front of that dialog an
 be used without closing it. One that was already there when the dialog opened stays
 behind it until the dialog closes or another snackbar is shown.
 
+### Knowing when it is gone
+
+The ref also has a `closed` promise. It resolves once the snackbar is gone, with the reason:
+
+| Reason    | The snackbar was closed by                                       |
+| --------- | ---------------------------------------------------------------- |
+| `timeout` | its `autoHide` time, which pauses while it is hovered or focused |
+| `dismiss` | the user: close button, `Escape` or a custom header              |
+| `action`  | the user clicking one of its `actions`                           |
+| `hide`    | your code calling `hide()`, or the app being destroyed           |
+
+```ts
+const ref = snackbars.show({ content: 'Entry deleted', actions: [undo] });
+if ((await ref.closed) !== 'action') {
+  deleteForGood();
+}
+```
+
 ### Basic Usage
 
 The minimal call takes a `header` and `content`.

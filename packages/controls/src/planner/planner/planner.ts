@@ -4,6 +4,7 @@ import {
   afterRenderEffect,
   booleanAttribute,
   numberAttribute,
+  ApplicationRef,
   Component,
   computed,
   DestroyRef,
@@ -13,6 +14,7 @@ import {
   inject,
   input,
   isDevMode,
+  linkedSignal,
   model,
   output,
   type Signal,
@@ -22,7 +24,13 @@ import {
   viewChildren,
   type WritableSignal,
 } from '@angular/core';
-import { isRtl, JigTemplate, Platform } from '@awdlab/jig/api/ng';
+import {
+  elementSizeSignal,
+  elementsSizesSignal,
+  isRtl,
+  JigTemplate,
+  Platform,
+} from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
 import { I18n } from '@awdlab/jig/i18n';
 import { JigPopover } from '@awdlab/jig/popover';
@@ -49,6 +57,8 @@ import { BUILT_IN_ITEM_TYPES, itemFlag, keyCombination, type PlannerItemType } f
 import {
   dayMarkers,
   isAllDayEntry,
+  isDoneEntry,
+  laneDays,
   layoutLanes,
   layoutTimeGrid,
   limitLanes,
@@ -372,6 +382,19 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   /** The most rows per month week, the "+N more" row included; unset fits as many as the row height allows. */
   public readonly maxMonthItems = input(undefined, { transform: optionalNumberAttribute });
   /**
+   * The most rows of the all-day part of the day and week views, the "+N more" row included; `Infinity` shows them all.
+   * @default 3
+   */
+  public readonly maxAllDayItems = input(3, {
+    transform: (value: unknown) => numberAttribute(value, 3),
+  });
+  /**
+   * Lists items their type reports as done after the open ones of a day, in the month and agenda views and the
+   * "+N more" list. The day and week views keep their order.
+   * @default false
+   */
+  public readonly doneLast = input(false, { transform: booleanAttribute });
+  /**
    * Shows the ISO week number at the start of each row of the month view (the week of the row's Monday). Off by default.
    * @default false
    */
@@ -419,8 +442,10 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   private readonly _i18n = inject(I18n);
   private readonly _providedFeatures = (inject(PLANNER_FEATURES, { optional: true }) ?? []).flat();
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _appRef = inject(ApplicationRef);
 
   private readonly _timeScroller = viewChild<ElementRef<HTMLElement>>('timeScroller');
+  private readonly _timeHead = viewChild<ElementRef<HTMLElement>>('timeHead');
   private readonly _monthElements = viewChildren<ElementRef<HTMLElement>>('monthView');
   private readonly _swipeView = viewChild(JigSwipeView);
   private readonly _morePopover = viewChild<JigPopover>('morePopover');
@@ -575,6 +600,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     };
   });
 
+  protected readonly headSize = elementSizeSignal(this._timeHead);
+  private readonly _scrollerSize = elementSizeSignal(this._timeScroller);
+  /** Whether the time grid is wider than the planner; otherwise it leaves sideways swipes alone. */
+  protected readonly scrollsSideways = signal(false);
+
   protected readonly dayHeaders = computed<DayHeaderView[]>(() => {
     const locale = this.appliedLocale();
     const today = this.today();
@@ -590,6 +620,17 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       gridColumn: `${index * span + 2} / span ${span}`,
       calendars: calendars.map(calendar => ({ calendar, ...this.colorOf(calendar) })),
     }));
+  });
+
+  /** The accessible names of the columns: their day, and in the columns layout their calendar. */
+  protected readonly columnLabels = computed(() => {
+    const calendars = this._calendarMap();
+    const labels = new Map(this.dayHeaders().map(header => [header.key, header.label]));
+    return this.columns().map(({ date, calendarId }) =>
+      [labels.get(date.toString()), calendarId && calendars.get(calendarId)?.name]
+        .filter(Boolean)
+        .join(', ')
+    );
   });
 
   protected readonly hourLabels = computed(() => {
@@ -671,20 +712,22 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   });
 
   protected readonly allDayLayout = computed(() => {
-    if (!this.isTimeView()) return { bars: [] as BarItemView<T>[], lanes: 0 };
-    const bars = layoutLanes(
-      this.entries().filter(isAllDayEntry),
-      this.columns(),
-      this.appliedTimeZone()
+    if (!this.isTimeView()) return { bars: [] as BarItemView<T>[], hidden: [], lanes: 0 };
+    const columns = this.columns();
+    const layout = limitLanes(
+      layoutLanes(this.entries().filter(isAllDayEntry), columns, this.appliedTimeZone()),
+      columns.length,
+      Math.max(1, this.maxAllDayItems()),
+      this._editedId()
     );
     const source = this.sourceId();
     return {
-      bars: bars.map(bar => ({
+      ...layout,
+      bars: layout.bars.map(bar => ({
         ...this.itemView(bar.entry, 'all-day', bar.continuesBefore, bar.continuesAfter, source),
         key: `${bar.entry.item.id}|${bar.start}`,
         bar,
       })),
-      lanes: bars.reduce((max, bar) => Math.max(max, bar.lane + 1), 0),
     };
   });
 
@@ -783,7 +826,12 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
         d => !hidden.has(d.dayOfWeek)
       );
       const columns = dates.map(date => ({ date }));
-      const layout = limitLanes(layoutLanes(entries, columns, tz), columns.length, limit);
+      const layout = limitLanes(
+        layoutLanes(entries, columns, tz, this.doneLast()),
+        columns.length,
+        limit,
+        this._editedId()
+      );
       const weekNumber = weekStart.add({ days: (8 - weekStart.dayOfWeek) % 7 }).weekOfYear ?? 0;
       weeks.push({
         key: weekStart.toString(),
@@ -809,41 +857,50 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
           }),
           hidden: layout.hidden[column] ?? 0,
         })),
-        bars: layout.bars.map(bar => {
-          const chip =
-            !isAllDayEntry(bar.entry) &&
-            bar.end - bar.start === 1 &&
-            spanDays(bar.entry.span, tz).end.since(spanDays(bar.entry.span, tz).start).days <= 1;
-          return {
-            ...this.itemView(
-              bar.entry,
-              chip ? 'chip' : 'all-day',
-              bar.continuesBefore,
-              bar.continuesAfter,
-              source
-            ),
-            key: `${bar.entry.item.id}|${bar.start}`,
-            bar,
-          };
-        }),
+        bars: layout.bars.map(bar => ({
+          ...this.itemView(
+            bar.entry,
+            this.monthPlacement(bar.entry),
+            bar.continuesBefore,
+            bar.continuesAfter,
+            source
+          ),
+          key: `${bar.entry.item.id}|${bar.start}`,
+          bar,
+        })),
         lanes: layout.lanes,
       });
     }
     return weeks;
   }
 
+  /** Timed items of one day are chips in the month; everything else is a bar. */
+  private monthPlacement(entry: PlannerEntry<T>): PlannerPlacement {
+    const { start, end } = laneDays(entry.span, this.appliedTimeZone());
+    return isAllDayEntry(entry) || dayDiff(start, end) > 1 ? 'all-day' : 'chip';
+  }
+
   /** The day whose hidden items the "+N more" popover lists. */
   protected readonly moreDate = signal<Temporal.PlainDate | null>(null);
+  /** The calendar column of the all-day row the popover belongs to, in the `columns` layout. */
+  protected readonly moreCalendar = signal<string | undefined>(undefined);
   protected readonly moreAnchor = signal<HTMLElement | null>(null);
   protected readonly moreItems = computed(() => {
     const date = this.moreDate();
     if (!date) return [];
     const tz = this.appliedTimeZone();
     const day = { start: date, end: date.add({ days: 1 }) };
+    const calendar = this.moreCalendar();
     return this.entries()
-      .filter(entry => daysOverlap(spanDays(entry.span, tz), day))
+      .filter(
+        entry =>
+          daysOverlap(laneDays(entry.span, tz), day) &&
+          (!this.isTimeView() || isAllDayEntry(entry)) &&
+          (calendar === undefined || entry.item.calendarId === calendar)
+      )
       .sort(
         (a, b) =>
+          this.doneRank(a) - this.doneRank(b) ||
           Number(isAllDayEntry(b)) - Number(isAllDayEntry(a)) ||
           spanStart(a.span) - spanStart(b.span)
       )
@@ -852,6 +909,10 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
         key: entry.item.id,
       }));
   });
+  private doneRank(entry: PlannerEntry<T>): number {
+    return Number(this.doneLast() && isDoneEntry(entry));
+  }
+
   protected readonly moreTitle = computed(() => {
     const date = this.moreDate();
     return date
@@ -1069,6 +1130,12 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     return this._pending()?.entry?.item.id ?? null;
   });
 
+  /** The item edited last, which stays out of "+N more" so that it and its focus don't disappear. */
+  private readonly _editedId = linkedSignal<string | null, string | null>({
+    source: this.sourceId,
+    computation: (id, previous) => id ?? previous?.value ?? null,
+  });
+
   protected readonly dragInvalid = computed(() => this._dragEdit() === null);
 
   /** The preview item (the dragged item at its new place) or the pending edit. */
@@ -1150,7 +1217,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       return layoutLanes([ghost.entry], columns, tz).map(bar => ({
         ...this.itemView(
           bar.entry,
-          isAllDayEntry(ghost.entry) || bar.end - bar.start > 1 ? 'all-day' : 'chip',
+          this.monthPlacement(bar.entry),
           bar.continuesBefore,
           bar.continuesAfter,
           null
@@ -1256,6 +1323,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       this.items();
       untracked(() => {
         this.clearPending();
+        this.keepItemFocus();
         const editing = this._keyboardEdit();
         if (editing && !this.entries().some(entry => entry.item.id === editing.entry.item.id)) {
           this._keyboardEdit.set(null);
@@ -1273,6 +1341,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       });
       this.scrollToTimeOnOpen();
       this.measureMonthLanes();
+      this.measureSidewaysScroll();
       effect(() => {
         if (!this.swiping()) return;
         untracked(() => {
@@ -1339,6 +1408,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     const today = this.today();
     const entries = [...this.entries()].sort(
       (a, b) =>
+        this.doneRank(a) - this.doneRank(b) ||
         Number(isAllDayEntry(b)) - Number(isAllDayEntry(a)) ||
         spanStart(a.span) - spanStart(b.span) ||
         a.item.id.localeCompare(b.item.id)
@@ -1427,7 +1497,11 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       definition.label?.(item, labelContext) ??
       [
         shown.filter(Boolean).join(' '),
-        placement === 'agenda' ? timeLabel || this.i18n['planner_allDay']() : '',
+        placement === 'agenda'
+          ? timeLabel || this.i18n['planner_allDay']()
+          : placement === 'all-day'
+            ? timeLabel
+            : '',
         formatSpanDays(entry.span, locale, tz),
         entry.calendar?.name,
         stateLabel,
@@ -1566,8 +1640,9 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     }
   }
 
-  protected openMore(date: Temporal.PlainDate, event: Event): void {
+  protected openMore(date: Temporal.PlainDate, event: Event, calendarId?: string): void {
     event.stopPropagation();
+    this.moreCalendar.set(calendarId);
     this.moreAnchor.set(event.currentTarget as HTMLElement);
     this.moreDate.set(date);
     this._morePopover()?.show();
@@ -2322,6 +2397,7 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
       span: next,
       calendarId,
     });
+    this._morePopover()?.hide();
     this._keyboardEdit.set({ entry, span: next, calendarId, moved, edit });
     const title = entry.item.title || this.i18n['planner_untitled']();
     this.announcement.set(
@@ -2381,6 +2457,19 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
   protected onFocusOut(event: FocusEvent): void {
     const next = event.relatedTarget as Node | null;
     if (next && !this.element.nativeElement.contains(next)) this.cancelKeyboardEdit(false);
+  }
+
+  /** Focuses the focused item again when the next render replaces its element, as after a move. */
+  private keepItemFocus(): void {
+    const active = this._document.activeElement;
+    const id = active?.closest<HTMLElement>('[data-item-id]')?.dataset['itemId'];
+    if (id === undefined || !this.element.nativeElement.contains(active)) return;
+    afterNextRender(
+      () => {
+        if (!active?.isConnected) this.focusItem(id);
+      },
+      { injector: this.injector }
+    );
   }
 
   /** Focuses an item, or its keyboard preview when the item itself is out of view. */
@@ -2444,11 +2533,36 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     });
   }
 
-  /** Fits each month's lane limit to its row height. */
-  private measureMonthLanes(): void {
+  private measureSidewaysScroll(): void {
     afterRenderEffect({
-      earlyRead: () =>
-        this._monthElements().map(({ nativeElement }) => {
+      earlyRead: () => {
+        this._scrollerSize();
+        this.headSize();
+        this.columnTemplate();
+        const scroller = this._timeScroller()?.nativeElement;
+        return !!scroller && scroller.scrollWidth > scroller.clientWidth;
+      },
+      write: scrolls => this.scrollsSideways.set(scrolls()),
+    });
+  }
+
+  /** Fits each month's lane limit to its row height, again whenever that height changes. */
+  private measureMonthLanes(): void {
+    const sizes = elementsSizesSignal(this._monthElements);
+    const printing = signal(false);
+    const print = this._document.defaultView?.matchMedia('print');
+    const onPrint = () => {
+      printing.set(!!print?.matches);
+      // The paper is drawn right after this event, before a scheduled render.
+      this._appRef.tick();
+    };
+    print?.addEventListener('change', onPrint);
+    this._destroyRef.onDestroy(() => print?.removeEventListener('change', onPrint));
+    afterRenderEffect({
+      earlyRead: () => {
+        sizes();
+        printing();
+        return this._monthElements().map(({ nativeElement }) => {
           const pane = this.monthPaneOf(Number(nativeElement.dataset['month']));
           pane.emptyWeeks();
           const week = nativeElement.querySelector<HTMLElement>('[data-month-week]');
@@ -2458,7 +2572,8 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
           const header = this.lengthPx(styles, '--jig-planner-month-day-header') || 28;
           const lanes = Math.max(1, Math.floor((week.clientHeight - header) / lane));
           return { pane, lanes };
-        }),
+        });
+      },
       write: fits => {
         for (const fit of fits()) fit?.pane.fitLanes.set(fit.lanes);
       },

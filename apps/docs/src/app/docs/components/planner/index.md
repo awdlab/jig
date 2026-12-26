@@ -57,6 +57,14 @@ view hides it. To build your own header, call `step(-1)`, `step(1)`, `goToToday(
 `dayEnd` limit the hours of the time grid, `slotDuration` sets the height of one row and
 `scrollTime` the hour scrolled into view. `firstDayOfWeek` changes where weeks start.
 
+Days with more items than fit end in "+N more", which opens the full list. A month week shows as
+many rows as its height allows, on screen and in print, or at most `maxMonthItems`. The all-day
+part of the day and week views shows at most `maxAllDayItems` rows (3 by default). Both numbers
+include the "+N more" row.
+
+`doneLast` lists done tasks, and items of any type whose `state` reports `done`, after the open
+ones of a day in the month and agenda views and in the "+N more" list.
+
 {{ demo: Demo_Planner_Views }}
 
 ### Swiping between months
@@ -103,8 +111,9 @@ like your own, so a custom type can do anything they do, and a built-in type can
 
 An **event** runs from `start` to an exclusive `end`. With `PlainDate` values it
 is an all-day event; with `ZonedDateTime` values it is timed. A timed event that
-spans several days is shown in the time grid, split at each midnight. Without an `end`, a date event
-lasts one day and a timed event is a point in time.
+spans several days is shown in the time grid, split at each midnight. In the month view it is a bar
+over its days, unless it is shorter than 24 hours: then it stays on the day it starts. Without an
+`end`, a date event lasts one day and a timed event is a point in time.
 
 A **task** is due on a day (`PlainDate`, inclusive) or at a time
 (`ZonedDateTime`, shown as a marker). Give it a `start` to time-box it. `done`

@@ -140,6 +140,7 @@ the visual knobs a button needs:
 | `kind`, `color`      | Typed against the active theme.                              |
 | `shortcut`           | Registered with the nearest `[jigKeyboardShortcut]` scope.   |
 | `disabled`, `testId` | As above.                                                    |
+| `autofocus`          | Gives a dialog footer button the initial focus.              |
 
 This is the shape dialog footers, snackbars and table row actions all build
 their buttons from — which is why the same object works in each.

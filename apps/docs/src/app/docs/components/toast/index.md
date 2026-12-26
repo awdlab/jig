@@ -18,6 +18,21 @@ Each toast takes a `header` and `content` string (or `headerTemplate` /
 
 {{ demo: Demo_Toast_Base }}
 
+### Knowing when it is gone
+
+The ref also has a `closed` promise. It resolves once the toast is gone, with the reason:
+
+| Reason    | The toast was closed by                                          |
+| --------- | ---------------------------------------------------------------- |
+| `timeout` | its `autoHide` time, which pauses while it is hovered or focused |
+| `dismiss` | the user: close button, `Escape` or a custom header              |
+| `hide`    | your code calling `hide()`, or the app being destroyed           |
+
+```ts
+const ref = toasts.show({ content: 'Message sent' });
+const reason = await ref.closed;
+```
+
 ### Colors
 
 The `color` option selects a themed variant per toast, letting you signal
