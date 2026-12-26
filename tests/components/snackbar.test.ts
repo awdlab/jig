@@ -228,18 +228,21 @@ test('progress bar', async ({ page }) => {
   // `animation-fill-mode: forwards`, that snaps the depleting bar to its empty
   // end-state (scaleX(0)) — so a screenshot is meaningless here. We instead
   // assert the bar is present and correctly styled/wired via computed styles.
+  // `autoHide` is read once, so the snackbar must not render before the inputs have landed.
   const setup = async (showProgress: boolean, autoHide: number | false) =>
     loadComponent(
       page,
       {
         template: `
-        <jig-snackbar
-          class="page-center"
-          [header]="'Notification'"
-          [content]="'Auto-hiding message'"
-          [autoHide]="inputs().autoHide"
-          [showProgress]="inputs().showProgress"
-        />
+        @if (inputs().autoHide !== undefined) {
+          <jig-snackbar
+            class="page-center"
+            [header]="'Notification'"
+            [content]="'Auto-hiding message'"
+            [autoHide]="inputs().autoHide"
+            [showProgress]="inputs().showProgress"
+          />
+        }
       `,
         imports: ['snackbar'],
       },
