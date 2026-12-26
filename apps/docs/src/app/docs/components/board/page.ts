@@ -31,6 +31,8 @@ export const BoardPage: JigDocsPage = {
       addCard: 'Label of the button that requests a new card in a column.',
       addColumn: 'Label of the button that requests a new column.',
       instructions: 'Keyboard instructions read to screen reader users when a card is focused.',
+      openInstructions:
+        'Read when a card is focused, also in readonly mode: Enter opens the card, if the app handles `cardClicked`.',
       grabbed:
         'Announcement when a card is picked up. Receives `title`, `column`, `position` and `total`.',
       moved:

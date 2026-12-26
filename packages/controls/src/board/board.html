@@ -1,6 +1,9 @@
 <div [ptInt]="this" [ptClass]="'sr-only'" aria-live="polite" aria-atomic="true">
   {{ announcement() }}
 </div>
+<span [ptInt]="this" [ptClass]="'sr-only'" [id]="openInstructionsId">
+  {{ i18n['board_openInstructions']() }}
+</span>
 @if (!readonly()) {
   <span [ptInt]="this" [ptClass]="'sr-only'" [id]="instructionsId">
     {{ i18n['board_instructions']() }}
@@ -82,7 +85,9 @@
           [ptClass]="'card'"
           role="listitem"
           tabindex="0"
-          [attr.aria-describedby]="readonly() ? null : instructionsId"
+          [attr.aria-describedby]="
+            readonly() ? openInstructionsId : openInstructionsId + ' ' + instructionsId
+          "
           [attr.data-card-id]="card.id"
           [attr.data-dragging]="dragging() && movingCard()?.id === card.id ? '' : null"
           [attr.data-grabbed]="grabbed() && movingCard()?.id === card.id ? '' : null"

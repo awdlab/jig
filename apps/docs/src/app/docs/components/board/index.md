@@ -50,3 +50,8 @@ still emits `cardClicked`.
 
 A drag starts after a 300 ms long press, so a swipe still scrolls the page and the board. On
 narrow screens the columns snap into view one at a time.
+
+Holding a dragged card near an edge scrolls the board sideways and the column up or down. Once the
+column cannot scroll further, or when it has no scrolling of its own, the page scrolls instead (or
+the closest scrolling container). A card let go between two columns, or just beside the first or
+last one, lands in the nearest column; anywhere else off the board the move is cancelled.

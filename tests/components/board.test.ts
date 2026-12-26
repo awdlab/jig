@@ -366,3 +366,111 @@ test('overflowing board and columns add no tab stops of their own', async ({ pag
     await expect(board.locator).not.toHaveAttribute('tabindex');
   });
 });
+
+/** Picks up the first card of the first column and holds it at the given point. */
+async function holdFirstCard(page: Page, board: JigBoardHarness, x: number, y: number) {
+  const box = await board.getCardByIndex(0, 0).locator.boundingBox();
+  if (!box) throw new Error('Card is not visible');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x, y, { steps: 5 });
+  await expect(board.locator).toHaveAttribute('data-dragging', 'card');
+}
+
+test('a card dropped beside the last column lands in it, one dropped off the board does not move', async ({
+  page,
+}) => {
+  const { handle, board } = await prepareTest(page);
+  const box = (await board.locator.boundingBox())!;
+  const last = (await board.columns.nth(2).boundingBox())!;
+  const right = box.x + box.width;
+  expect(right - (last.x + last.width)).toBeGreaterThan(20);
+
+  await holdFirstCard(page, board, right - 5, box.y + 60);
+  await expect(board.columns.nth(2)).toHaveAttribute('data-drop-target', '');
+  await page.mouse.move(right + 20, box.y + 300);
+  await expect(board.columns.nth(2)).toHaveAttribute('data-drop-target', '');
+  await page.mouse.up();
+  await expectOutput(handle, 'cardMoved', [{ cardId: 'a', toColumnId: 'done', index: 1 }]);
+
+  for (const [x, y] of [
+    [right - 5, box.y + box.height + 40],
+    [right + 100, box.y + 60],
+  ] as const) {
+    await holdFirstCard(page, board, x, y);
+    await expect(board.dropIndicator).toHaveCount(0);
+    await page.mouse.up();
+  }
+  expect((await handle.getOutputLog())['cardMoved']).toHaveLength(1);
+});
+
+test('a card held at the screen edge scrolls the page after the column', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-board [style.height]="inputs().height" [columns]="inputs().columns" [cards]="inputs().cards" />
+        <div style="height: 1000px"></div>
+      `,
+      imports: ['board'],
+    },
+    {
+      inputs: {
+        height: 'auto',
+        columns: COLUMNS,
+        cards: Array.from({ length: 40 }, (_, i) => ({
+          id: `card-${i}`,
+          columnId: 'todo',
+          title: `Card ${i}`,
+        })),
+      },
+    }
+  );
+  const board = new JigBoardHarness(page.locator('jig-board'));
+  await expect(board.cards).toHaveCount(40);
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  const { height } = page.viewportSize()!;
+
+  await holdFirstCard(page, board, 100, height - 5);
+  await expect.poll(scrollY).toBeGreaterThan(200);
+  await page.mouse.move(100, 5);
+  await expect.poll(scrollY).toBe(0);
+  await page.mouse.up();
+
+  await handle.setInputs({ height: `${height}px` });
+  const body = board.getColumnByIndex(0).body;
+  await expect.poll(() => body.evaluate(overflows)).toBe(true);
+  await holdFirstCard(page, board, 100, height - 20);
+  await expect.poll(() => body.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect(await scrollY()).toBe(0);
+  await body.evaluate(el => el.scrollTo(0, el.scrollHeight - el.clientHeight - 30));
+  await expect.poll(scrollY).toBeGreaterThan(0);
+  expect(await body.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThan(
+    2
+  );
+  await page.mouse.up();
+});
+
+test('a locked page does not scroll under a dragged card', async ({ page }) => {
+  await prepareTest(page);
+  await page.addStyleTag({
+    content:
+      'html { overflow: hidden } body::after { content: ""; display: block; height: 3000px }',
+  });
+  const board = new JigBoardHarness(page.locator('jig-board'));
+  await holdFirstCard(page, board, 100, page.viewportSize()!.height - 5);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await page.mouse.up();
+});
+
+test('cards describe what Enter and Space do, readonly cards only Enter', async ({ page }) => {
+  const { handle, board } = await prepareTest(page);
+  const card = board.getCardByIndex(0, 0).locator;
+
+  await expect(card).toHaveAccessibleDescription(/^Press Enter to open the card.* Press Space/);
+  await handle.setInputs({ readonly: true });
+  await expect(card).toHaveAccessibleDescription(
+    'Press Enter to open the card, if it can be opened.'
+  );
+});
