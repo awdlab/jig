@@ -28,6 +28,8 @@
     [ptDep]="'popover'"
     [anchor]="anchorElement"
     [id]="inputId() + '_popover'"
+    closeOnFocusLeave
+    hasShrinkableContent
     (closing)="potentiallyBlurred()"
   >
     <ng-template #lazy>

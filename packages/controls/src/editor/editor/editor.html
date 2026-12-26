@@ -29,6 +29,7 @@
                 [attr.aria-pressed]="definitions[tool].active ? active(tool) : null"
                 [attr.aria-label]="name"
                 [jigTooltip]="name"
+                jigTooltipAutoAriaMode="none"
                 [disabled]="!enabled(tool)"
                 (mousedown)="$event.preventDefault()"
                 (click)="run(tool, item.overflowed ? undefined : $event)"

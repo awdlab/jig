@@ -489,3 +489,16 @@ test('keeps spaces in a row when the value is loaded again', async ({ page }) =>
   await page.keyboard.type('!');
   await expectValue(handle, saved.replace('four&nbsp;', 'four&nbsp;!'));
 });
+
+test('a tool has its label as name only, not as description too', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-editor label="Notes" [tools]="['bold']" />`,
+    imports: ['editor'],
+  });
+  const bold = new JigEditorHarness(page.locator('jig-editor')).tool('Bold');
+  await expect(bold).toHaveAccessibleName('Bold');
+  await expect(bold).toHaveAccessibleDescription('');
+  await bold.hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Bold');
+  await expect(bold).toHaveAccessibleDescription('');
+});

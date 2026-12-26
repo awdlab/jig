@@ -228,18 +228,21 @@ test('progress bar', async ({ page }) => {
   // `animation-fill-mode: forwards`, that snaps the depleting bar to its empty
   // end-state (scaleX(0)) — so a screenshot is meaningless here. We instead
   // assert the bar is present and correctly styled/wired via computed styles.
+  // `autoHide` is read once, so the snackbar must not render before the inputs have landed.
   const setup = async (showProgress: boolean, autoHide: number | false) =>
     loadComponent(
       page,
       {
         template: `
-        <jig-snackbar
-          class="page-center"
-          [header]="'Notification'"
-          [content]="'Auto-hiding message'"
-          [autoHide]="inputs().autoHide"
-          [showProgress]="inputs().showProgress"
-        />
+        @if (inputs().autoHide !== undefined) {
+          <jig-snackbar
+            class="page-center"
+            [header]="'Notification'"
+            [content]="'Auto-hiding message'"
+            [autoHide]="inputs().autoHide"
+            [showProgress]="inputs().showProgress"
+          />
+        }
       `,
         imports: ['snackbar'],
       },
@@ -468,4 +471,47 @@ test('keyboard: arrows, Home and End follow the order on the screen', async ({ p
   await expect(bottom!.locator).toBeFocused();
   await page.keyboard.press('Home');
   await expect(top!.locator).toBeFocused();
+});
+
+test('closing with the keyboard keeps the focus in the page', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <input aria-label="First" />
+        <ul>
+          <li><input aria-label="Keep" /></li>
+          @if (inputs().entry) { <li><input aria-label="Entry" /></li> }
+        </ul>
+        <snackbar-trigger [options]="inputs().options" />
+      `,
+      imports: ['snackbarTrigger'],
+    },
+    { inputs: { entry: true, options: { content: 'Deleted', autoHide: false, closable: true } } }
+  );
+  const snackbar = new JigSnackbarHostHarness(page).getSnackbarByIndex();
+  const entry = page.getByLabel('Entry');
+
+  await page.getByTestId('show-snackbar').click();
+  await expect(snackbar.locator).toBeVisible();
+
+  await test.step('the focus came in without a related element', async () => {
+    await entry.focus();
+    // Leaving the page and coming back from its end, as Shift+Tab does on the first element.
+    await entry.blur();
+    await snackbar.closeButton.focus();
+    await page.keyboard.press('Escape');
+    await expect(entry).toBeFocused();
+    await expect(snackbar.locator).toHaveCount(0);
+  });
+
+  await test.step('the element that had the focus is gone', async () => {
+    await page.getByTestId('show-snackbar').click();
+    await entry.focus();
+    await snackbar.closeButton.focus();
+    await handle.setInputs({ entry: false });
+    await expect(entry).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.getByLabel('Keep')).toBeFocused();
+  });
 });
