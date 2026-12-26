@@ -21,7 +21,7 @@ export const switchStyles = createThemePart({
         --height: 1.5rem;
         width: 3rem;
         height: var(--height);
-        background-color: ${v('color.input')};
+        background-color: ${v('color.surface.400')};
         border-radius: calc(var(--height) / 2);
         padding: 4px;
         transition:
@@ -59,7 +59,7 @@ export const switchStyles = createThemePart({
         background-color: ${v('color.destructive.base')};
       }
       ${c('root')}:has(${c('input')}[aria-readonly]) ${c('thumb')} {
-        background-color: ${v('color.muted.base')};
+        background-color: ${v('color.surface.200')};
       }
       ${c('root')}:has(${c('input')}[disabled]) {
         opacity: 0.5;
@@ -68,6 +68,23 @@ export const switchStyles = createThemePart({
       /* focus lives on the hidden input; mirror the shared 3px ring onto the visible track */
       ${c('root')}:has(${c('input')}:focus-visible) ${c('track')} {
         ${focusRingStyles(v)}
+      }
+    `,
+  },
+  dark: {
+    /* The checked track is close to white here, so only the unchecked thumb is light. */
+    css: ({ v, c }) => css`
+      ${c('thumb')} {
+        background-color: ${v('color.foreground')};
+      }
+      ${c('track-checked')} ${c('thumb')} {
+        background-color: ${v('color.background')};
+      }
+      ${c('root')}:has(${c('input')}[aria-readonly]) ${c('thumb')} {
+        background-color: ${v('color.surface.600')};
+      }
+      ${c('root')}:has(${c('input')}[aria-readonly]) ${c('track-checked')} ${c('thumb')} {
+        background-color: ${v('color.muted.base')};
       }
     `,
   },
