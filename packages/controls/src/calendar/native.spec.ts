@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { nativeBounds, parseNativeDate, toNativeDate } from './native';
+import { isYearHalfTyped, nativeBounds, parseNativeDate, toNativeDate } from './native';
 
 describe('toNativeDate', () => {
   const date = new Date(2025, 7, 5, 9, 4, 3);
@@ -29,6 +29,17 @@ describe('parseNativeDate', () => {
   it('round-trips with toNativeDate', () => {
     const date = new Date(1900, 0, 1, 23, 59, 59);
     expect(parseNativeDate(toNativeDate(date, 'seconds'))).toEqual(date);
+  });
+});
+
+describe('isYearHalfTyped', () => {
+  it('knows the years on the way to a four-digit one', () => {
+    for (const year of ['0002', '0020', '0202']) {
+      expect(isYearHalfTyped(`${year}-03-15`)).toBe(true);
+    }
+    expect(isYearHalfTyped('2027-03-15')).toBe(false);
+    expect(isYearHalfTyped('')).toBe(false);
+    expect(isYearHalfTyped(null)).toBe(false);
   });
 });
 

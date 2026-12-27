@@ -28,7 +28,7 @@ import { calendarControlTemplate } from '@awdlab/jig-themes/templates/calendar';
 import { clampToBounds, isSelectable } from './bounds';
 import { CalendarTemplates } from './calendar-templates';
 import { JigCalendarDays } from './days/days';
-import { nativeBounds, parseNativeDate, toNativeDate } from './native';
+import { isYearHalfTyped, nativeBounds, parseNativeDate, toNativeDate } from './native';
 import { JigCalendarTime } from './time/time';
 import {
   type CalendarDisabledDates,
@@ -479,6 +479,10 @@ export class JigCalendar extends CalendarTemplates {
   }
 
   protected nativeValueChange(text: string | null) {
+    // Any write to the field here would restart its year section.
+    if (isYearHalfTyped(text)) {
+      return;
+    }
     const parsed = parseNativeDate(text);
     if (!parsed) {
       this.value.set(null);
@@ -499,7 +503,12 @@ export class JigCalendar extends CalendarTemplates {
   }
 
   /** Replaces half-typed text with the value that is still set, so the input never shows another one. */
-  private restoreIncompleteInput() {
+  protected restoreIncompleteInput() {
+    const native = this._native();
+    if (native && isYearHalfTyped(native.value())) {
+      native.value.set(this.nativeValue());
+      return;
+    }
     const mask = this._mask();
     const value = this.valueStr();
     if (value && mask && !mask.complete()) {
