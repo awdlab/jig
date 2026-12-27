@@ -178,8 +178,7 @@ for (const theme of ['shade', 'material']) {
           dark => document.documentElement.classList.toggle('dark', dark),
           scheme === 'dark'
         );
-        // The palettes of these themes are theirs to choose; nova's contrast has its own tests.
-        await expectNoA11yViolations(page, { disableRules: ['color-contrast'] });
+        await expectNoA11yViolations(page);
         await expectScreenshot(page, testInfo);
       });
     }

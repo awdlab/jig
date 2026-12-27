@@ -128,11 +128,17 @@ function reversePalette<T extends Record<string, unknown>>(palette: T): T {
   return newPalette as T;
 }
 
+const BLACK_WHITE: { key: string; rgb: RGB }[] = [
+  { key: '#000000', rgb: { r: 0, g: 0, b: 0 } },
+  { key: '#ffffff', rgb: { r: 255, g: 255, b: 255 } },
+];
+
 /**
  * For each shade, pick the best-contrasting foreground between the theme's
  * `text` and `background` tokens and emit it as a reference to the winning
- * token (e.g. `{color.text}`), so it self-heals within a mode. Computed once
- * per mode in pure JS — no DOM, no canvas.
+ * token (e.g. `{color.text}`), so it self-heals within a mode. Mid-tones that
+ * neither token clears AA on get pure black or white, one of which always does.
+ * Computed once per mode in pure JS — no DOM, no canvas.
  */
 function contrastRefs(
   shades: Record<string, RGB>,
@@ -152,7 +158,8 @@ function contrastRefs(
     }
     const winner = bestContrast(rgb, candidates);
     if (winner) {
-      refs[`${shade}-contrast`] = `{${winner.key}}`;
+      refs[`${shade}-contrast`] =
+        winner.ratio >= CONTRAST_AA ? `{${winner.key}}` : bestContrast(rgb, BLACK_WHITE)!.key;
     }
   }
   return refs;

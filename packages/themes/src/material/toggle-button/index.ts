@@ -42,6 +42,7 @@ export const toggleButtonStyles = createThemePart({
       }
       ${c('root')}:not(${c('active')}) ${c('button')}:hover:not(:disabled):not([data-readonly]) {
         background-color: ${v('color.surface.200')};
+        color: ${v('color.surface.800')};
       }
       ${c('label')}, ${c('placeholder')}, ${c('placeholder-active')} {
         align-items: center;
@@ -55,7 +56,7 @@ export const toggleButtonStyles = createThemePart({
         color: ${v('color.primary.foreground')};
         background-color: color-mix(
           in srgb,
-          ${v('color.primary.500')} 16%,
+          ${v('color.primary.500')} 12%,
           ${v('color.background')}
         );
         ${c('label')} {
