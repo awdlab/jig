@@ -24,6 +24,7 @@ export const tabsStyles = createThemePart({
       ${c('header')} {
         background: ${v('color.background')};
         border: none;
+        color: ${v('color.text')};
         cursor: pointer;
         font-weight: ${v('font.weight.medium')};
         padding: ${v('size.padding.md')} ${v('size.padding.xl')};
