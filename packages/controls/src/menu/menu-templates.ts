@@ -20,21 +20,8 @@ export abstract class MenuTemplates extends JigBase<'menu'> {
     () => this._userItemTemplate() ?? this.templateItem() ?? this._defaultItemTemplate()
   );
 
-  // Group template
-  private readonly _defaultGroupTemplate =
-    viewChild.required<TemplateRef<unknown>>('defaultGroupTemplate');
-  private readonly _userGroupTemplate = contentChild<TemplateRef<unknown>>('group');
   /**
-   * Set a custom template for a group of items in the menu.
-   * Can also be set using an `<ng-template>` element with `#group` template reference variable.
-   */
-  public readonly templateGroup = input<TemplateRef<unknown> | null>(null);
-  protected readonly groupTemplate = computed(
-    () => this._userGroupTemplate() ?? this.templateGroup() ?? this._defaultGroupTemplate()
-  );
-
-  /**
-   * Types for the dialog templates.
+   * Types for the menu templates.
    */
   public readonly templateTypes = templateTypesFn<{
     item: {
