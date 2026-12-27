@@ -531,14 +531,18 @@ test('context menu opens at the pointer on right-click', async ({ page }) => {
     },
     { inputs: { items: ITEMS } }
   );
-  await page.getByText('Area').click({ button: 'right', position: { x: 200, y: 100 } });
+  const area = (await page.getByText('Area').boundingBox())!;
+  const pointer = { x: area.x + 200, y: area.y + 100 };
+  // WebKit does not reliably fire `contextmenu` for a synthetic right-click.
+  await page
+    .getByText('Area')
+    .dispatchEvent('contextmenu', { button: 2, clientX: pointer.x, clientY: pointer.y });
 
   const item = page.getByRole('menuitem', { name: 'Item 1' });
   await expect(item).toBeVisible();
-  const area = (await page.getByText('Area').boundingBox())!;
   const menu = (await page.getByRole('menu').boundingBox())!;
-  expect(Math.abs(menu.x - (area.x + 200))).toBeLessThan(16);
-  expect(Math.abs(menu.y - (area.y + 100))).toBeLessThan(16);
+  expect(Math.abs(menu.x - pointer.x)).toBeLessThan(16);
+  expect(Math.abs(menu.y - pointer.y)).toBeLessThan(16);
 
   await item.click();
   await expect(item).toBeHidden();
