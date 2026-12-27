@@ -6,6 +6,8 @@
     "changeset": "pnpm exec awesome-publish changeset",
     "docs:serve": "pnpm --filter @awdlab/jig-docs serve",
     "test-wrapper:serve": "pnpm --filter @awdlab/jig-test-wrapper serve",
+    "test-wrapper:build": "pnpm --filter @awdlab/jig-test-wrapper build",
+    "test-wrapper:serve-static": "tsx tools/serve-test-wrapper.ts",
     "isolated:serve": "pnpm --filter @awdlab/jig-isolated serve",
     "docs:build": "pnpm --filter @awdlab/jig-docs build",
     "search:check": "pnpm --filter @awdlab/jig-docs search:check",

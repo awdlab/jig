@@ -77,7 +77,7 @@ When creating or modifying a control, be aware that each control spans these par
 | Shade theme    | `packages/themes/src/shade/{name}/index.ts`     | `createThemePart()` — flat, low-chrome styling                                          |
 | Material theme | `packages/themes/src/material/{name}/index.ts`  | `createThemePart()` — Material-flavoured styling                                        |
 | Test harness   | `packages/playwright/src/components/{name}.ts`  | `Jig{Name}Harness` + export from `components/index.ts`                                  |
-| Test registry  | `apps/test-wrapper/src/app/imports.ts`          | `{name}: () => import('@awdlab/jig/{name}')` — enables `imports: ['{name}']`            |
+| Test registry  | `apps/test-wrapper/src/app/imports.ts`          | `{name}: Jig{Name}` (static import) — enables `imports: ['{name}']`                     |
 | Tests          | `tests/components/{name}.test.ts`               | Playwright + screenshot snapshots in `tests/snapshots/`                                 |
 | Docs page      | `apps/docs/src/app/docs/components/{name}/`     | `page.ts`, `index.md`, `api.md`, `a11y.md`, `playground.ts`                             |
 | Demos          | `apps/docs/src/app/demos/{name}/`               | Scenario-based standalone Angular components                                            |
@@ -110,7 +110,7 @@ Always check **all** parts when making changes to a control — a rename or new 
 
 ## User Preferences
 
-- E2E tests (Playwright) auto-start the dev server via `webServer` in `playwright.config.ts` — no need to manually start a server before running tests
+- E2E tests (Playwright) build and serve the test wrapper via `webServer` in `playwright.config.ts` — no need to manually start a server before running tests
 
 <!-- Entries below are added automatically when the user gives general advice -->
 

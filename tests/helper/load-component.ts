@@ -90,22 +90,21 @@ export async function loadComponent(
       });
     }
 
-    const promises: Promise<unknown>[] = [];
-    promises.push(setTemplate(template));
+    // The component is created as soon as the template arrives, so its inputs have to be there first.
     if (io?.inputs) {
-      promises.push(setInputs(io.inputs));
+      await setInputs(io.inputs);
     }
     if (io?.outputs) {
-      promises.push(setOutputs(io.outputs));
+      await setOutputs(io.outputs);
     }
+    await setTemplate(template);
 
-    await Promise.all(promises);
-
-    // The wrapper imports the control chunk and JIT-compiles the template before it can create
-    // the component; on a cold, loaded CI run that outlasts a per-assertion timeout.
+    // JIT-compiling the template on a cold, loaded CI run can outlast a per-assertion timeout.
     await expect
       .poll(() => page.evaluate(() => (window as any).__jig_test_wrapper.ready), {
         timeout: 30000,
+        // The default backoff (100, 250, 500 ms) idles longer than most components take to render.
+        intervals: [10, 20, 50],
       })
       .toBe(true);
 

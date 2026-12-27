@@ -1,115 +1,196 @@
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { JigAccordion, JigAccordionPanel } from '@awdlab/jig/accordion';
+import { JigTemplate } from '@awdlab/jig/api/ng';
+import { JigAvatar, JigAvatarGroup } from '@awdlab/jig/avatar';
+import { JigBadge } from '@awdlab/jig/badge';
+import { JigBoard } from '@awdlab/jig/board';
+import { JigBreadcrumb } from '@awdlab/jig/breadcrumb';
+import { JigActionButton, JigButton } from '@awdlab/jig/button';
+import { JigButtonGroup } from '@awdlab/jig/button-group';
+import { JigCalendar } from '@awdlab/jig/calendar';
+import { JigChart } from '@awdlab/jig/chart';
+import { JigCheckbox } from '@awdlab/jig/checkbox';
+import { JigChip } from '@awdlab/jig/chip';
+import { JigColorPicker } from '@awdlab/jig/color-picker';
+import { JigCommand } from '@awdlab/jig/command';
+import { JigDefer } from '@awdlab/jig/defer';
+import { JigDialog } from '@awdlab/jig/dialog';
+import { JigFor, JigMovable, JigResizable } from '@awdlab/jig/directives';
+import { JigDrawer } from '@awdlab/jig/drawer';
+import { JigDropdownList } from '@awdlab/jig/dropdown-list';
+import { JigEditInplace } from '@awdlab/jig/edit-inplace';
+import { JigEditor, JigEditorToolbar } from '@awdlab/jig/editor';
+import { JigErrors } from '@awdlab/jig/errors';
+import { JigFilterBar } from '@awdlab/jig/filter-bar';
+import { JigFilterBuilder } from '@awdlab/jig/filter-builder';
+import { JigFilterField } from '@awdlab/jig/filter-field';
+import { JigHint } from '@awdlab/jig/hint';
+import { JigIcon } from '@awdlab/jig/icon';
+import { JigInplace } from '@awdlab/jig/inplace';
+import { JigInput } from '@awdlab/jig/input';
+import { JigInputField } from '@awdlab/jig/input-field';
+import { JigItemView } from '@awdlab/jig/item-view';
+import { JigKbd, JigKeyboardShortcut } from '@awdlab/jig/kbd';
+import { JigListBox } from '@awdlab/jig/list-box';
+import { JigMaskInput } from '@awdlab/jig/mask-input';
+import { JigMenu } from '@awdlab/jig/menu';
+import { JigMessage } from '@awdlab/jig/message';
+import { JigMeter } from '@awdlab/jig/meter';
+import { JigNumberInput } from '@awdlab/jig/number-input';
+import { JigOtp } from '@awdlab/jig/otp';
+import { JigPaginator } from '@awdlab/jig/paginator';
+import { JigPlanner, JigPlannerHeader, JigPlannerItemType } from '@awdlab/jig/planner';
+import { JigPopover } from '@awdlab/jig/popover';
+import { JigProgress } from '@awdlab/jig/progress';
+import { JigRadio, JigRadioGroup } from '@awdlab/jig/radio';
+import { JigRating } from '@awdlab/jig/rating';
+import { JigRecurrenceInput } from '@awdlab/jig/recurrence-input';
+import { JigRovingGroup, JigRovingItem } from '@awdlab/jig/roving-group';
+import { JigScrollShadow } from '@awdlab/jig/scroll-shadow';
+import { JigScroller, JigScrollerItem } from '@awdlab/jig/scroller';
+import { JigSelect } from '@awdlab/jig/select';
+import { JigSelectButton } from '@awdlab/jig/select-button';
+import { JigSkeleton } from '@awdlab/jig/skeleton';
+import { JigSlider } from '@awdlab/jig/slider';
+import { JigSnackbar } from '@awdlab/jig/snackbar';
+import { JigSpinButtons } from '@awdlab/jig/spin-buttons';
+import { JigSpinner } from '@awdlab/jig/spinner';
+import { JigSplitter, JigSplitterPanel } from '@awdlab/jig/splitter';
+import { JigState } from '@awdlab/jig/state';
+import { JigStep, JigStepper } from '@awdlab/jig/stepper';
+import { JigSwipeView } from '@awdlab/jig/swipe-view';
+import { JigSwitch } from '@awdlab/jig/switch';
+import {
+  JigTable,
+  JigTableFilterableColumn,
+  JigTableModule,
+  JigTableSelectionColumn,
+  JigTableSortableColumn,
+  JigTableStickyColumn,
+} from '@awdlab/jig/table';
+import { JigTab, JigTabs } from '@awdlab/jig/tabs';
+import { JigTag } from '@awdlab/jig/tag';
+import { JigTagInput } from '@awdlab/jig/tag-input';
+import { JigTimeInput } from '@awdlab/jig/time-input';
+import { JigToast } from '@awdlab/jig/toast';
+import { JigToggleButton } from '@awdlab/jig/toggle-button';
+import { JigToolbar, JigToolbarRegion } from '@awdlab/jig/toolbar';
+import { JigTooltip } from '@awdlab/jig/tooltip';
+import { JigTree } from '@awdlab/jig/tree';
+import { JigUpload } from '@awdlab/jig/upload';
+import { TestAsyncValidator } from './helper-components/async-validator';
+import { DummyComponent } from './helper-components/dummy';
+import {
+  FormManual,
+  FormReactive,
+  FormSignal,
+  FormTemplateDriven,
+} from './helper-components/form-paradigms';
+import { SnackbarTrigger } from './helper-components/snackbar-trigger';
+import { TagForm } from './helper-components/tag-form';
+import { ToastTrigger } from './helper-components/toast-trigger';
+
+// Static imports keep the wrapper in one bundle, so a page load needs few requests.
 export const IMPORTS = {
-  accordion: () => import('@awdlab/jig/accordion').then(m => m.JigAccordion),
-  accordionPanel: () => import('@awdlab/jig/accordion').then(m => m.JigAccordionPanel),
-  actionButton: () => import('@awdlab/jig/button').then(m => m.JigActionButton),
-  avatar: () => import('@awdlab/jig/avatar').then(m => m.JigAvatar),
-  avatarGroup: () => import('@awdlab/jig/avatar').then(m => m.JigAvatarGroup),
-  badge: () => import('@awdlab/jig/badge').then(m => m.JigBadge),
-  board: () => import('@awdlab/jig/board').then(m => m.JigBoard),
-  breadcrumb: () => import('@awdlab/jig/breadcrumb').then(m => m.JigBreadcrumb),
-  button: () => import('@awdlab/jig/button').then(m => m.JigButton),
-  buttonGroup: () => import('@awdlab/jig/button-group').then(m => m.JigButtonGroup),
-  calendar: () => import('@awdlab/jig/calendar').then(m => m.JigCalendar),
-  chart: () => import('@awdlab/jig/chart').then(m => m.JigChart),
-  checkbox: () => import('@awdlab/jig/checkbox').then(m => m.JigCheckbox),
-  chip: () => import('@awdlab/jig/chip').then(m => m.JigChip),
-  colorPicker: () => import('@awdlab/jig/color-picker').then(m => m.JigColorPicker),
-  command: () => import('@awdlab/jig/command').then(m => m.JigCommand),
-  defer: () => import('@awdlab/jig/defer').then(m => m.JigDefer),
-  dialog: () => import('@awdlab/jig/dialog').then(m => m.JigDialog),
-  drawer: () => import('@awdlab/jig/drawer').then(m => m.JigDrawer),
-  editor: () => [
-    import('@awdlab/jig/editor').then(m => m.JigEditor),
-    import('@awdlab/jig/editor').then(m => m.JigEditorToolbar),
-  ],
-  dropdownList: () => import('@awdlab/jig/dropdown-list').then(m => m.JigDropdownList),
-  dummyComponent: () => import('./helper-components/dummy').then(m => m.DummyComponent),
-  editInplace: () => import('@awdlab/jig/edit-inplace').then(m => m.JigEditInplace),
-  errors: () => import('@awdlab/jig/errors').then(m => m.JigErrors),
-  filterBar: () => import('@awdlab/jig/filter-bar').then(m => m.JigFilterBar),
-  filterBuilder: () => import('@awdlab/jig/filter-builder').then(m => m.JigFilterBuilder),
-  filterField: () => import('@awdlab/jig/filter-field').then(m => m.JigFilterField),
-  for: () => import('@awdlab/jig/directives').then(m => m.JigFor),
-  formManual: () => import('./helper-components/form-paradigms').then(m => m.FormManual),
-  formReactive: () => import('./helper-components/form-paradigms').then(m => m.FormReactive),
-  formSignal: () => import('./helper-components/form-paradigms').then(m => m.FormSignal),
-  formTemplateDriven: () =>
-    import('./helper-components/form-paradigms').then(m => m.FormTemplateDriven),
-  forms: () => import('@angular/forms').then(m => m.FormsModule),
-  hint: () => import('@awdlab/jig/hint').then(m => m.JigHint),
-  icon: () => import('@awdlab/jig/icon').then(m => m.JigIcon),
-  inplace: () => import('@awdlab/jig/inplace').then(m => m.JigInplace),
-  input: () => import('@awdlab/jig/input').then(m => m.JigInput),
-  inputField: () => import('@awdlab/jig/input-field').then(m => m.JigInputField),
-  itemView: () => import('@awdlab/jig/item-view').then(m => m.JigItemView),
-  kbd: () => import('@awdlab/jig/kbd').then(m => m.JigKbd),
-  keyboardShortcut: () => import('@awdlab/jig/kbd').then(m => m.JigKeyboardShortcut),
-  listBox: () => import('@awdlab/jig/list-box').then(m => m.JigListBox),
-  maskInput: () => import('@awdlab/jig/mask-input').then(m => m.JigMaskInput),
-  menu: () => import('@awdlab/jig/menu').then(m => m.JigMenu),
-  message: () => import('@awdlab/jig/message').then(m => m.JigMessage),
-  meter: () => import('@awdlab/jig/meter').then(m => m.JigMeter),
-  movable: () => import('@awdlab/jig/directives').then(m => m.JigMovable),
-  numberInput: () => import('@awdlab/jig/number-input').then(m => m.JigNumberInput),
-  otp: () => import('@awdlab/jig/otp').then(m => m.JigOtp),
-  paginator: () => import('@awdlab/jig/paginator').then(m => m.JigPaginator),
-  planner: () => import('@awdlab/jig/planner').then(m => m.JigPlanner),
-  plannerItemType: () => import('@awdlab/jig/planner').then(m => m.JigPlannerItemType),
-  plannerHeader: () => import('@awdlab/jig/planner').then(m => m.JigPlannerHeader),
-  popover: () => import('@awdlab/jig/popover').then(m => m.JigPopover),
-  progress: () => import('@awdlab/jig/progress').then(m => m.JigProgress),
-  radio: () => import('@awdlab/jig/radio').then(m => m.JigRadio),
-  radioGroup: () => import('@awdlab/jig/radio').then(m => m.JigRadioGroup),
-  rating: () => import('@awdlab/jig/rating').then(m => m.JigRating),
-  reactiveForms: () => import('@angular/forms').then(m => m.ReactiveFormsModule),
-  recurrenceInput: () => import('@awdlab/jig/recurrence-input').then(m => m.JigRecurrenceInput),
-  resizable: () => import('@awdlab/jig/directives').then(m => m.JigResizable),
-  rovingGroup: () => [
-    import('@awdlab/jig/roving-group').then(m => m.JigRovingGroup),
-    import('@awdlab/jig/roving-group').then(m => m.JigRovingItem),
-  ],
-  scrollShadow: () => import('@awdlab/jig/scroll-shadow').then(m => m.JigScrollShadow),
-  scroller: () => [
-    import('@awdlab/jig/scroller').then(m => m.JigScroller),
-    import('@awdlab/jig/scroller').then(m => m.JigScrollerItem),
-  ],
-  select: () => import('@awdlab/jig/select').then(m => m.JigSelect),
-  selectButton: () => import('@awdlab/jig/select-button').then(m => m.JigSelectButton),
-  skeleton: () => import('@awdlab/jig/skeleton').then(m => m.JigSkeleton),
-  slider: () => import('@awdlab/jig/slider').then(m => m.JigSlider),
-  snackbar: () => import('@awdlab/jig/snackbar').then(m => m.JigSnackbar),
-  snackbarTrigger: () =>
-    import('./helper-components/snackbar-trigger').then(m => m.SnackbarTrigger),
-  spinButtons: () => import('@awdlab/jig/spin-buttons').then(m => m.JigSpinButtons),
-  spinner: () => import('@awdlab/jig/spinner').then(m => m.JigSpinner),
-  splitter: () => import('@awdlab/jig/splitter').then(m => m.JigSplitter),
-  splitterPanel: () => import('@awdlab/jig/splitter').then(m => m.JigSplitterPanel),
-  state: () => import('@awdlab/jig/state').then(m => m.JigState),
-  step: () => import('@awdlab/jig/stepper').then(m => m.JigStep),
-  stepper: () => import('@awdlab/jig/stepper').then(m => m.JigStepper),
-  swipeView: () => import('@awdlab/jig/swipe-view').then(m => m.JigSwipeView),
-  switch: () => import('@awdlab/jig/switch').then(m => m.JigSwitch),
-  tab: () => import('@awdlab/jig/tabs').then(m => m.JigTab),
-  table: () => import('@awdlab/jig/table').then(m => m.JigTable),
-  tableFilterableColumn: () => import('@awdlab/jig/table').then(m => m.JigTableFilterableColumn),
-  tableModule: () => import('@awdlab/jig/table').then(m => m.JigTableModule),
-  tableSelectionColumn: () => import('@awdlab/jig/table').then(m => m.JigTableSelectionColumn),
-  tableSortableColumn: () => import('@awdlab/jig/table').then(m => m.JigTableSortableColumn),
-  tableStickyColumn: () => import('@awdlab/jig/table').then(m => m.JigTableStickyColumn),
-  tabs: () => import('@awdlab/jig/tabs').then(m => m.JigTabs),
-  tag: () => import('@awdlab/jig/tag').then(m => m.JigTag),
-  tagForm: () => import('./helper-components/tag-form').then(m => m.TagForm),
-  tagInput: () => import('@awdlab/jig/tag-input').then(m => m.JigTagInput),
-  template: () => import('@awdlab/jig/api/ng').then(m => m.JigTemplate),
-  testAsyncValidator: () =>
-    import('./helper-components/async-validator').then(m => m.TestAsyncValidator),
-  timeInput: () => import('@awdlab/jig/time-input').then(m => m.JigTimeInput),
-  toast: () => import('@awdlab/jig/toast').then(m => m.JigToast),
-  toastTrigger: () => import('./helper-components/toast-trigger').then(m => m.ToastTrigger),
-  toggleButton: () => import('@awdlab/jig/toggle-button').then(m => m.JigToggleButton),
-  toolbar: () => import('@awdlab/jig/toolbar').then(m => m.JigToolbar),
-  toolbarRegion: () => import('@awdlab/jig/toolbar').then(m => m.JigToolbarRegion),
-  tooltip: () => import('@awdlab/jig/tooltip').then(m => m.JigTooltip),
-  tree: () => import('@awdlab/jig/tree').then(m => m.JigTree),
-  upload: () => import('@awdlab/jig/upload').then(m => m.JigUpload),
+  accordion: JigAccordion,
+  accordionPanel: JigAccordionPanel,
+  actionButton: JigActionButton,
+  avatar: JigAvatar,
+  avatarGroup: JigAvatarGroup,
+  badge: JigBadge,
+  board: JigBoard,
+  breadcrumb: JigBreadcrumb,
+  button: JigButton,
+  buttonGroup: JigButtonGroup,
+  calendar: JigCalendar,
+  chart: JigChart,
+  checkbox: JigCheckbox,
+  chip: JigChip,
+  colorPicker: JigColorPicker,
+  command: JigCommand,
+  defer: JigDefer,
+  dialog: JigDialog,
+  drawer: JigDrawer,
+  editor: [JigEditor, JigEditorToolbar],
+  dropdownList: JigDropdownList,
+  dummyComponent: DummyComponent,
+  editInplace: JigEditInplace,
+  errors: JigErrors,
+  filterBar: JigFilterBar,
+  filterBuilder: JigFilterBuilder,
+  filterField: JigFilterField,
+  for: JigFor,
+  formManual: FormManual,
+  formReactive: FormReactive,
+  formSignal: FormSignal,
+  formTemplateDriven: FormTemplateDriven,
+  forms: FormsModule,
+  hint: JigHint,
+  icon: JigIcon,
+  inplace: JigInplace,
+  input: JigInput,
+  inputField: JigInputField,
+  itemView: JigItemView,
+  kbd: JigKbd,
+  keyboardShortcut: JigKeyboardShortcut,
+  listBox: JigListBox,
+  maskInput: JigMaskInput,
+  menu: JigMenu,
+  message: JigMessage,
+  meter: JigMeter,
+  movable: JigMovable,
+  numberInput: JigNumberInput,
+  otp: JigOtp,
+  paginator: JigPaginator,
+  planner: JigPlanner,
+  plannerItemType: JigPlannerItemType,
+  plannerHeader: JigPlannerHeader,
+  popover: JigPopover,
+  progress: JigProgress,
+  radio: JigRadio,
+  radioGroup: JigRadioGroup,
+  rating: JigRating,
+  reactiveForms: ReactiveFormsModule,
+  recurrenceInput: JigRecurrenceInput,
+  resizable: JigResizable,
+  rovingGroup: [JigRovingGroup, JigRovingItem],
+  scrollShadow: JigScrollShadow,
+  scroller: [JigScroller, JigScrollerItem],
+  select: JigSelect,
+  selectButton: JigSelectButton,
+  skeleton: JigSkeleton,
+  slider: JigSlider,
+  snackbar: JigSnackbar,
+  snackbarTrigger: SnackbarTrigger,
+  spinButtons: JigSpinButtons,
+  spinner: JigSpinner,
+  splitter: JigSplitter,
+  splitterPanel: JigSplitterPanel,
+  state: JigState,
+  step: JigStep,
+  stepper: JigStepper,
+  swipeView: JigSwipeView,
+  switch: JigSwitch,
+  tab: JigTab,
+  table: JigTable,
+  tableFilterableColumn: JigTableFilterableColumn,
+  tableModule: JigTableModule,
+  tableSelectionColumn: JigTableSelectionColumn,
+  tableSortableColumn: JigTableSortableColumn,
+  tableStickyColumn: JigTableStickyColumn,
+  tabs: JigTabs,
+  tag: JigTag,
+  tagForm: TagForm,
+  tagInput: JigTagInput,
+  template: JigTemplate,
+  testAsyncValidator: TestAsyncValidator,
+  timeInput: JigTimeInput,
+  toast: JigToast,
+  toastTrigger: ToastTrigger,
+  toggleButton: JigToggleButton,
+  toolbar: JigToolbar,
+  toolbarRegion: JigToolbarRegion,
+  tooltip: JigTooltip,
+  tree: JigTree,
+  upload: JigUpload,
 };

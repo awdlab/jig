@@ -1,6 +1,6 @@
 import { ApplicationRef, inject, Service, signal } from '@angular/core';
 
-import { IMPORTS } from './imports';
+import type { IMPORTS } from './imports';
 
 export const evalKey = '__is_eval__';
 
@@ -49,7 +49,7 @@ export class WindowService {
       },
       outputLog: {},
       // Flipped once the test component is created; the harness waits on it so a cold
-      // chunk import + JIT compile does not eat into per-assertion timeouts.
+      // JIT compile does not eat into per-assertion timeouts.
       ready: false,
     };
     document.body.setAttribute('data-jig-test-wrapper', 'initialized');

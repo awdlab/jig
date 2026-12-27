@@ -16,19 +16,8 @@ export class TestComponentBase {
   }
 }
 
-export async function defineTestComponent(
-  template: TemplateType
-): Promise<Type<TestComponentBase>> {
-  const imports = await Promise.all(
-    template.imports.flatMap(x => {
-      const imp = IMPORTS[x];
-      if (Array.isArray(imp)) {
-        return imp.map(y => y());
-      }
-      const result = imp();
-      return Array.isArray(result) ? result : [result];
-    })
-  );
+export function defineTestComponent(template: TemplateType): Type<TestComponentBase> {
+  const imports = template.imports.flatMap((x): Type<unknown> | Type<unknown>[] => IMPORTS[x]);
 
   @Component({
     template: template.template,
