@@ -1,13 +1,14 @@
 import { computed, contentChild, Directive, input, TemplateRef } from '@angular/core';
 import { templateTypesFn } from '@awdlab/jig/api/ng';
-import { ValueControlBase } from '@awdlab/jig/base';
+
+import { FilterControlBase } from './filter-control-base';
 
 import type { JigFilterConfig, JigFilterFieldTemplateContext } from './types';
 
 @Directive()
-export abstract class FilterFieldTemplates<T> extends ValueControlBase<
+export abstract class FilterFieldTemplates<T> extends FilterControlBase<
   'filterField',
-  JigFilterConfig | null
+  JigFilterConfig
 > {
   private readonly _userFilterTemplate =
     contentChild<TemplateRef<typeof this.templateTypes.filter>>('filter');

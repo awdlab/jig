@@ -1,5 +1,5 @@
 import '@angular/compiler';
-import { ChangeDetectionStrategy, Component, inject, input, Type } from '@angular/core';
+import { Component, inject, input, Type } from '@angular/core';
 
 import { IMPORTS } from './imports';
 import { type TemplateType, WindowService } from './window';

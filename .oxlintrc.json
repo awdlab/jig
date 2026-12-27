@@ -12,7 +12,7 @@
   "rules": {
     "prefer-template": "error",
     "no-unused-vars": [
-      "warn",
+      "error",
       {
         "args": "after-used",
         "argsIgnorePattern": "^_",
@@ -35,7 +35,7 @@
     "typescript/require-array-sort-compare": "off",
     "typescript/no-implied-eval": "off",
     "typescript/explicit-member-accessibility": [
-      "warn",
+      "error",
       {
         "accessibility": "explicit",
         "overrides": {
@@ -64,7 +64,18 @@
         "typescript/no-empty-function": "off",
         "typescript/no-floating-promises": "off",
         "typescript/unbound-method": "off",
+        "typescript/explicit-member-accessibility": "off",
         "no-unused-vars": "off"
+      }
+    },
+    {
+      // Every theme part takes the same `(v, c, d)`, whether it needs all of them or not.
+      "files": ["packages/themes/src/**/*.ts"],
+      "rules": {
+        "no-unused-vars": [
+          "error",
+          { "argsIgnorePattern": "^(_|[vcd]$)", "varsIgnorePattern": "^_" }
+        ]
       }
     },
     {

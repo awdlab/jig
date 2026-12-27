@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { JigInputField } from '@awdlab/jig/input-field';
 import { JigRecurrenceInput, parseRRule, toRRule } from '@awdlab/jig/recurrence-input';
 

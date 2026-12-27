@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { JigAccordion, JigAccordionPanel } from '@awdlab/jig/accordion';
 
 @Component({

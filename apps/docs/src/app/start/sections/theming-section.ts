@@ -1,12 +1,4 @@
-import {
-  Component,
-  DestroyRef,
-  ElementRef,
-  afterRenderEffect,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, inject, signal } from '@angular/core';
 import tablerLock from '@iconify/icons-tabler/lock.js';
 import tablerUser from '@iconify/icons-tabler/user.js';
 import { ColorSchemeService } from '@awdlab/jig/api/ng';

@@ -1,6 +1,6 @@
 import { Directive, input, TemplateRef } from '@angular/core';
 import { templateTypesFn } from '@awdlab/jig/api/ng';
-import { JigBase } from '@awdlab/jig/base';
+import { NotificationControlBase } from '@awdlab/jig/base';
 
 import type { ContentTemplateType, HeaderTemplateType } from './types';
 
@@ -9,7 +9,7 @@ import type { ContentTemplateType, HeaderTemplateType } from './types';
  * component itself stays focused on behavior.
  */
 @Directive()
-export abstract class ToastTemplates extends JigBase<'toast'> {
+export abstract class ToastTemplates extends NotificationControlBase<'toast'> {
   /** Custom template for the toast body, rendered in place of the plain `content` string. */
   public readonly templateContent = input<TemplateRef<typeof this.templateTypes.content> | null>();
   /** Custom template for the toast header, rendered in place of the plain `header` string. */

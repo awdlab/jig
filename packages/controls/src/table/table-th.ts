@@ -13,6 +13,7 @@ import { getNearestJigInstance, JigBase } from '@awdlab/jig/base';
 import { JigError, toggleClass } from '@awdlab/jig/utils';
 import { tableControlTemplate } from '@awdlab/jig-themes/templates/table';
 
+import { applyStickyCell } from './sticky-cell';
 import { JigTable } from './table';
 
 import type { ResizableItem, ResizeLimit, ResizeSize } from '@awdlab/jig/api/resize';
@@ -108,33 +109,14 @@ export class JigTableTh extends JigBase<'table'> implements ResizableItem, OnDes
     super();
     this.prepareDom();
 
-    // Sticky column classes and offsets
     afterRenderEffect(() => {
       const table = this._tableSignal();
       if (!table) return;
-      const info = table.getStickyInfo(this.jigTableTh());
-      const el = this.element.nativeElement;
-      toggleClass(el, this.theme.class('sticky-start'), info?.side === 'start');
-      toggleClass(el, this.theme.class('sticky-end'), info?.side === 'end');
-      toggleClass(el, this.theme.class('sticky-start-edge'), info?.side === 'start' && info.isEdge);
-      toggleClass(el, this.theme.class('sticky-end-edge'), info?.side === 'end' && info.isEdge);
-
-      // The offsets accumulate in visual column order, so they pin to the inline
-      // edges — physical left/right would stick to the wrong side under RTL.
-      if (info) {
-        el.style.position = 'sticky';
-        if (info.side === 'start') {
-          el.style.insetInlineStart = `var(--jig-sticky-start-offset-${info.index})`;
-          el.style.removeProperty('inset-inline-end');
-        } else {
-          el.style.insetInlineEnd = `var(--jig-sticky-end-offset-${info.index})`;
-          el.style.removeProperty('inset-inline-start');
-        }
-      } else {
-        el.style.removeProperty('position');
-        el.style.removeProperty('inset-inline-start');
-        el.style.removeProperty('inset-inline-end');
-      }
+      applyStickyCell(
+        this.element.nativeElement,
+        this.theme,
+        table.getStickyInfo(this.jigTableTh())
+      );
     });
   }
 

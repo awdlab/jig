@@ -1,5 +1,4 @@
 import {
-  afterRenderEffect,
   computed,
   effect,
   type EffectRef,
@@ -44,33 +43,17 @@ export function effectWithPrevious<T>(
     effectFn(current, previous);
   });
 }
-function explicitEffectBase<T extends readonly Signal<any>[]>(
-  usedEffectFn: (fn: () => void) => EffectRef,
-  signals: [...T],
-  effectFn: (values: { [K in keyof T]: T[K] extends Signal<infer U> ? U : never }) => void
-): EffectRef {
-  return usedEffectFn(() => {
-    const values = signals.map(sig => sig()) as {
-      [K in keyof T]: T[K] extends Signal<infer U> ? U : never;
-    };
-    untracked(() => {
-      effectFn(values);
-    });
-  });
-}
 
 export function explicitEffect<T extends readonly Signal<any>[]>(
   signals: [...T],
   effectFn: (values: { [K in keyof T]: T[K] extends Signal<infer U> ? U : never }) => void
 ): EffectRef {
-  return explicitEffectBase(effect, signals, effectFn);
-}
-
-export function explicitAfterRenderEffect<T extends readonly Signal<any>[]>(
-  signals: [...T],
-  effectFn: (values: { [K in keyof T]: T[K] extends Signal<infer U> ? U : never }) => void
-): EffectRef {
-  return explicitEffectBase(afterRenderEffect, signals, effectFn);
+  return effect(() => {
+    const values = signals.map(sig => sig()) as {
+      [K in keyof T]: T[K] extends Signal<infer U> ? U : never;
+    };
+    untracked(() => effectFn(values));
+  });
 }
 
 export function asyncComputed<T>(
@@ -127,14 +110,6 @@ export function setInputSignalValue<T>(
   value: T
 ): void {
   input[SIGNAL].applyValueToInputSignal(input[SIGNAL], value);
-}
-
-export function afterRenderComputed<T>(computeFn: () => T, defaultValue: T): () => T {
-  const value = signal(defaultValue);
-  afterRenderEffect(() => {
-    value.set(computeFn());
-  });
-  return value.asReadonly();
 }
 
 export function debounceSignal<T>(input: Signal<T>, delayMs: (() => number) | number): Signal<T> {

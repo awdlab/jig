@@ -3,15 +3,11 @@ import {
   booleanAttribute,
   Component,
   computed,
-  DestroyRef,
   effect,
   inject,
   input,
   numberAttribute,
   output,
-  signal,
-  untracked,
-  viewChild,
 } from '@angular/core';
 import {
   executePropertyFilter,
@@ -26,10 +22,13 @@ import { JigPt, provideSelf } from '@awdlab/jig/base';
 import { JigButton } from '@awdlab/jig/button';
 import { JigCalendar } from '@awdlab/jig/calendar';
 import {
+  dateToRawValue,
   defaultOperatorsForType,
   type JigFilterDataType,
   type JigFilterMode,
   type JigFilterOperatorId,
+  listToRawValue,
+  parseListRawValue,
 } from '@awdlab/jig/filter-field';
 import { I18n } from '@awdlab/jig/i18n';
 import { JigIcon } from '@awdlab/jig/icon';
@@ -37,7 +36,7 @@ import { JigInput } from '@awdlab/jig/input';
 import { JigInputField } from '@awdlab/jig/input-field';
 import { JigPopover, type PopoverOptions } from '@awdlab/jig/popover';
 import { JigSelect } from '@awdlab/jig/select';
-import { deepMerge, JigError } from '@awdlab/jig/utils';
+import { deepMerge } from '@awdlab/jig/utils';
 import { filterBuilderControlTemplate } from '@awdlab/jig-themes/templates/filter-builder';
 
 import { FilterBuilderTemplates } from './filter-builder-templates';
@@ -50,32 +49,6 @@ import type {
 import type { Anchor } from '@awdlab/jig/api/ng';
 
 const NO_OPTIONS: readonly JigItem[] = [];
-const NO_SELECTION: readonly string[] = [];
-
-function pad(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
-/** Formats a calendar date as the `date` / `datetime-local` raw value. */
-function dateToRaw(date: Date | null, withTime: boolean): string | null {
-  if (!date || Number.isNaN(date.getTime())) {
-    return null;
-  }
-  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  return withTime ? `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}` : day;
-}
-
-function parseListRawValue(rawValue: string | null): readonly string[] {
-  if (!rawValue) {
-    return NO_SELECTION;
-  }
-  try {
-    const parsed: unknown = JSON.parse(rawValue);
-    return Array.isArray(parsed) ? parsed.map(v => String(v)) : NO_SELECTION;
-  } catch {
-    return NO_SELECTION;
-  }
-}
 
 /**
  * @category control
@@ -103,7 +76,7 @@ export class JigFilterBuilder<T = unknown, TData = T> extends FilterBuilderTempl
   protected readonly theme = this.injectThemeTemplate(filterBuilderControlTemplate, 'root');
   private readonly _i18n = inject(I18n);
   protected readonly i18n = this._i18n.translations;
-  private readonly _destroyRef = inject(DestroyRef);
+  protected readonly errorArea = 'filterBuilder';
 
   /**
    * Data to filter.
@@ -185,21 +158,6 @@ export class JigFilterBuilder<T = unknown, TData = T> extends FilterBuilderTempl
   public readonly filterChange = output<JigFilterBuilderConfig | null>();
   /** Emits the filtered data whenever {@link filterLocally} is enabled. */
   public readonly filterResultChange = output<readonly T[]>();
-
-  private readonly _popover = viewChild(JigPopover);
-
-  /**
-   * Internal working config that the template binds to.
-   * In auto-apply mode, this syncs to value() via debounce.
-   * In manual mode, only apply() commits this to value().
-   */
-  protected readonly workingConfig = signal<JigFilterBuilderConfig | null>(null);
-
-  /** Snapshot of value() taken when popover opens in manual mode, for cancel to restore. */
-  private _snapshotConfig: JigFilterBuilderConfig | null = null;
-
-  /** Debounce timer handle for auto-apply. */
-  private _debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly _propertiesByKey = computed(
     () => new Map(this.properties().map(a => [filterPropertyId(a), a] as const))
@@ -305,7 +263,7 @@ export class JigFilterBuilder<T = unknown, TData = T> extends FilterBuilderTempl
   );
 
   protected listSelection(index: number): readonly string[] {
-    return this._listSelections()[index] ?? NO_SELECTION;
+    return this._listSelections()[index] ?? [];
   }
 
   private dataTypeOf(propertyKey: string): JigFilterDataType | undefined {
@@ -408,31 +366,8 @@ export class JigFilterBuilder<T = unknown, TData = T> extends FilterBuilderTempl
   constructor() {
     super();
 
-    // Initialize workingConfig from initial value.
-    this.workingConfig.set(this.value());
-
     effect(() => {
       this.filterChange.emit(this.value() ?? null);
-    });
-
-    // A config written from outside replaces the rows. The control's own commits already hold that
-    // config in workingConfig, a pending debounce means the user is mid-edit, and in manual mode a
-    // touched editor keeps its pending rows.
-    effect(() => {
-      const cfg = this.value();
-      untracked(() => {
-        if (!this.autoApply() && this.workingConfig() != null) {
-          return;
-        }
-        if (this._debounceTimer != null || cfg === this.workingConfig()) {
-          return;
-        }
-        this.workingConfig.set(cfg);
-        if (!this.autoApply()) {
-          // The untouched editor now shows this config, so cancel restores to it.
-          this._snapshotConfig = cfg ? structuredClone(cfg) : null;
-        }
-      });
     });
 
     effect(() => {
@@ -475,40 +410,6 @@ export class JigFilterBuilder<T = unknown, TData = T> extends FilterBuilderTempl
         this.value.set({ ...cfg, conditions: next });
       }
     });
-
-    this._destroyRef.onDestroy(() => {
-      if (this._debounceTimer != null) {
-        clearTimeout(this._debounceTimer);
-      }
-    });
-  }
-
-  /**
-   * Commits the working config to the actual value, with optional debounce.
-   * Called after every working config change.
-   */
-  private commitWorkingConfig(): void {
-    if (!this.autoApply()) {
-      return;
-    }
-    if (this._debounceTimer != null) {
-      clearTimeout(this._debounceTimer);
-    }
-    const debounceMs = this.autoApplyDebounce();
-    if (debounceMs > 0) {
-      this._debounceTimer = setTimeout(() => {
-        this._debounceTimer = null;
-        this.value.set(this.workingConfig());
-      }, debounceMs);
-    } else {
-      this.value.set(this.workingConfig());
-    }
-  }
-
-  /** Updates the working config and optionally auto-applies. */
-  private updateWorkingConfig(config: JigFilterBuilderConfig | null): void {
-    this.workingConfig.set(config);
-    this.commitWorkingConfig();
   }
 
   private updateCondition(index: number, condition: JigFilterBuilderConditionConfig): void {
@@ -579,16 +480,11 @@ export class JigFilterBuilder<T = unknown, TData = T> extends FilterBuilderTempl
 
   protected setDateValue(index: number, date: Date | null): void {
     const propertyKey = this.templateConfig().conditions[index]?.property ?? '';
-    this.setRawValue(index, dateToRaw(date, this.dataTypeOf(propertyKey) === 'dateTime'));
+    this.setRawValue(index, dateToRawValue(date, this.dataTypeOf(propertyKey) === 'dateTime'));
   }
 
   protected setListSelection(index: number, value: unknown): void {
-    const selected = Array.isArray(value)
-      ? value.map(v => String(v))
-      : value == null
-        ? []
-        : [String(value)];
-    this.setRawValue(index, selected.length > 0 ? JSON.stringify(selected) : null);
+    this.setRawValue(index, listToRawValue(value));
   }
 
   protected addCondition(): void {
@@ -629,75 +525,4 @@ export class JigFilterBuilder<T = unknown, TData = T> extends FilterBuilderTempl
     clear: () => this.clear(),
     close: () => this.hide(),
   }));
-
-  /** Applies the working config (manual mode). */
-  protected apply(): void {
-    const cfg = this.workingConfig();
-    this.value.set(cfg);
-    // Update snapshot so next cancel restores to this applied state
-    this._snapshotConfig = cfg ? structuredClone(cfg) : null;
-    if (this.mode() !== 'inline') {
-      this.hide();
-    }
-  }
-
-  /** Cancels changes and restores the snapshot (manual mode). */
-  protected cancelChanges(): void {
-    if (this._debounceTimer != null) {
-      clearTimeout(this._debounceTimer);
-      this._debounceTimer = null;
-    }
-    this.workingConfig.set(this._snapshotConfig ? structuredClone(this._snapshotConfig) : null);
-    if (this.mode() !== 'inline') {
-      this.hide();
-    }
-  }
-
-  protected clear(): void {
-    this.updateWorkingConfig(null);
-    if (!this.autoApply()) {
-      // In manual mode, also commit clear immediately
-      this.value.set(null);
-      this._snapshotConfig = null;
-    }
-    if (this.mode() !== 'inline') {
-      this.hide();
-    }
-  }
-
-  /** Shows the filter popup. Only works when {@link mode} is not `inline`. */
-  public show(): void {
-    if (this.mode() === 'inline') {
-      throw new JigError('filterBuilder', 'Cannot open an inline filter.');
-    }
-    if (this.mode() === 'headless' && !this.anchor()) {
-      throw new JigError('filterBuilder', 'Headless mode requires an [anchor] input.');
-    }
-    const popover = this._popover();
-    if (!popover) {
-      throw new JigError('filterBuilder', 'Popover is not available.');
-    }
-
-    const val = this.value();
-    this._snapshotConfig = val ? structuredClone(val) : null;
-    this.workingConfig.set(val);
-
-    popover.show();
-  }
-
-  /** Hides the filter popup. Only works when {@link mode} is not `inline`. */
-  public hide(): void {
-    if (this.mode() === 'inline') {
-      throw new JigError('filterBuilder', 'Cannot close an inline filter.');
-    }
-    this._popover()?.hide();
-  }
-
-  protected onKeyDown(event: KeyboardEvent): void {
-    if ((event.key === 'Enter' || event.key === ' ') && this.mode() !== 'inline') {
-      this._popover()?.toggle();
-      event.stopPropagation();
-      event.preventDefault();
-    }
-  }
 }

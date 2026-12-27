@@ -1155,8 +1155,6 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
     computation: (id, previous) => id ?? previous?.value ?? null,
   });
 
-  protected readonly dragInvalid = computed(() => this._dragEdit() === null);
-
   /** The preview item (the dragged item at its new place) or the pending edit. */
   private readonly _ghost = computed(() => {
     const drag = this._drag();
@@ -1575,11 +1573,6 @@ export class JigPlanner<T extends PlannerItem = PlannerItem> extends PlannerTemp
 
   protected asTask(item: PlannerItem): Partial<PlannerTask> {
     return item as Partial<PlannerTask>;
-  }
-
-  protected dataAttr(value: string | boolean | undefined): string | null {
-    if (value === undefined || value === false) return null;
-    return value === true ? '' : value;
   }
 
   /** A time-grid item; items of half an hour or less get a single-line `data-compact` layout. */

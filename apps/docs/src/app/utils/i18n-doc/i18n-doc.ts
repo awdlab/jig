@@ -44,7 +44,7 @@ function flatten(prefix: string, values: unknown, descriptions: unknown): I18nRo
   imports: [RouterLink],
 })
 export class JigDocsI18n {
-  readonly data = input.required<I18nDoc>();
+  public readonly data = input.required<I18nDoc>();
 
   private readonly _en = signal<Translations | null>(null);
   protected readonly bodyHtml = signal<string>('');
