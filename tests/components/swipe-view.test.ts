@@ -1,4 +1,4 @@
-import test, { expect, type CDPSession, type Page } from '@playwright/test';
+import test, { expect, type CDPSession, type Page } from '../helper/test';
 import { JigSwipeViewHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';

@@ -1,10 +1,12 @@
-import test, { expect, type Page } from '@playwright/test';
+import test, { expect, type Page } from '../helper/test';
 import { JigMaskInputHarness, JigRecurrenceInputHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
 import { useRtl } from '../helper/direction';
 import { evalValue, expectOutput, loadComponent } from '../helper/load-component';
 import { expectScreenshot } from '../helper/screenshot';
+
+test.use({ fakeClock: true });
 
 const START = "Temporal.PlainDate.from('2026-12-16')";
 
@@ -898,6 +900,7 @@ test('the popover closes when the focus leaves it, not for its own popups', asyn
 
   await recurrence.interval.focus();
   await recurrence.start.trigger.click();
+  await expect(recurrence.start.nextButton).toBeVisible();
   await recurrence.start.nextButton.focus();
   await expect(recurrence.start.nextButton).toBeFocused();
   await recurrence.expectOpened();

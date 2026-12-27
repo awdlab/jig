@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 
 import { JigDialogHarness, JigSnackbarHostHarness } from '@awdlab/jig-playwright';
 

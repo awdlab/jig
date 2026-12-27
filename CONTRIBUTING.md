@@ -16,17 +16,17 @@ pnpm install
 
 ## Running things
 
-| Command              | What it does                                             |
-| -------------------- | -------------------------------------------------------- |
-| `pnpm docs:serve`    | The documentation app, with every control and demo.      |
-| `pnpm docs:build`    | Production build of the docs — the broadest type check.  |
-| `pnpm build`         | Build every package.                                     |
-| `pnpm unit-test`     | Vitest unit tests across packages.                       |
-| `pnpm test:tools`    | Vitest specs for the repo tooling in `tools/`.           |
-| `pnpm test`          | Playwright end-to-end tests (starts its own dev server). |
-| `pnpm lint`          | oxlint with type-aware rules.                            |
-| `pnpm format`        | Format the repo with oxfmt (TS, JSON, MD, HTML).         |
-| `pnpm check:changed` | Lint + format check, restricted to changed files.        |
+| Command              | What it does                                            |
+| -------------------- | ------------------------------------------------------- |
+| `pnpm docs:serve`    | The documentation app, with every control and demo.     |
+| `pnpm docs:build`    | Production build of the docs — the broadest type check. |
+| `pnpm build`         | Build every package.                                    |
+| `pnpm unit-test`     | Vitest unit tests across packages.                      |
+| `pnpm test:tools`    | Vitest specs for the repo tooling in `tools/`.          |
+| `pnpm test`          | Playwright end-to-end tests (builds its own test app).  |
+| `pnpm lint`          | oxlint with type-aware rules.                           |
+| `pnpm format`        | Format the repo with oxfmt (TS, JSON, MD, HTML).        |
+| `pnpm check:changed` | Lint + format check, restricted to changed files.       |
 
 The e2e tests connect to a Playwright browser server on `ws://127.0.0.1:3000`;
 start it once with `pnpm playwright-docker` (needs Docker) before running them.
@@ -36,6 +36,13 @@ target a single spec:
 
 ```bash
 pnpm playwright test tests/components/select.test.ts
+```
+
+Each run builds the test wrapper once and serves that build. To pick up source edits without
+restarting (e.g. with `pnpm test:ui`), start the dev server first; the tests then use it:
+
+```bash
+pnpm test-wrapper:serve --port 4222 --host 0.0.0.0 --allowed-hosts --no-live-reload --no-prebundle
 ```
 
 ## Repository layout

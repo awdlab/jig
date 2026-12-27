@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 import { loadComponent } from '../helper/load-component';
 import { JigFilterBarHarness } from '@awdlab/jig-playwright';
 import { expectNoA11yViolations } from '../helper/axe';

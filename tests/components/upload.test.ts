@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 import { JigUploadHarness } from '@awdlab/jig-playwright';
 import { loadComponent } from '../helper/load-component';
 import { overflows, pressTab } from '../helper/tab';
@@ -23,11 +23,11 @@ test('keyboard: native input is the focus stop and Enter opens the picker', asyn
   expect(await upload.zone.getAttribute('tabindex')).toBeNull();
 
   await upload.input.focus();
-  const [chooser] = await Promise.all([
-    page.waitForEvent('filechooser'),
-    page.keyboard.press('Enter'),
-  ]);
-  await chooser.setFiles([textFile('kb.txt')]);
+  const chooser = page.waitForEvent('filechooser');
+  // A round trip, so that the browser intercepts the picker before Enter opens it.
+  await page.evaluate(() => {});
+  await page.keyboard.press('Enter');
+  await (await chooser).setFiles([textFile('kb.txt')]);
 
   await upload.expectItemCount(1);
   await upload.expectItemName(0, 'kb.txt');

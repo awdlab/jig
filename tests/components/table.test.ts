@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 import { JigFilterFieldHarness, JigTableHarness } from '@awdlab/jig-playwright';
 import { loadComponent, evalValue } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
@@ -1568,7 +1568,13 @@ test('persists state to storage across reloads', async ({ page }) => {
   const width = await grid.columnWidth(0);
 
   // Wait for the state to be flushed to storage before remounting.
-  await expect.poll(() => page.evaluate(k => localStorage.getItem(k) ?? '', key)).toContain('asc');
+  await expect
+    .poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}'), key))
+    .toMatchObject({
+      sort: { direction: 'asc' },
+      selection: [2],
+      columnSizes: { id: expect.any(String) },
+    });
 
   // Re-mount (fresh navigation; localStorage persists across it).
   await loadComponent(page, component, io);

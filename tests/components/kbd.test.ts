@@ -1,5 +1,5 @@
 import { JigKbdHarness } from '@awdlab/jig-playwright';
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 
 import { expectNoA11yViolations } from '../helper/axe';
 import { expectOutput, loadComponent } from '../helper/load-component';

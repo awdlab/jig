@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 import { loadComponent } from '../helper/load-component';
 import { JigFilterBuilderHarness, JigCalendarHarness } from '@awdlab/jig-playwright';
 import { expectNoA11yViolations } from '../helper/axe';
@@ -53,6 +53,8 @@ async function setCondition(
   const op = filter.getOperatorSelectByIndex(index);
   await op.open();
   await op.clickItemByText(operator);
+  // WebKit keeps painting the field as hovered when its list closes under a resting pointer.
+  await filter.locator.page().mouse.move(0, 0);
 
   if (value !== undefined) {
     await filter.getValueInputByIndex(index).fill(value);

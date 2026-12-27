@@ -28,7 +28,8 @@ export default defineConfig({
     },
   },
   use: {
-    trace: 'retain-on-failure',
+    // Recording every test slows CI down; its retries record the failures.
+    trace: process.env['CI'] ? 'on-first-retry' : 'retain-on-failure',
     connectOptions: process.env['CI'] ? undefined : { wsEndpoint: 'ws://127.0.0.1:3000/' },
     actionTimeout: 5000,
   },
@@ -48,10 +49,10 @@ export default defineConfig({
   ],
 
   webServer: {
-    // Fewer requests and no reload socket: webkit page loads stall through the docker host gateway otherwise.
-    command:
-      'pnpm run test-wrapper:serve --port 4222 --host "0.0.0.0" --allowed-hosts --no-live-reload --no-prebundle',
+    // Not an optimized build: that sets ngDevMode to false, and tests assert dev-mode errors.
+    command: 'pnpm run test-wrapper:build --source-map=false && pnpm run test-wrapper:serve-static',
     url: 'http://localhost:4222',
+    timeout: 120_000,
     reuseExistingServer: !process.env['CI'],
   },
 });

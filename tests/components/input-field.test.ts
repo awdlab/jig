@@ -1,4 +1,4 @@
-import test, { expect, type Locator, type Page } from '@playwright/test';
+import test, { expect, type Locator, type Page } from '../helper/test';
 import { JigEditorHarness, JigInputFieldHarness, JigInputHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';

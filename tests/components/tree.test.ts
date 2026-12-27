@@ -1,5 +1,5 @@
 import { JigTreeHarness } from '@awdlab/jig-playwright';
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 
 import { exampleData } from '../helper/data';
 import { evalValue, loadComponent } from '../helper/load-component';
@@ -274,9 +274,12 @@ test('persists state to storage across reloads', async ({ page }) => {
   await tree.toggleNode('Asia');
   await tree.clickNode('Africa'); // cascade-check Africa
   await tree.expectExpanded('Asia', true);
+  await tree.expectChecked('Africa', 'true');
 
   // Wait for the state to be flushed to storage before reloading.
-  await expect.poll(() => page.evaluate(k => localStorage.getItem(k) ?? '', key)).toContain('asia');
+  await expect
+    .poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}'), key))
+    .toMatchObject({ expanded: ['asia'], value: expect.arrayContaining([expect.any(String)]) });
 
   // Re-mount (fresh navigation; localStorage persists across it).
   await loadComponent(page, tmpl, io);

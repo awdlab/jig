@@ -33,9 +33,7 @@ export class App {
       if (!template) {
         return;
       }
-      void defineTestComponent(template).then(component => {
-        this._testComponent.set(component);
-      });
+      this._testComponent.set(defineTestComponent(template));
     });
     effect(() => {
       const com = this._testComponent();

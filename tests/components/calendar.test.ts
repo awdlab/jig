@@ -1,4 +1,4 @@
-import test, { expect, type Page } from '@playwright/test';
+import test, { expect, type Page, useNewDocument } from '../helper/test';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';
@@ -901,6 +901,8 @@ test.describe('native', () => {
   });
 
   test('the trigger icon opens the platform picker', async ({ page }) => {
+    // Patches showPicker.
+    useNewDocument(page);
     await loadComponent(page, {
       template: `<jig-calendar native="always" />`,
       imports: ['calendar'],

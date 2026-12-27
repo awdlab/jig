@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect } from './helper/test';
 import { loadComponent } from './helper/load-component';
 
 test('Component Test Wrapper Works', async ({ page }) => {

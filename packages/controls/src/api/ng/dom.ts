@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { deepCopy } from '@awdlab/jig/utils';
-import { signalWithPrevious } from '@awdlab/jig/utils-ng';
 import { fromEvent, Observable, Subject, Subscription } from 'rxjs';
 
 export type Size = { width: number; height: number };
@@ -182,33 +181,16 @@ export function domEventHandler<EventName extends keyof GlobalEventHandlersEvent
   injector?: Injector,
   options?: AddEventListenerOptions
 ): void {
-  const inj = injector ?? inject(Injector);
-  const destroyRef = inj.get(DestroyRef);
-  runInInjectionContext(inj, () => {
-    const destroyed = signal(false);
-    destroyRef.onDestroy(() => {
-      destroyed.set(true);
-    });
-    const elSig = computed(() => (destroyed() ? null : getElement(element)));
-    const elSigWithPrev = signalWithPrevious(elSig);
-
-    effect(() => {
-      const element = elSigWithPrev();
-      const previousElement = element.previous;
-      if (previousElement) {
-        previousElement.removeEventListener(
-          eventName,
-          handler as EventListenerOrEventListenerObject,
-          options
-        );
+  effect(
+    onCleanup => {
+      const target = getElement(element);
+      if (!target) {
+        return;
       }
-      if (element.current) {
-        element.current.addEventListener(
-          eventName,
-          handler as EventListenerOrEventListenerObject,
-          options
-        );
-      }
-    });
-  });
+      const listener = handler as EventListenerOrEventListenerObject;
+      target.addEventListener(eventName, listener, options);
+      onCleanup(() => target.removeEventListener(eventName, listener, options));
+    },
+    { injector }
+  );
 }
