@@ -1850,3 +1850,25 @@ test('filterable column: items replace the options derived from the rows', async
   await value.clickItemByText('Her', false);
   await expect(getBodyRows(page)).toHaveText(['Alice']);
 });
+
+test('labelledBy names the grid, virtualPadding adds rows around the viewport', async ({
+  page,
+}) => {
+  const handle = await loadComponent(
+    page,
+    columnTemplate({
+      table: 'labelledBy="title" virtual [rowHeight]="40" [virtualPadding]="inputs().padding"',
+    }),
+    {
+      inputs: {
+        rows: Array.from({ length: 200 }, (_, id) => ({ id, name: `Row ${id}` })),
+        padding: 0,
+      },
+    }
+  );
+  await expect(page.getByRole('grid')).toHaveAttribute('aria-labelledby', 'title');
+  await expect(getBodyRows(page).first()).toBeVisible();
+  const rows = await getBodyRows(page).count();
+  await handle.setInputs({ padding: 10 });
+  await expect(getBodyRows(page)).toHaveCount(rows + 10);
+});

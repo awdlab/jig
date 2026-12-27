@@ -627,3 +627,27 @@ test('trackBy keeps the elements of items that were replaced by equal ones', asy
   await expect(page.locator('jig-scroller')).toHaveText(/Item 3\s*Item 2\s*Item 1/);
   expect(await element!.evaluate(el => el.isConnected)).toBe(true);
 });
+
+test('stickyOffset keeps an item scrolled to clear of a pinned header', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <jig-scroller #scroller style="height: 200px" [items]="inputs().items" [stickyOffset]="50">
+          <ng-template #item let-item><div style="height: 40px">{{ item.label }}</div></ng-template>
+        </jig-scroller>
+        <button (click)="scroller.scrollToIndex(20, 'start')">Down</button>
+        <button (click)="scroller.scrollToIndex(5, 'nearest')">Up</button>`,
+      imports: ['scroller'],
+    },
+    { inputs: { items: Array.from({ length: 40 }, (_, i) => ({ id: i, label: `Item ${i}` })) } }
+  );
+  const top = async () => {
+    const item = (await page.getByText('Item 5', { exact: true }).boundingBox())!;
+    return item.y - (await page.locator('jig-scroller').boundingBox())!.y;
+  };
+  await page.getByRole('button', { name: 'Down' }).click();
+  await expect(page.getByText('Item 20', { exact: true })).toBeInViewport();
+  await page.getByRole('button', { name: 'Up' }).click();
+  await expect.poll(top).toBeGreaterThanOrEqual(50);
+});

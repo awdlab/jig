@@ -66,3 +66,17 @@ test('rtl', async ({ page }, testInfo) => {
   await prepareTest(page);
   await expectScreenshot(page, testInfo);
 });
+
+test('labelledBy names the landmark and wins over label', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <h2 id="path">Path</h2>
+        <jig-breadcrumb label="Ignored" labelledBy="path" [items]="inputs().items" />`,
+      imports: ['breadcrumb'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  await expect(page.getByRole('navigation', { name: 'Path' })).toBeVisible();
+});

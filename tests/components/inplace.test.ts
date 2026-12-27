@@ -1,4 +1,4 @@
-import test from '../helper/test';
+import test, { expect } from '../helper/test';
 import { JigInplaceHarness } from '@awdlab/jig-playwright';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
@@ -187,4 +187,29 @@ test('rtl', async ({ page }, testInfo) => {
     imports: ['inplace'],
   });
   await expectScreenshot(page, testInfo);
+});
+
+test('contexts reach the templates, disabled keeps the display', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-inplace
+          [disabled]="inputs().disabled"
+          [templateDisplayContext]="{ $implicit: 'Ada' }"
+          [templateContentContext]="{ $implicit: 'Grace' }"
+        >
+          <ng-template #display let-name>Show {{ name }}</ng-template>
+          <ng-template #content let-name>Edit {{ name }}</ng-template>
+        </jig-inplace>`,
+      imports: ['inplace'],
+    },
+    { inputs: { disabled: true } }
+  );
+  const display = page.getByRole('button', { name: 'Show Ada' });
+  await expect(display).toBeDisabled();
+
+  await handle.setInputs({ disabled: false });
+  await display.click();
+  await expect(page.getByText('Edit Grace')).toBeVisible();
 });

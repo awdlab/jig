@@ -833,3 +833,27 @@ test('dropdownOptions position the suggestions', async ({ page }) => {
   const field = (await tags.locator.boundingBox())!;
   expect(list.y + list.height).toBeLessThanOrEqual(field.y);
 });
+
+test('placeholder shows, trim=false keeps the spaces around a tag', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-input-field label="Tags">
+          <jig-tag-input placeholder="Add a tag" [trim]="inputs().trim" (valueChange)="output('value', $event)" />
+        </jig-input-field>`,
+      imports: ['tagInput', 'inputField'],
+    },
+    { inputs: { trim: true } }
+  );
+  await expect(page.getByPlaceholder('Add a tag')).toBeVisible();
+  const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+  await tags.input.fill(' one ');
+  await tags.input.press('Enter');
+  await handle.setInputs({ trim: false });
+  await tags.input.fill(' two ');
+  await tags.input.press('Enter');
+  await expect
+    .poll(async () => (await handle.getOutputLog())['value']?.at(-1))
+    .toEqual(['one', ' two ']);
+});

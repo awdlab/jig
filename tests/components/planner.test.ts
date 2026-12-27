@@ -1240,3 +1240,12 @@ test.describe('options', () => {
     await expect(planner.decorations.getByTestId('hours')).toHaveText('Hours');
   });
 });
+
+test('firstDayOfWeek starts the week, snap is the step of a keyboard move', async ({ page }) => {
+  const { handle, planner, header } = await load(page, { firstDayOfWeek: 'sunday', snap: 'PT5M' });
+  await header.expectTitle('Dec 13 – 19, 2026');
+
+  await planner.dragItem('retro', planner.slot(4, 12 * 60 + 5));
+  const [move] = (await handle.getOutputLog())['moved'] ?? [];
+  expect(Number(/T\d\d:(\d\d)/.exec(move.start)![1]) % 5).toBe(0);
+});

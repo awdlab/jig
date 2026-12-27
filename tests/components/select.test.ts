@@ -1286,3 +1286,27 @@ test('scrollToSelectedItemOnOpen=false opens the list at its start', async ({ pa
   await select.open();
   await expect(select.dropdown.listBox.item.first()).toBeInViewport();
 });
+
+test('placeholder shows without a value, filterText filters from outside', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-input-field label="Letter">
+          <jig-select placeholder="Pick one" [filter]="true" [filterText]="inputs().text"
+            (filterTextChange)="output('text', $event)" [options]="['Alpha', 'Bravo']" />
+        </jig-input-field>`,
+      imports: ['select', 'inputField'],
+    },
+    { inputs: { text: null } }
+  );
+  const select = new JigSelectHarness(page.locator('jig-select'));
+  await expect(select.locator.getByText('Pick one')).toBeVisible();
+  await select.open();
+  await expect(select.dropdown.listBox.item).toHaveCount(2);
+
+  await handle.setInputs({ text: 'br' });
+  await expect(select.dropdown.listBox.item).toHaveText(['Bravo']);
+  await select.clickItemByText('Bravo');
+  await expect(select.locator.getByText('Pick one')).toHaveCount(0);
+});

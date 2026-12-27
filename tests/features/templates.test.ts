@@ -6,7 +6,7 @@ import type { TemplateType } from '../../apps/test-wrapper/src/app/window.js';
 
 type TemplateCase = {
   imports: TemplateType['imports'];
-  /** Template names: `item` stands for both `<ng-template #item>` and `[templateItem]`. */
+  /** The template inputs; `templateItem` can also be projected as `<ng-template #item>`. */
   templates: string[];
   /** Renders the control so that all `templates` show, given its template inputs and content. */
   render: (bind: string, content: string) => string;
@@ -35,7 +35,7 @@ function renderToolbar(bind: string, content: string) {
 const CASES: Record<string, TemplateCase> = {
   'accordion-panel': {
     imports: ['accordion', 'accordionPanel'],
-    templates: ['header', 'content'],
+    templates: ['templateHeader', 'templateContent'],
     render: (bind, content) => `
       <jig-accordion [expandedPanels]="['a']">
         <jig-accordion-panel panelId="a" ${bind}>${content}</jig-accordion-panel>
@@ -43,7 +43,7 @@ const CASES: Record<string, TemplateCase> = {
   },
   board: {
     imports: ['board'],
-    templates: ['card', 'columnHeader', 'columnFooter'],
+    templates: ['templateCard', 'templateColumnHeader', 'templateColumnFooter'],
     render: (bind, content) => `
       <jig-board [columns]="inputs().columns" [cards]="inputs().cards" ${bind}>${content}</jig-board>`,
     inputs: {
@@ -53,43 +53,43 @@ const CASES: Record<string, TemplateCase> = {
   },
   breadcrumb: {
     imports: ['breadcrumb'],
-    templates: ['item', 'separator', 'overflow'],
+    templates: ['templateItem', 'templateSeparator', 'templateOverflow'],
     render: (bind, content) => `
-      <jig-breadcrumb style="width: 160px" [items]="inputs().items" ${bind}>${content}</jig-breadcrumb>`,
+      <jig-breadcrumb style="width: 450px" [items]="inputs().items" ${bind}>${content}</jig-breadcrumb>`,
     inputs: { items: ACTIONS },
   },
   calendar: {
     imports: ['calendar'],
-    templates: ['day', 'weekDay', 'month', 'year', 'time'],
+    templates: ['templateDay', 'templateWeekDay', 'templateMonth', 'templateYear', 'templateTime'],
     render: (bind, content) =>
       `<jig-calendar [inline]="true" [showTime]="true" ${bind}>${content}</jig-calendar>`,
   },
   command: {
     imports: ['command'],
-    templates: ['item', 'group'],
+    templates: ['templateItem', 'templateGroup'],
     render: (bind, content) =>
       `<jig-command [open]="true" [items]="inputs().items" ${bind}>${content}</jig-command>`,
     inputs: { items: [{ id: 'letters', label: 'Letters', children: ACTIONS }] },
   },
   'command without results': {
     imports: ['command'],
-    templates: ['empty'],
+    templates: ['templateEmpty'],
     render: (bind, content) =>
       `<jig-command [open]="true" [items]="[]" ${bind}>${content}</jig-command>`,
   },
   dialog: {
     imports: ['dialog'],
-    templates: ['header', 'footer'],
+    templates: ['templateHeader', 'templateFooter'],
     render: (bind, content) => `<jig-dialog [open]="true" ${bind}>${content}</jig-dialog>`,
   },
   drawer: {
     imports: ['drawer'],
-    templates: ['header', 'footer'],
+    templates: ['templateHeader', 'templateFooter'],
     render: (bind, content) => `<jig-drawer [open]="true" ${bind}>${content}</jig-drawer>`,
   },
   'dropdown-list': {
     imports: ['dropdownList'],
-    templates: ['item', 'group'],
+    templates: ['templateItem', 'templateGroup'],
     render: (bind, content) => `
       <button #anchor type="button">Anchor</button>
       <jig-dropdown-list [open]="true" [anchor]="anchor" [items]="inputs().items" ${bind}>
@@ -99,7 +99,7 @@ const CASES: Record<string, TemplateCase> = {
   },
   'dropdown-list without items': {
     imports: ['dropdownList'],
-    templates: ['empty'],
+    templates: ['templateEmpty'],
     render: (bind, content) => `
       <button #anchor type="button">Anchor</button>
       <jig-dropdown-list [open]="true" [anchor]="anchor" [items]="[]" ${bind}>
@@ -108,23 +108,23 @@ const CASES: Record<string, TemplateCase> = {
   },
   'edit-inplace display': {
     imports: ['editInplace'],
-    templates: ['display'],
+    templates: ['templateDisplay'],
     render: (bind, content) => `<jig-edit-inplace ${bind}>${content}</jig-edit-inplace>`,
   },
   'edit-inplace edit': {
     imports: ['editInplace'],
-    templates: ['edit'],
+    templates: ['templateEdit'],
     render: (bind, content) => `
       <jig-edit-inplace [editVisible]="true" ${bind}>${content}</jig-edit-inplace>`,
   },
   editor: {
     imports: ['editor'],
-    templates: ['toolbar', 'footer'],
+    templates: ['templateToolbar', 'templateFooter'],
     render: (bind, content) => `<jig-editor label="Notes" ${bind}>${content}</jig-editor>`,
   },
   'filter-bar': {
     imports: ['filterBar'],
-    templates: ['filter'],
+    templates: ['templateFilter'],
     render: (bind, content) => `
       <jig-filter-bar [properties]="inputs().properties" ${bind}>${content}</jig-filter-bar>`,
     inputs: { properties: [{ key: 'name', label: 'Name', dataType: 'string' }] },
@@ -132,7 +132,7 @@ const CASES: Record<string, TemplateCase> = {
   },
   'filter-builder': {
     imports: ['filterBuilder'],
-    templates: ['filter'],
+    templates: ['templateFilter'],
     render: (bind, content) => `
       <jig-filter-builder mode="inline" [properties]="inputs().properties" ${bind}>
         ${content}
@@ -141,82 +141,82 @@ const CASES: Record<string, TemplateCase> = {
   },
   'filter-field': {
     imports: ['filterField'],
-    templates: ['filter'],
+    templates: ['templateFilter'],
     render: (bind, content) =>
       `<jig-filter-field mode="inline" ${bind}>${content}</jig-filter-field>`,
   },
   'inplace display': {
     imports: ['inplace'],
-    templates: ['display'],
+    templates: ['templateDisplay'],
     render: (bind, content) => `<jig-inplace ${bind}>${content}</jig-inplace>`,
   },
   'inplace content': {
     imports: ['inplace'],
-    templates: ['content'],
+    templates: ['templateContent'],
     render: (bind, content) =>
       `<jig-inplace [contentVisible]="true" ${bind}>${content}</jig-inplace>`,
   },
   'item-view': {
     imports: ['itemView'],
-    templates: ['item', 'separator', 'overflow'],
+    templates: ['templateItem', 'templateSeparator', 'templateOverflow'],
     render: (bind, content) => `
-      <jig-item-view style="width: 160px" idField="id" [items]="inputs().items" ${bind}>
+      <jig-item-view style="width: 450px" idField="id" [items]="inputs().items" ${bind}>
         ${content}
       </jig-item-view>`,
     inputs: { items: ACTIONS },
   },
   'list-box': {
     imports: ['listBox'],
-    templates: ['item', 'group'],
+    templates: ['templateItem', 'templateGroup'],
     render: (bind, content) =>
       `<jig-list-box [items]="inputs().items" ${bind}>${content}</jig-list-box>`,
     inputs: { items: GROUPS },
   },
   'list-box without items': {
     imports: ['listBox'],
-    templates: ['empty'],
+    templates: ['templateEmpty'],
     render: (bind, content) => `<jig-list-box [items]="[]" ${bind}>${content}</jig-list-box>`,
   },
   menu: {
     imports: ['menu'],
-    templates: ['item'],
+    templates: ['templateItem'],
     render: (bind, content) => `<jig-menu [items]="inputs().items" ${bind}>${content}</jig-menu>`,
     inputs: { items: ACTIONS },
   },
   meter: {
     imports: ['meter'],
-    templates: ['label'],
+    templates: ['templateLabel'],
     render: (bind, content) =>
       `<jig-meter [items]="[{ label: 'Used', value: 40 }]" ${bind}>${content}</jig-meter>`,
   },
   planner: {
     imports: ['planner'],
-    templates: ['dayHeader'],
+    templates: ['templateDayHeader'],
     render: (bind, content) =>
       `<jig-planner style="height: 300px" ${bind}>${content}</jig-planner>`,
   },
   'planner-header': {
     imports: ['planner', 'plannerHeader'],
-    templates: ['title'],
+    templates: ['templateTitle'],
     render: (bind, content) => `
       <jig-planner-header [planner]="planner" ${bind}>${content}</jig-planner-header>
       <jig-planner #planner style="height: 300px" />`,
   },
   rating: {
     imports: ['rating'],
-    templates: ['indicator'],
+    templates: ['templateIndicator'],
     render: (bind, content) => `<jig-rating [value]="3" ${bind}>${content}</jig-rating>`,
   },
   scroller: {
     imports: ['scroller'],
-    templates: ['item'],
+    templates: ['templateItem'],
     render: (bind, content) =>
       `<jig-scroller [items]="inputs().items" ${bind}>${content}</jig-scroller>`,
     inputs: { items: ACTIONS },
   },
   'select with a value': {
     imports: ['select', 'inputField'],
-    templates: ['item', 'group', 'selectedItem', 'footer'],
+    templates: ['templateItem', 'templateGroup', 'templateSelectedItem', 'templateFooter'],
     render: (bind, content) => `
       <jig-input-field label="Letter">
         <jig-select value="Alpha" [options]="inputs().items" ${bind}>${content}</jig-select>
@@ -226,7 +226,7 @@ const CASES: Record<string, TemplateCase> = {
   },
   'select with multiple values': {
     imports: ['select', 'inputField'],
-    templates: ['selectedItems'],
+    templates: ['templateSelectedItems'],
     render: (bind, content) => `
       <jig-input-field label="Letters">
         <jig-select [multiple]="true" [value]="['Alpha', 'Bravo']" [options]="inputs().items" ${bind}>
@@ -237,7 +237,7 @@ const CASES: Record<string, TemplateCase> = {
   },
   'select without options': {
     imports: ['select', 'inputField'],
-    templates: ['noItems'],
+    templates: ['templateNoItems'],
     render: (bind, content) => `
       <jig-input-field label="Letter">
         <jig-select [options]="[]" ${bind}>${content}</jig-select>
@@ -246,7 +246,7 @@ const CASES: Record<string, TemplateCase> = {
   },
   tabs: {
     imports: ['tabs', 'tab'],
-    templates: ['headerLeft', 'headerRight'],
+    templates: ['templateHeaderLeft', 'templateHeaderRight'],
     render: (bind, content) => `
       <jig-tabs ${bind}>
         ${content}
@@ -255,7 +255,7 @@ const CASES: Record<string, TemplateCase> = {
   },
   'tag-input': {
     imports: ['tagInput', 'inputField'],
-    templates: ['tag', 'suggestion'],
+    templates: ['templateTag', 'templateSuggestion'],
     render: (bind, content) => `
       <jig-input-field label="Letters">
         <jig-tag-input [value]="['Alpha']" [suggestions]="['Bravo']" [suggestionsDebounce]="0" ${bind}>
@@ -266,35 +266,37 @@ const CASES: Record<string, TemplateCase> = {
   },
   toolbar: {
     imports: ['toolbar', 'toolbarRegion', 'button'],
-    templates: ['overflow'],
+    templates: ['templateOverflow'],
     render: renderToolbar,
   },
   'toolbar popover': {
     imports: ['toolbar', 'toolbarRegion', 'button'],
-    templates: ['popoverContent'],
+    templates: ['templatePopoverContent'],
     render: renderToolbar,
     before: page => new JigToolbarHarness(page.locator('jig-toolbar')).openOverflow('start'),
   },
   tree: {
     imports: ['tree'],
-    templates: ['item'],
+    templates: ['templateItem'],
     render: (bind, content) => `<jig-tree [items]="inputs().items" ${bind}>${content}</jig-tree>`,
     inputs: { items: GROUPS },
   },
   'tree without items': {
     imports: ['tree'],
-    templates: ['empty'],
+    templates: ['templateEmpty'],
     render: (bind, content) => `<jig-tree [items]="[]" ${bind}>${content}</jig-tree>`,
   },
 };
 
-function toInput(name: string) {
-  return `template${name[0]!.toUpperCase()}${name.slice(1)}`;
+/** The name `<ng-template #name>` has to carry for a template input. */
+function refOf(input: string) {
+  const name = input.replace('template', '');
+  return name[0]!.toLowerCase() + name.slice(1);
 }
 
-function ngTemplates(names: string[]) {
-  return names
-    .map(n => `<ng-template #${n}><span data-testid="template-${n}">${n}</span></ng-template>`)
+function ngTemplates(inputs: string[]) {
+  return inputs
+    .map(i => `<ng-template #${refOf(i)}><span data-testid="${i}">${i}</span></ng-template>`)
     .join('');
 }
 
@@ -303,7 +305,7 @@ for (const [name, { imports, templates, render, inputs, before }] of Object.entr
     ['projected', render('', ngTemplates(templates))],
     [
       'passed as inputs',
-      ngTemplates(templates) + render(templates.map(t => `[${toInput(t)}]="${t}"`).join(' '), ''),
+      ngTemplates(templates) + render(templates.map(t => `[${t}]="${refOf(t)}"`).join(' '), ''),
     ],
   ] as const) {
     test(`${name}: templates ${way} replace the defaults`, async ({ page }) => {
@@ -311,7 +313,7 @@ for (const [name, { imports, templates, render, inputs, before }] of Object.entr
       await before?.(page);
 
       for (const t of templates) {
-        await expect(page.getByTestId(`template-${t}`).first(), t).toBeVisible();
+        await expect(page.getByTestId(t).filter({ visible: true }).first(), t).toBeVisible();
       }
     });
   }
@@ -323,7 +325,7 @@ for (const kind of ['toast', 'snackbar'] as const) {
       page,
       {
         template: `
-          ${ngTemplates(['header', 'content'])}
+          ${ngTemplates(['templateHeader', 'templateContent'])}
           <${kind}-trigger [options]="{ headerTemplate: header, contentTemplate: content }" />`,
         imports: [`${kind}Trigger` as const],
       },
@@ -331,8 +333,8 @@ for (const kind of ['toast', 'snackbar'] as const) {
     );
     await page.getByTestId(`show-${kind}`).click();
 
-    await expect(page.getByTestId('template-header')).toBeVisible();
-    await expect(page.getByTestId('template-content')).toBeVisible();
+    await expect(page.getByTestId('templateHeader')).toBeVisible();
+    await expect(page.getByTestId('templateContent')).toBeVisible();
   });
 }
 

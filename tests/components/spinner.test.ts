@@ -138,3 +138,14 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('centered places the spinner in the middle of its container', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<div data-testid="box" style="position: relative; width: 300px; height: 200px"><jig-spinner centered /></div>`,
+    imports: ['spinner'],
+  });
+  const box = (await page.getByTestId('box').boundingBox())!;
+  const svg = (await new JigSpinnerHarness(page.locator('jig-spinner')).svg.boundingBox())!;
+  expect(Math.abs(svg.x + svg.width / 2 - (box.x + 150))).toBeLessThanOrEqual(1);
+  expect(Math.abs(svg.y + svg.height / 2 - (box.y + 100))).toBeLessThanOrEqual(1);
+});

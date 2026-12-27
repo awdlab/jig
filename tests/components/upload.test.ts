@@ -265,3 +265,13 @@ for (const [listPosition, axis, first] of [
     expect(zone < list).toBe(first === 'zone');
   });
 }
+
+test('disabled takes the input out of use', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-upload disabled><input type="file" /></jig-upload>`,
+    imports: ['upload'],
+  });
+  const upload = new JigUploadHarness(page.locator('jig-upload'));
+  await expect(upload.input).toBeDisabled();
+  await expect(upload.input).toHaveAttribute('tabindex', '-1');
+});

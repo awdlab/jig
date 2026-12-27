@@ -80,6 +80,7 @@ export class JigKeyboardShortcut {
   /**
    * Shortcuts owned by this scope. Descendant registrations (e.g. an
    * {@link JigActionButton} config's `shortcut`) are checked before these.
+   * @alias jigKeyboardShortcut
    */
   public readonly bindings = input<JigShortcutBinding[]>([], { alias: 'jigKeyboardShortcut' });
 

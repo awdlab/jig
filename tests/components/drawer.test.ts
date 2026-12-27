@@ -192,3 +192,49 @@ test('the drawer draws no popover frame of its own', async ({ page }) => {
   await expect(drawer).toBeVisible();
   await expect(drawer).toHaveCSS('border-top-width', '0px');
 });
+
+test('size sets the width, and the height of a top drawer', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-drawer header="Drawer" [open]="true" size="220px" [position]="inputs().position">Content</jig-drawer>`,
+      imports: ['drawer'],
+    },
+    { inputs: { position: 'start' } }
+  );
+  await expect(page.locator('jig-drawer')).toHaveCSS('width', '220px');
+  await handle.setInputs({ position: 'top' });
+  await expect(page.locator('jig-drawer')).toHaveCSS('height', '220px');
+});
+
+test('lazy and cache decide when the content is rendered, closing comes before closed', async ({
+  page,
+}) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-drawer
+          header="Drawer"
+          [lazy]="true"
+          [cache]="inputs().cache"
+          [open]="inputs().open"
+          (closing)="output('log', 'closing')"
+          (closed)="output('log', 'closed')"
+        ><ng-template #content><p>Content</p></ng-template></jig-drawer>`,
+      imports: ['drawer'],
+    },
+    { inputs: { open: false, cache: true } }
+  );
+  const content = page.getByText('Content');
+  await expect(content).toHaveCount(0);
+
+  await handle.setInputs({ open: true });
+  await expect(content).toBeVisible();
+  await handle.setInputs({ open: false });
+  await expectOutput(handle, 'log', ['closing', 'closed']);
+  await expect(content).toHaveCount(1);
+
+  await handle.setInputs({ cache: false });
+  await expect(content).toHaveCount(0);
+});

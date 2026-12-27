@@ -543,3 +543,23 @@ test('context menu opens at the pointer on right-click', async ({ page }) => {
   await item.click();
   await expect(item).toBeHidden();
 });
+
+test('closing is emitted before closed', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <button #anchor (click)="menu.show()">Open</button>
+        <jig-menu #menu [popover]="true" [anchor]="anchor" [items]="inputs().items"
+          (closing)="output('log', 'closing')" (closed)="output('log', 'closed')" />`,
+      imports: ['menu'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  await page.getByRole('button').click();
+  await expect(page.getByRole('menuitem').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(async () => (await handle.getOutputLog())['log'])
+    .toEqual(['closing', 'closed']);
+});

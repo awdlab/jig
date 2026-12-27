@@ -167,3 +167,12 @@ test('rtl keyboard: cells advance along the inline axis', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(otp.getCellByIndex(0)).toBeFocused();
 });
+
+test('inputId connects an external label with the first cell', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<label for="code">Code</label><jig-otp inputId="code" [length]="4" />`,
+    imports: ['otp'],
+  });
+  await page.getByText('Code').click();
+  await expect(new JigOtpHarness(page.locator('jig-otp')).getCellByIndex(0)).toBeFocused();
+});

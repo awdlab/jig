@@ -350,3 +350,12 @@ test('emits nodeExpanded on expanding only, and itemClicked for a clicked node',
 
   expect(await handle.getOutputLog()).toEqual({ expanded: ['Africa'], clicked: ['ng'] });
 });
+
+test('focusable=false takes the tree out of the tab order', async ({ page }) => {
+  const handle = await loadComponent(page, treeTmpl('[focusable]="inputs().focusable"'), {
+    inputs: { items: grouped, focusable: true },
+  });
+  await expect(page.locator('jig-tree [tabindex="0"], jig-tree[tabindex="0"]')).toHaveCount(1);
+  await handle.setInputs({ focusable: false });
+  await expect(page.locator('jig-tree [tabindex="0"], jig-tree[tabindex="0"]')).toHaveCount(0);
+});

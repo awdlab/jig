@@ -316,3 +316,15 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('ariaLive overrides the role and thickness reaches the spinner', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-state kind="loading" label="Saving" ariaLive="assertive" [size]="48" thickness="9px" />`,
+    imports: ['state'],
+  });
+  await expect(page.locator('jig-state')).toHaveAttribute('aria-live', 'assertive');
+  await expect(new JigStateHarness(page.locator('jig-state')).spinner.locator).toHaveAttribute(
+    'style',
+    /9px/
+  );
+});

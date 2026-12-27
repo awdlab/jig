@@ -2,7 +2,7 @@ import test, { expect, type Page } from '../helper/test';
 import { JigCommandHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
-import { evalValue, loadComponent } from '../helper/load-component';
+import { evalValue, expectOutput, loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';
 
@@ -291,4 +291,36 @@ test('rtl', async ({ page }, testInfo) => {
   await useRtl(page);
   await loadCommand(page);
   await expectScreenshot(page, testInfo);
+});
+
+test('placeholder, filterText and closeBy', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-command
+          placeholder="Search actions"
+          [items]="inputs().items"
+          [open]="true"
+          [filterText]="inputs().text"
+          (filterTextChange)="output('text', $event)"
+          [closeBy]="inputs().closeBy"
+        />`,
+      imports: ['command'],
+    },
+    { inputs: { items: ITEMS, text: '', closeBy: 'none' } }
+  );
+  const command = new JigCommandHarness(page.locator('jig-command'));
+  await expect(page.getByPlaceholder('Search actions')).toBeVisible();
+
+  await command.filter('home');
+  await expectOutput(handle, 'text', ['home']);
+  await handle.setInputs({ text: 'inbox' });
+  await command.expectItemLabels(['Inbox']);
+
+  await page.keyboard.press('Escape');
+  await command.expectOpened();
+  await handle.setInputs({ closeBy: 'any' });
+  await page.keyboard.press('Escape');
+  await command.expectOpened(false);
 });

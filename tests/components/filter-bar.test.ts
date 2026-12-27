@@ -358,3 +358,18 @@ test('childrenKey keeps a group whose children match', async ({ page }) => {
     .poll(async () => names((await handle.getOutputLog())['filtered']?.at(-1)))
     .toEqual(['Admins']);
 });
+
+test('allowMultiple=false limits the filter to one condition', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-filter-bar [data]="inputs().data" [properties]="inputs().properties" [allowMultiple]="inputs().multiple" />`,
+      imports: ['filterBar'],
+    },
+    { inputs: { data: USERS, properties: PROPERTIES, multiple: true } }
+  );
+  await bar(page).filterTrigger().click();
+  await expect(bar(page).filterBuilder().addConditionButton()).toBeVisible();
+  await handle.setInputs({ multiple: false });
+  await expect(bar(page).filterBuilder().addConditionButton()).toHaveCount(0);
+});

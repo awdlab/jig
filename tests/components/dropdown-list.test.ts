@@ -2,7 +2,7 @@ import test, { expect } from '../helper/test';
 import { JigDropdownListHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
-import { loadComponent } from '../helper/load-component';
+import { expectOutput, loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';
 
@@ -341,4 +341,33 @@ test('selectOnHover selects the hovered item and leaves the list open', async ({
   await list.listBox.item.nth(1).hover();
   await expect(list.listBox.itemSelected).toHaveText('Beta');
   await list.expectOpened();
+});
+
+test('closeBy none ignores Escape, and closing comes before closed', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <button #anchor type="button">Anchor</button>
+        <jig-dropdown-list
+          [open]="true"
+          [anchor]="anchor"
+          [items]="inputs().items"
+          [closeBy]="inputs().closeBy"
+          (closing)="output('log', 'closing')"
+          (closed)="output('log', 'closed')"
+        />`,
+      imports: ['dropdownList'],
+    },
+    { inputs: { items: ITEMS, closeBy: 'none' } }
+  );
+  const list = new JigDropdownListHarness(page.locator('jig-dropdown-list'));
+  await list.expectOpened();
+  await page.keyboard.press('Escape');
+  await list.expectOpened();
+
+  await handle.setInputs({ closeBy: 'any' });
+  await page.keyboard.press('Escape');
+  await list.expectOpened(false);
+  await expectOutput(handle, 'log', ['closing', 'closed']);
 });
