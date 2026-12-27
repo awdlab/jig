@@ -829,9 +829,15 @@ test('dropdownOptions position the suggestions', async ({ page }) => {
   await tags.input.fill('Al');
   await expect(tags.dropdown.listBox.item).toHaveText(['Alpha']);
 
-  const list = (await tags.dropdown.content.boundingBox())!;
+  await tags.dropdown.expectOpened();
   const field = (await tags.locator.boundingBox())!;
-  expect(list.y + list.height).toBeLessThanOrEqual(field.y);
+  // Polled, because the list is placed after it shows.
+  await expect
+    .poll(async () => {
+      const list = (await tags.dropdown.content.boundingBox())!;
+      return list.y + list.height;
+    })
+    .toBeLessThanOrEqual(field.y);
 });
 
 test('placeholder shows, trim=false keeps the spaces around a tag', async ({ page }) => {
