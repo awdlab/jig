@@ -523,7 +523,10 @@ test('autoAnchorAria overrides whether the anchor gets its aria attributes', asy
 });
 
 /** Fires `contextmenu` directly, because WebKit does not reliably do so for a synthetic right-click. */
-function requestContextMenu(target: Locator, init: PointerEventInit) {
+function requestContextMenu(
+  target: Locator,
+  init: { button: number; clientX?: number; clientY?: number }
+) {
   return target.evaluate(
     (el, init) =>
       el.dispatchEvent(
