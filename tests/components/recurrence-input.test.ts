@@ -900,6 +900,7 @@ test('the popover closes when the focus leaves it, not for its own popups', asyn
 
   await recurrence.interval.focus();
   await recurrence.start.trigger.click();
+  await expect(recurrence.start.nextButton).toBeVisible();
   await recurrence.start.nextButton.focus();
   await expect(recurrence.start.nextButton).toBeFocused();
   await recurrence.expectOpened();
