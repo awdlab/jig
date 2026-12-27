@@ -296,3 +296,49 @@ test('list stays inside the popover border', async ({ page }) => {
   expect(fit.bottom).toBeGreaterThanOrEqual(-0.5);
   expect(fit.background).toBe('rgba(0, 0, 0, 0)');
 });
+
+test('scrollToSelectedItemOnOpen decides whether the selected item is in view', async ({
+  page,
+}) => {
+  const items = Array.from({ length: 60 }, (_, i) => ({ label: `Item ${i}`, value: i }));
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <button #anchor type="button">Anchor</button>
+        <jig-dropdown-list
+          [selectable]="true"
+          [anchor]="anchor"
+          [items]="inputs().items"
+          [value]="59"
+          [scrollToSelectedItemOnOpen]="inputs().scroll"
+          [open]="inputs().open"
+        />`,
+      imports: ['dropdownList'],
+    },
+    { inputs: { items, scroll: true, open: true } }
+  );
+  await expect(page.getByText('Item 59')).toBeInViewport();
+
+  await handle.setInputs({ open: false });
+  await expect(page.getByText('Item 59')).toBeHidden();
+  await handle.setInputs({ open: true, scroll: false });
+  await expect(page.getByText('Item 0', { exact: true })).toBeInViewport();
+});
+
+test('selectOnHover selects the hovered item and leaves the list open', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <button #anchor type="button">Anchor</button>
+        <jig-dropdown-list [selectable]="true" [selectOnHover]="true" [open]="true" [anchor]="anchor" [items]="inputs().items" />`,
+      imports: ['dropdownList'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  const list = new JigDropdownListHarness(page.locator('jig-dropdown-list'));
+  await list.listBox.item.nth(1).hover();
+  await expect(list.listBox.itemSelected).toHaveText('Beta');
+  await list.expectOpened();
+});

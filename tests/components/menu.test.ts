@@ -504,3 +504,42 @@ test('items use the font of the page and start-align wrapping labels', async ({ 
   await expect(item).toHaveCSS('font', /20px Georgia/);
   await expect(item).toHaveCSS('text-align', 'start');
 });
+
+test('autoAnchorAria overrides whether the anchor gets its aria attributes', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <button #first>Opted out</button>
+        <jig-menu [popover]="true" [anchor]="first" [autoAnchorAria]="false" [items]="inputs().items" />
+        <div #second role="button">Opted in</div>
+        <jig-menu [popover]="true" [anchor]="second" [autoAnchorAria]="true" [items]="inputs().items" />`,
+      imports: ['menu'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  await expect(page.getByText('Opted in')).toHaveAttribute('aria-haspopup', 'menu');
+  await expect(page.getByText('Opted out')).not.toHaveAttribute('aria-haspopup');
+});
+
+test('context menu opens at the pointer on right-click', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `<div [jigContextMenu]="inputs().items" style="width: 400px; height: 300px">Area</div>`,
+      imports: ['contextMenu'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  await page.getByText('Area').click({ button: 'right', position: { x: 200, y: 100 } });
+
+  const item = page.getByRole('menuitem', { name: 'Item 1' });
+  await expect(item).toBeVisible();
+  const area = (await page.getByText('Area').boundingBox())!;
+  const menu = (await page.getByRole('menu').boundingBox())!;
+  expect(Math.abs(menu.x - (area.x + 200))).toBeLessThan(16);
+  expect(Math.abs(menu.y - (area.y + 100))).toBeLessThan(16);
+
+  await item.click();
+  await expect(item).toBeHidden();
+});

@@ -246,3 +246,18 @@ test('rtl', async ({ page }, testInfo) => {
   await loadNumberInput(page, { value: 1234.5, min: 0, max: 9999 });
   await expectScreenshot(page, testInfo);
 });
+
+test('formatOptions format the blurred value', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `<input jigNumberInput aria-label="Price" locale="en-US" [value]="1234.5" [formatOptions]="inputs().options" />`,
+      imports: ['numberInput'],
+    },
+    { inputs: { options: { style: 'currency', currency: 'USD' } } }
+  );
+  const input = page.getByRole('spinbutton');
+  await expect(input).toHaveValue('$1,234.50');
+  await input.focus();
+  await expect(input).toHaveValue('1234.5');
+});

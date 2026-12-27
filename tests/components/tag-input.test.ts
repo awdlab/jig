@@ -814,3 +814,22 @@ test('rtl keyboard: the caret reaches the tags along the inline axis', async ({ 
   await page.keyboard.press('ArrowLeft');
   await expect(tags.getRemoveButtonByIndex(2)).toBeFocused();
 });
+
+test('dropdownOptions position the suggestions', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <div style="padding-top: 300px">
+        <jig-input-field label="Letters" style="width: 320px">
+          <jig-tag-input [suggestions]="['Alpha', 'Bravo']" [dropdownOptions]="{ placement: 'top' }" />
+        </jig-input-field>
+      </div>`,
+    imports: ['tagInput', 'inputField'],
+  });
+  const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+  await tags.input.fill('Al');
+  await expect(tags.dropdown.listBox.item).toHaveText(['Alpha']);
+
+  const list = (await tags.dropdown.content.boundingBox())!;
+  const field = (await tags.locator.boundingBox())!;
+  expect(list.y + list.height).toBeLessThanOrEqual(field.y);
+});

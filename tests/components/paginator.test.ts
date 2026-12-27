@@ -190,3 +190,16 @@ test('rtl', async ({ page }, testInfo) => {
   await loadComponent(page, { template: TEMPLATE, imports: ['paginator'] }, { inputs: baseInputs });
   await expectScreenshot(page, testInfo);
 });
+
+test('possiblePageSizes offers its sizes and starts with the first', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-paginator [totalItems]="20" [possiblePageSizes]="[4, 10]" />`,
+    imports: ['paginator'],
+  });
+  const paginator = new JigPaginatorHarness(page.locator('jig-paginator'));
+  await paginator.expectPageCount(5);
+
+  await paginator.pageSize.open();
+  await paginator.pageSize.clickItemByText('10');
+  await paginator.expectPageCount(2);
+});

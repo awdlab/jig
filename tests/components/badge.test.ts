@@ -163,3 +163,21 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('circular moves the badge from the corner onto the edge of a round host', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<button style="width: 96px; height: 96px" [jigBadge]="1" [jigBadgeCircular]="inputs().circular">A</button>`,
+      imports: ['badge'],
+    },
+    { inputs: { circular: false } }
+  );
+  const badge = new JigBadgeHarness(page.locator('button')).badge;
+  const corner = (await badge.boundingBox())!;
+
+  await handle.setInputs({ circular: true });
+  const edge = (await badge.boundingBox())!;
+  expect(edge.x).toBeLessThan(corner.x);
+  expect(edge.y).toBeGreaterThan(corner.y);
+});

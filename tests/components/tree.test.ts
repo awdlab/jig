@@ -331,3 +331,22 @@ test('rtl keyboard: the key pointing away from the root expands', async ({ page 
   await page.keyboard.press('ArrowRight');
   await tree.expectExpanded('Africa', false);
 });
+
+test('emits nodeExpanded on expanding only, and itemClicked for a clicked node', async ({
+  page,
+}) => {
+  const handle = await loadComponent(
+    page,
+    treeTmpl(
+      `[selectable]="true" (nodeExpanded)="output('expanded', $event.label)" (itemClicked)="output('clicked', $event)"`
+    ),
+    { inputs: { items: grouped } }
+  );
+  const tree = harness(page);
+  await tree.toggleNode('Africa');
+  await tree.clickNode('Nigeria');
+  await tree.toggleNode('Africa');
+  await tree.expectExpanded('Africa', false);
+
+  expect(await handle.getOutputLog()).toEqual({ expanded: ['Africa'], clicked: ['ng'] });
+});

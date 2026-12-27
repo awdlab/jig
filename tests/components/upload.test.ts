@@ -1,6 +1,6 @@
 import test, { expect } from '../helper/test';
 import { JigUploadHarness } from '@awdlab/jig-playwright';
-import { loadComponent } from '../helper/load-component';
+import { expectOutput, loadComponent } from '../helper/load-component';
 import { overflows, pressTab } from '../helper/tab';
 import { useRtl } from '../helper/direction';
 import { expectNoA11yViolations } from '../helper/axe';
@@ -218,3 +218,50 @@ test('an overflowing file list adds no tab stop of its own', async ({ page }) =>
   await pressTab(page);
   await expect(upload.getActionButtonByIndex(0, 'cancel')).toBeFocused();
 });
+
+test('retry marks a failed file as uploading and emits it again', async ({ page }) => {
+  const handle = await loadComponent(page, {
+    template: `
+      <jig-upload
+        (uploadRequested)="output('upload', $event.length)"
+        (retryRequested)="output('retry', $event.file.name)"
+      ><input type="file" multiple /></jig-upload>`,
+    imports: ['upload'],
+  });
+  const upload = new JigUploadHarness(page.locator('jig-upload'));
+  await upload.selectFiles([textFile('a.txt')]);
+  await expectOutput(handle, 'upload', [1]);
+
+  await upload.locator.evaluate(el => {
+    const component = (window as any).ng.getComponent(el);
+    component.markFailed(component.files()[0].id, 'boom');
+    (window as any).ng.applyChanges(component);
+  });
+  await upload.expectItemState(0, 'failed');
+  await upload.getActionButtonByIndex(0, 'Retry').click();
+
+  await upload.expectItemState(0, 'uploading');
+  await expectOutput(handle, 'retry', ['a.txt']);
+  await expectOutput(handle, 'upload', [1, 1]);
+});
+
+for (const [listPosition, axis, first] of [
+  ['bottom', 'y', 'zone'],
+  ['top', 'y', 'list'],
+  ['start', 'x', 'list'],
+  ['end', 'x', 'zone'],
+] as const) {
+  test(`listPosition ${listPosition} places the file list`, async ({ page }) => {
+    await loadComponent(page, {
+      template: `<jig-upload style="width: 600px" listPosition="${listPosition}"><input type="file" /></jig-upload>`,
+      imports: ['upload'],
+    });
+    const upload = new JigUploadHarness(page.locator('jig-upload'));
+    await upload.selectFiles([textFile('a.txt')]);
+    await upload.expectItemCount(1);
+
+    const zone = (await upload.zone.boundingBox())![axis];
+    const list = (await upload.list.boundingBox())![axis];
+    expect(zone < list).toBe(first === 'zone');
+  });
+}

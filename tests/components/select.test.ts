@@ -1251,3 +1251,38 @@ for (const virtual of [false, true]) {
     }
   });
 }
+
+test('editableAutoFilter=false keeps every option while typing', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <jig-input-field label="Letter">
+          <jig-select [editable]="true" [editableAutoFilter]="false" [options]="inputs().options" />
+        </jig-input-field>`,
+      imports: ['select', 'inputField'],
+    },
+    { inputs: { options: ['Alpha', 'Bravo', 'Charlie'] } }
+  );
+  const select = new JigSelectHarness(page.locator('jig-select'));
+  await select.open();
+  await page.getByRole('combobox').fill('Al');
+  await expect(select.dropdown.listBox.item).toHaveText(['Alpha', 'Bravo', 'Charlie']);
+});
+
+test('scrollToSelectedItemOnOpen=false opens the list at its start', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <jig-input-field label="Number">
+          <jig-select [scrollToSelectedItemOnOpen]="false" value="Item 59" [options]="inputs().options" />
+        </jig-input-field>`,
+      imports: ['select', 'inputField'],
+    },
+    { inputs: { options: Array.from({ length: 60 }, (_, i) => `Item ${i}`) } }
+  );
+  const select = new JigSelectHarness(page.locator('jig-select'));
+  await select.open();
+  await expect(select.dropdown.listBox.item.first()).toBeInViewport();
+});

@@ -1,6 +1,6 @@
 import { JigScrollerHarness } from '@awdlab/jig-playwright';
 import test, { expect } from '../helper/test';
-import { loadComponent } from '../helper/load-component';
+import { evalValue, loadComponent } from '../helper/load-component';
 import { overflows, pressTab } from '../helper/tab';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';
@@ -606,4 +606,24 @@ test('rtl', async ({ page }, testInfo) => {
     { inputs: { items } }
   );
   await expectScreenshot(page, testInfo);
+});
+
+test('trackBy keeps the elements of items that were replaced by equal ones', async ({ page }) => {
+  const items = () => [1, 2, 3].map(id => ({ key: { id }, label: `Item ${id}` }));
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-scroller [items]="inputs().items" [trackBy]="inputs().trackBy">
+          <ng-template #item let-item><span>{{ item.label }}</span></ng-template>
+        </jig-scroller>`,
+      imports: ['scroller'],
+    },
+    { inputs: { items: items(), trackBy: evalValue('item => item.key.id') } }
+  );
+  const element = await page.getByText('Item 2').elementHandle();
+
+  await handle.setInputs({ items: items().reverse() });
+  await expect(page.locator('jig-scroller')).toHaveText(/Item 3\s*Item 2\s*Item 1/);
+  expect(await element!.evaluate(el => el.isConnected)).toBe(true);
 });

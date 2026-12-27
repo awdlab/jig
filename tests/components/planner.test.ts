@@ -67,7 +67,7 @@ async function load(
             ${bindings} ${attrs} ${OUTPUTS}>${content}</jig-planner>
         </div>
       }`,
-      imports: ['planner', 'plannerHeader', 'plannerItemType'],
+      imports: ['planner', 'plannerDecoration', 'plannerHeader', 'plannerItemType'],
     },
     {
       inputs: {
@@ -1141,5 +1141,102 @@ test.describe('swipe', () => {
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
       await header.expectTitle('January 2027');
     });
+  });
+});
+
+test.describe('options', () => {
+  test('timeFormat changes the hours and item times', async ({ page }) => {
+    const { planner } = await load(page, { timeFormat: { hour: '2-digit', hourCycle: 'h23' } });
+    await expect(planner.locator.getByText('14:00', { exact: true }).first()).toBeAttached();
+    await expect(planner.locator.getByText(/\d (AM|PM)/)).toHaveCount(0);
+  });
+
+  test('nowIndicator=false drops the now line', async ({ page }) => {
+    const { planner } = await load(page, { nowIndicator: false });
+    await planner.expectView('week');
+    await expect(planner.nowLine).toHaveCount(0);
+  });
+
+  test('weekNumbers label every week of the month', async ({ page }) => {
+    const { planner } = await load(page, { view: 'month', weekNumbers: true });
+    await expect(planner.locator.getByText('51', { exact: true })).toBeVisible();
+  });
+
+  test('drillDown=false reports a clicked day without changing the view', async ({ page }) => {
+    const { handle, planner } = await load(page, { view: 'year', drillDown: false });
+    await planner.day('2026-03-04').click();
+    await expectOutput(handle, 'day', ['2026-03-04']);
+    await planner.expectView('year');
+  });
+
+  test('visibleRangeChange emits the first day and the day after the last', async ({ page }) => {
+    const { handle, header } = await load(
+      page,
+      {},
+      { attrs: `(visibleRangeChange)="output('visible', inputs().json($event))"` }
+    );
+    await header.next.click();
+    await expectOutput(handle, 'visible', [
+      { start: '2026-12-14', end: '2026-12-21' },
+      { start: '2026-12-21', end: '2026-12-28' },
+    ]);
+  });
+
+  for (const externalDrop of [true, false]) {
+    test(`a drop from outside with externalDrop=${externalDrop}`, async ({ page }) => {
+      const { handle, planner } = await load(
+        page,
+        { view: 'month', externalDrop },
+        {
+          attrs: `(externalDropped)="output('dropped', $event.start.toString() + ' ' + $event.dataTransfer.getData('text'))"`,
+        }
+      );
+      await planner.day('2026-12-09').evaluate(day => {
+        const box = day.getBoundingClientRect();
+        const dataTransfer = new DataTransfer();
+        dataTransfer.setData('text', 'Task 1');
+        day.dispatchEvent(
+          new DragEvent('drop', {
+            bubbles: true,
+            cancelable: true,
+            clientX: box.x + box.width / 2,
+            clientY: box.y + box.height - 4,
+            dataTransfer,
+          })
+        );
+      });
+      await expectOutput(handle, 'dropped', externalDrop ? ['2026-12-09 Task 1'] : undefined);
+    });
+  }
+
+  test('an item type template limited to a placement leaves the others alone', async ({ page }) => {
+    const { planner } = await load(
+      page,
+      {},
+      {
+        content: `<ng-template jigPlannerItemType="event" jigPlannerItemTypePlacement="all-day" let-item>
+          <b data-testid="custom">{{ item.title }}</b>
+        </ng-template>`,
+      }
+    );
+    await expect(planner.item('trip').getByTestId('custom')).toHaveText('Ski trip');
+    await expect(planner.item('review')).toBeVisible();
+    await expect(planner.item('review').getByTestId('custom')).toHaveCount(0);
+  });
+
+  test('a decoration template renders its kind', async ({ page }) => {
+    const { planner } = await load(
+      page,
+      {
+        features: evalValue(`[{ id: 'wh', decorations: ctx => [
+          { kind: 'working-hours', span: { allDay: false,
+            start: Temporal.ZonedDateTime.from('2026-12-15T09:00[UTC]'),
+            end: Temporal.ZonedDateTime.from('2026-12-15T17:00[UTC]') } }] }]`),
+      },
+      {
+        content: `<ng-template jigPlannerDecoration="working-hours"><b data-testid="hours">Hours</b></ng-template>`,
+      }
+    );
+    await expect(planner.decorations.getByTestId('hours')).toHaveText('Hours');
   });
 });

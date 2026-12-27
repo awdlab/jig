@@ -159,3 +159,19 @@ test('keeps the control height on one line and grows with a wrapping label', asy
   expect(heights.text).toBeGreaterThan(34);
   expect(heights.button).toBeGreaterThanOrEqual(heights.text);
 });
+
+test('loading marks the button as busy', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<button jigButton [jigButtonLoading]="inputs().loading">Save</button>`,
+      imports: ['button'],
+    },
+    { inputs: { loading: true } }
+  );
+  const button = page.getByRole('button', { name: 'Save' });
+  await expect(button).toHaveAttribute('aria-busy', 'true');
+
+  await handle.setInputs({ loading: false });
+  await expect(button).not.toHaveAttribute('aria-busy');
+});

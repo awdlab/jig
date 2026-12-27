@@ -474,3 +474,16 @@ test('cards describe what Enter and Space do, readonly cards only Enter', async 
     'Press Enter to open the card, if it can be opened.'
   );
 });
+
+test('showAddColumn renders a button that emits columnAddRequested', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-board [showAddColumn]="true" [columns]="[]" [cards]="[]" (columnAddRequested)="output('add', true)" />`,
+      imports: ['board'],
+    },
+    {}
+  );
+  await new JigBoardHarness(page.locator('jig-board')).addColumnButton.click();
+  await expectOutput(handle, 'add', [true]);
+});

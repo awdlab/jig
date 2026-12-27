@@ -215,3 +215,38 @@ test('reports an empty list only when nothing is loading', async ({ page }) => {
   await handle.setInputs({ loading: false });
   await expect(status).toBeVisible();
 });
+
+test('scrollToSelectedItemOnInit brings the selected item into view', async ({ page }) => {
+  const items = exampleData.items.flatPreformatted;
+  const last = items.at(-1)!;
+  await loadComponent(
+    page,
+    {
+      template: `
+        <jig-list-box
+          style="height: 200px; width: 200px"
+          [selectable]="true"
+          [scrollToSelectedItemOnInit]="true"
+          [items]="inputs().items"
+          [value]="inputs().value"
+        />`,
+      imports: ['listBox'],
+    },
+    { inputs: { items, value: last.value } }
+  );
+  await expect(page.locator('jig-list-box').getByText(String(last.label))).toBeInViewport();
+});
+
+test('selectOnHover selects the hovered item', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `<jig-list-box [selectable]="true" [selectOnHover]="true" [items]="inputs().items" />`,
+      imports: ['listBox'],
+    },
+    { inputs: { items: ['One', 'Two'].map(label => ({ label, value: label })) } }
+  );
+  const listBox = new JigListBoxHarness(page.locator('jig-list-box'));
+  await listBox.item.nth(1).hover();
+  await expect(listBox.itemSelected).toHaveText('Two');
+});

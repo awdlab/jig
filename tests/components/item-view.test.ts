@@ -134,3 +134,69 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map(label => ({ label }));
+
+for (const [name, inputs, visible, hidden] of [
+  ['end', { strategy: 'end' }, ['A'], ['I']],
+  ['start', { strategy: 'start' }, ['I'], ['A']],
+  ['start with a frozen item', { strategy: 'start', freeze: 1 }, ['A', 'I'], ['B']],
+  ['center', { strategy: 'center' }, ['A', 'I'], ['E']],
+  ['aroundIndex', { strategy: 'aroundIndex', index: 4 }, ['E'], ['A', 'I']],
+] as const) {
+  test(`overflow strategy: ${name}`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `
+          <jig-item-view
+            style="width: 240px"
+            idField="label"
+            [items]="inputs().items"
+            [overflowStrategy]="inputs().strategy"
+            [overflowStrategyFreezeCount]="inputs().freeze"
+            [overflowStrategyIndex]="inputs().index"
+          >
+            <ng-template #item let-item>
+              <span style="display: block; width: 40px">{{ item.label }}</span>
+            </ng-template>
+          </jig-item-view>`,
+        imports: ['itemView'],
+      },
+      { inputs: { items: LETTERS, freeze: 0, index: 0, ...inputs } }
+    );
+    const itemView = new JigItemViewHarness(page.locator('jig-item-view'));
+    for (const text of hidden) {
+      await expect(itemView.itemOverflowing.filter({ hasText: text })).toHaveCount(1);
+    }
+    for (const text of visible) {
+      await expect(itemView.itemVisible.filter({ hasText: text })).toHaveCount(1);
+    }
+  });
+}
+
+test('sameWidthItems renders the same items but leaves the hidden ones out of the DOM', async ({
+  page,
+}) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-item-view style="width: 240px" idField="label" [items]="inputs().items" [sameWidthItems]="inputs().same">
+          <ng-template #item let-item>
+            <span style="display: block; width: 40px">{{ item.label }}</span>
+          </ng-template>
+        </jig-item-view>`,
+      imports: ['itemView'],
+    },
+    { inputs: { items: LETTERS, same: false } }
+  );
+  const itemView = new JigItemViewHarness(page.locator('jig-item-view'));
+  await itemView.expectItemCount(LETTERS.length);
+  await expect(itemView.itemOverflowing).not.toHaveCount(0);
+  const visible = await itemView.itemVisible.count();
+
+  await handle.setInputs({ same: true });
+  await itemView.expectItemOverflowingCount(0);
+  await itemView.expectItemVisibleCount(visible);
+});
