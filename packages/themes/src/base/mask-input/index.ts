@@ -53,6 +53,15 @@ export const maskInputStyles = createThemePart({
         white-space: nowrap;
         border: 0;
       }
+      /* Forced colours drop backgrounds and shadows, so states need system colours; !important beats the themes. */
+      @media (forced-colors: active) {
+        ${c('section-active')} {
+          forced-color-adjust: none;
+          background-color: Highlight !important;
+          color: HighlightText !important;
+          box-shadow: 0 0 0 2px Highlight !important;
+        }
+      }
     `,
   },
 });

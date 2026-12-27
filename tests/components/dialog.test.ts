@@ -732,3 +732,47 @@ test('a question is an alertdialog with a description and a chosen first button'
   await expect(page.getByRole('button', { name: 'Keep editing' })).toBeFocused();
   await expectNoA11yViolations(page);
 });
+
+test('keeps the title and buttons inside on a narrow screen with a large font size', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await loadComponent(
+    page,
+    {
+      template: `<jig-dialog title="Benachrichtigungen" [open]="true" [modal]="true"
+        [size]="{ width: '28rem', maxWidth: '92vw' }" [footerButtons]="inputs().buttons" />`,
+      imports: ['dialog'],
+    },
+    {
+      inputs: {
+        buttons: [
+          { value: 'cancel', label: 'Abbrechen', kind: 'text' },
+          { value: 'ok', label: 'Einschalten' },
+        ],
+      },
+    }
+  );
+  await page.addStyleTag({ content: 'html { font-size: 200% } button { font: inherit }' });
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  await dialog.expectOpened();
+
+  for (const part of [dialog.title, dialog.closeButton, ...(await dialog.footerButtons.all())]) {
+    await expect(part).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('absolutely positioned content does not make the dialog itself scroll', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-dialog title="Terms" [open]="true" [modal]="true" [size]="{ maxHeight: '80dvh' }">
+      <div style="height: 2000px">Long</div>
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Hidden</span>
+    </jig-dialog>`,
+    imports: ['dialog'],
+  });
+  const dialog = new JigDialogHarness(page.locator('jig-dialog'));
+  await dialog.expectOpened();
+
+  const overflow = await dialog.wrapper.evaluate(el => el.scrollHeight - el.clientHeight);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

@@ -490,3 +490,17 @@ test('toggle() works from the keyboard', async ({ page }) => {
   await page.keyboard.press('Space');
   await menu.expectOpened();
 });
+
+test('items use the font of the page and start-align wrapping labels', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `<div style="width: 120px; font: 20px Georgia"><jig-menu [items]="inputs().items" /></div>`,
+      imports: ['menu'],
+    },
+    { inputs: { items: [{ id: 1, label: 'Move to another family' }] } }
+  );
+  const item = new JigMenuHarness(page.locator('jig-menu')).getItemByIndex(0);
+  await expect(item).toHaveCSS('font', /20px Georgia/);
+  await expect(item).toHaveCSS('text-align', 'start');
+});

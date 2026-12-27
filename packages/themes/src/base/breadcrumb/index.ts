@@ -21,6 +21,7 @@ export const breadcrumbStyles = createThemePart({
       }
       ${c('item')}, ${c('overflow')} {
         display: inline-block;
+        font: inherit;
       }
     `,
   },

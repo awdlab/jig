@@ -44,6 +44,10 @@ export const menuStyles = createThemePart({
             background: ${v('color.accent.base')};
             color: ${v('color.accent.foreground')};
           }
+          &:focus-visible {
+            outline: 2px solid ${v('color.foreground')};
+            outline-offset: -2px;
+          }
         }
         &:disabled {
           opacity: 0.5;

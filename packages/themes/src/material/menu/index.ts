@@ -42,6 +42,10 @@ export const menuStyles = createThemePart({
             outline: none;
             background: color-mix(in srgb, ${v('color.primary.500')} 12%, transparent);
           }
+          &:focus-visible {
+            outline: 2px solid ${v('color.primary.foreground')};
+            outline-offset: -2px;
+          }
           &:active {
             background: color-mix(in srgb, ${v('color.primary.500')} 12%, transparent);
           }

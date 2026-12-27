@@ -28,7 +28,6 @@ export const calendarStyles = createThemePart({
       }
       ${c('details')} {
         gap: ${v('size.padding.md')};
-        min-width: 300px;
       }
       ${c('header')} {
         gap: ${v('size.padding.sm')};
@@ -42,17 +41,14 @@ export const calendarStyles = createThemePart({
         gap: ${v('size.padding.sm')};
       }
       ${c('days')} {
-        gap: ${v('size.padding.md')};
+        gap: min(${v('size.padding.md')}, 2.2vw);
         padding-bottom: ${v('size.padding.md')};
-      };
       }
       ${c('week-day')} {
         font-weight: ${v('font.weight.semibold')};
       }
       ${c('day')} {
         cursor: pointer;
-        width: 2rem;
-        height: 2rem;
         background: transparent;
         border-width: 0;
         border-radius: ${v('size.rounded.md')};
@@ -103,8 +99,9 @@ export const calendarStyles = createThemePart({
         }
       }
       ${d('current-month-field')} {
-        flex: 1 1 0;
-        min-width: 0;
+        /* Below this width the year moves to a second row. */
+        flex: 1 1 5.5rem;
+        min-width: 5.5rem;
       }
       ${d('current-month')} {
         min-width: 0;

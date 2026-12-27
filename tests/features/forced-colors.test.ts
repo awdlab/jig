@@ -2,10 +2,13 @@ import test, { expect, type Locator, type Page } from '@playwright/test';
 import {
   JigCalendarHarness,
   JigInputFieldHarness,
+  JigListBoxHarness,
+  JigMaskInputHarness,
   JigMenuHarness,
   JigSelectButtonHarness,
   JigSwitchHarness,
   JigTabsHarness,
+  JigTreeHarness,
 } from '@awdlab/jig-playwright';
 import { loadComponent } from '../helper/load-component';
 
@@ -150,4 +153,50 @@ test('only the focused input field and otp cell look focused', async ({ page }) 
   await cells.nth(0).focus();
   await expect.poll(() => outlineStyle(cells.nth(0))).toBe('solid');
   expect(await outlineStyle(first.root)).toBe('none');
+});
+
+for (const control of ['list-box', 'tree'] as const) {
+  test(`${control} marks the highlighted and the selected item`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `<jig-${control} [items]="inputs().items" [value]="2" style="display: block; height: 200px" />`,
+        imports: [control === 'tree' ? 'tree' : 'listBox'],
+      },
+      {
+        inputs: {
+          items: [
+            { label: 'Apple', value: 1 },
+            { label: 'Banana', value: 2 },
+            { label: 'Cherry', value: 3 },
+          ],
+        },
+      }
+    );
+    const locator = page.locator(`jig-${control}`);
+    const list = control === 'tree' ? new JigTreeHarness(locator) : new JigListBoxHarness(locator);
+
+    await expect(list.itemSelected).toHaveText('Banana');
+    expect(await background(list.itemSelected)).toBe(await systemHighlight(page));
+
+    await locator.focus();
+    await page.keyboard.press('End');
+    await expect(list.itemHighlighted).toHaveText('Cherry');
+    expect(await outlineStyle(list.itemHighlighted)).toBe('solid');
+    expect(await outlineStyle(list.item.first())).toBe('none');
+  });
+}
+
+test('mask input highlights the active section', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-mask-input mask="time" />`,
+    imports: ['maskInput'],
+  });
+  const mask = new JigMaskInputHarness(page.locator('jig-mask-input'));
+  const highlight = await systemHighlight(page);
+
+  await mask.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => background(mask.sections.nth(1))).toBe(highlight);
+  expect(await background(mask.sections.nth(0))).not.toBe(highlight);
 });

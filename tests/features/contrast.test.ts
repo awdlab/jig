@@ -1,4 +1,5 @@
 import test, { expect, type Locator } from '@playwright/test';
+import { JigMenuHarness, JigSwitchHarness } from '@awdlab/jig-playwright';
 import { loadComponent } from '../helper/load-component';
 
 const COLORS = [
@@ -12,8 +13,8 @@ const COLORS = [
   'error',
 ] as const;
 
-/** WCAG contrast of a CSS property's colour against the element's own or the page background. */
-const contrast = (locator: Locator, property: 'color' | 'outlineColor') =>
+/** WCAG contrast of a text colour against its own background, or of any other colour against the page. */
+const contrast = (locator: Locator, property: 'color' | 'outlineColor' | 'backgroundColor') =>
   locator.evaluate((el, prop) => {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
@@ -71,5 +72,37 @@ for (const scheme of ['light', 'dark'] as const) {
       await expectReadable('pressed');
       await page.mouse.up();
     }
+  });
+
+  test(`a switch that is off and the focused menu item stand out (${scheme})`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `<jig-switch /><jig-menu [items]="inputs().items" />`,
+        imports: ['switch', 'menu'],
+      },
+      {
+        inputs: {
+          items: [
+            { id: 1, label: 'Cut' },
+            { id: 2, label: 'Copy' },
+          ],
+        },
+      }
+    );
+    await page.evaluate(
+      dark => document.documentElement.classList.toggle('dark', dark),
+      scheme === 'dark'
+    );
+    const switchControl = new JigSwitchHarness(page.locator('jig-switch'));
+    const track = page.locator(switchControl.classes.track);
+    const menu = new JigMenuHarness(page.locator('jig-menu'));
+
+    await expect.poll(() => contrast(track, 'backgroundColor')).toBeGreaterThanOrEqual(3);
+
+    await menu.getItemByIndex(0).focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(menu.getItemByIndex(1)).toHaveCSS('outline-style', 'solid');
+    expect(await contrast(menu.getItemByIndex(1), 'outlineColor')).toBeGreaterThanOrEqual(3);
   });
 }

@@ -137,3 +137,25 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('keeps the control height on one line and grows with a wrapping label', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <div style="display: flex; height: 100px">
+        <button jigButton>Send</button>
+        <div style="width: 100px"><button jigButton>Send the invitation again</button></div>
+      </div>`,
+    imports: ['button'],
+  });
+  const oneLine = page.getByRole('button', { name: 'Send', exact: true });
+  const wrapping = page.getByRole('button', { name: 'Send the invitation again' });
+
+  await expect(oneLine).toHaveCSS('height', '34px');
+  const heights = await wrapping.evaluate(el => {
+    const text = document.createRange();
+    text.selectNodeContents(el);
+    return { button: el.clientHeight, text: text.getBoundingClientRect().height };
+  });
+  expect(heights.text).toBeGreaterThan(34);
+  expect(heights.button).toBeGreaterThanOrEqual(heights.text);
+});

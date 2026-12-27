@@ -35,6 +35,8 @@ export const accordionPanelStyles = createThemePart({
         align-items: center;
         justify-content: space-between;
         user-select: none;
+        font: inherit;
+        text-align: start;
         &:focus-visible {
           outline: none;
         }

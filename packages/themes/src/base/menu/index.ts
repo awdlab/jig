@@ -14,6 +14,8 @@ export const menuStyles = createThemePart({
         display: flex;
         align-items: center;
         gap: 0.5em;
+        font: inherit;
+        text-align: start;
       }
       /* Unchecked items keep the space, so the labels of a group line up. */
       ${c('icon-checked')} {

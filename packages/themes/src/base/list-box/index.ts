@@ -44,6 +44,18 @@ export const listBoxStyles = createThemePart({
       ${c('root')} ${d('scroller', 'item')} {
         display: flex;
       }
+      /* Forced colours drop backgrounds and shadows, so states need system colours; !important beats the themes. */
+      @media (forced-colors: active) {
+        ${c('item-highlighted')} {
+          outline: 2px solid currentColor;
+          outline-offset: -2px;
+        }
+        ${c('item-selected')}:not(:has(${d('checkbox')})) {
+          forced-color-adjust: none;
+          background: Highlight !important;
+          color: HighlightText !important;
+        }
+      }
     `,
   },
 });
