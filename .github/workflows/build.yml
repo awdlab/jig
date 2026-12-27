@@ -94,6 +94,19 @@ jobs:
           # downstream Test Results workflow globs artifacts/**/*.xml and merges.
           name: test-results-${{ matrix.shard }}
           path: tests/results/test-report.xml
+      - name: Upload Failure Details
+        # Page snapshots, screenshot diffs and retry traces. A flaky test fails the job too.
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: failure-details-${{ matrix.shard }}
+          # Without the report, which the Test Results workflow would otherwise count twice.
+          path: |
+            tests/results
+            !tests/results/**/*.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
   event_file:
     name: "Event File"
