@@ -211,6 +211,7 @@ export const de = {
   paginator: {
     previousPage: 'Vorherige Seite',
     nextPage: 'Nächste Seite',
+    pageSize: 'Einträge pro Seite',
   },
   listBox: {
     noItemsFound: 'Keine Einträge gefunden',

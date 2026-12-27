@@ -160,16 +160,10 @@ test('compact mode advances a single page even with shift/ctrl held', async ({ p
 });
 
 test('accessibility (axe)', async ({ page }) => {
-  // fixedPageSize hides the page-size selector, leaving the labelled nav
-  // buttons and page-number buttons to scan.
-  await loadComponent(
-    page,
-    { template: TEMPLATE, imports: ['paginator'] },
-    { inputs: { ...baseInputs, fixedPageSize: true } }
-  );
+  await loadComponent(page, { template: TEMPLATE, imports: ['paginator'] }, { inputs: baseInputs });
 
   const paginator = page.locator('jig-paginator');
-  await expect(paginator.getByLabel('Next page')).toBeVisible();
+  await expect(paginator.getByRole('combobox', { name: 'Entries per page' })).toBeVisible();
 
   await expectNoA11yViolations(page);
 });

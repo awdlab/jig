@@ -211,6 +211,7 @@ export const en = {
   paginator: {
     previousPage: 'Previous page',
     nextPage: 'Next page',
+    pageSize: 'Entries per page',
   },
   listBox: {
     noItemsFound: 'No items found',

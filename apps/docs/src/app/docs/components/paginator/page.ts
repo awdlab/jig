@@ -28,6 +28,7 @@ export const PaginatorPage: JigDocsPage = {
     i18nKeys('paginator', {
       previousPage: 'Accessible label for the control that navigates to the previous page.',
       nextPage: 'Accessible label for the control that navigates to the next page.',
+      pageSize: 'Accessible label for the page size select.',
     }),
   ],
 };

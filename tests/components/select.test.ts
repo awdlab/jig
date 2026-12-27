@@ -1294,7 +1294,7 @@ test('placeholder shows without a value, filterText filters from outside', async
       template: `
         <jig-input-field label="Letter">
           <jig-select placeholder="Pick one" [filter]="true" [filterText]="inputs().text"
-            (filterTextChange)="output('text', $event)" [options]="['Alpha', 'Bravo']" />
+            (filterTextChange)="output('text', $event)" [options]="[{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Bravo' }]" />
         </jig-input-field>`,
       imports: ['select', 'inputField'],
     },
