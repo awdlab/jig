@@ -97,6 +97,33 @@ export function truncateGaps(values: string[]): string[] {
 // ---- New per-section pure functions ----
 
 /**
+ * Largest value a number section accepts as input. A host may narrow the day to the month shown
+ * right now, but the month the typed day belongs to can still follow.
+ */
+function inputMax(field: NumberField): number {
+  return field.name === 'day' && field.max >= 28 ? 31 : field.max;
+}
+
+/**
+ * Empties the month or year that has to be typed again after section `ord` changed, because the
+ * day does not exist in the one shown. A day that no later section can make valid is left alone.
+ */
+export function reopenAfterDay(fields: Field[], values: string[], ord: number): string[] {
+  const ordOf = (name: string) => fields.findIndex(f => f.kind === 'number' && f.name === name);
+  const [dayOrd, monthOrd, yearOrd] = [ordOf('day'), ordOf('month'), ordOf('year')];
+  const day = Number(values[dayOrd]);
+  const month = Number(values[monthOrd]);
+  if (!day || !month || dayOrd > ord) return values;
+
+  // Without a year, February has 29 days; two-digit years share the leap years of 2000 to 2099.
+  const year = Number(values[yearOrd] || 2000);
+  if (day <= new Date(year < 100 ? 2000 + year : year, month, 0).getDate()) return values;
+
+  const reopened = monthOrd > ord ? monthOrd : yearOrd > ord && day === 29 ? yearOrd : -1;
+  return values.map((value, i) => (i === reopened ? '' : value));
+}
+
+/**
  * Type a char into ONE section. Returns the new section value + whether focus
  * should auto-advance to the next section, or null if the char is rejected.
  *
@@ -127,6 +154,7 @@ export function typeIntoSection(
 
   // number field — a single digit only (multi-char data is rejected outright).
   if (!/^\d$/.test(ch)) return null;
+  const max = inputMax(field);
 
   // If current section is already complete, start fresh
   const currentComplete = current !== '' && isSectionComplete(field, current);
@@ -136,10 +164,10 @@ export function typeIntoSection(
   } else {
     const appended = current + ch;
     // If appending would exceed max or length, restart with bare digit
-    if (appended.length > field.maxLen || Number(appended) > field.max) {
+    if (appended.length > field.maxLen || Number(appended) > max) {
       // A single digit that is itself out of range can never be a valid value
       // for this field (only possible for tiny fields with max < 10) → reject.
-      if (Number(ch) > field.max) return null;
+      if (Number(ch) > max) return null;
       candidate = ch;
     } else {
       candidate = appended;
@@ -183,7 +211,8 @@ export function stepSection(field: Field, current: string, dir: 1 | -1): string 
   }
 
   let n = Number(current) + dir;
-  if (n > field.max) n = field.min;
+  // A typed day can lie above the maximum, so stepping down from there enters at the maximum.
+  if (n > field.max) n = dir === 1 ? field.min : field.max;
   if (n < field.min) n = field.max;
   return field.pad ? String(n).padStart(field.maxLen, '0') : String(n);
 }
@@ -192,7 +221,7 @@ export function stepSection(field: Field, current: string, dir: 1 | -1): string 
  * Whether a single section value is "done" (would auto-advance or is a fully
  * matched enum). Empty → always false.
  *
- * number: value.length===maxLen OR Number(value)*10 > max.
+ * number: value.length===maxLen OR Number(value)*10 > max. A day counts up to 31 whatever its max.
  * enum: value is literally in the values list (case-sensitive).
  */
 export function isSectionComplete(field: Field, value: string): boolean {
@@ -200,9 +229,10 @@ export function isSectionComplete(field: Field, value: string): boolean {
   if (field.kind === 'enum') return field.values.includes(value);
   if (!/^\d+$/.test(value)) return false;
   const n = Number(value);
+  const max = inputMax(field);
   // A complete number value must be within range AND either fill the width or be
   // unable to grow further (value*10 would exceed max).
-  return n >= field.min && n <= field.max && (value.length === field.maxLen || n * 10 > field.max);
+  return n >= field.min && n <= max && (value.length === field.maxLen || n * 10 > max);
 }
 
 /**
@@ -310,7 +340,7 @@ function takeNumberField(field: NumberField, str: string, cursor: number): Field
   }
   if (take === '') return { value: '', cursor, ok: true, stop: true };
   const n = Number(take);
-  if (n < field.min || n > field.max) return { value: '', cursor, ok: false, stop: false };
+  if (n < field.min || n > inputMax(field)) return { value: '', cursor, ok: false, stop: false };
   return { value: take, cursor, ok: true, stop: false };
 }
 

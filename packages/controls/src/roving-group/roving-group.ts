@@ -106,20 +106,8 @@ export class JigRovingGroup {
 
   public readonly activeIndex = signal(0);
 
-  /**
-   * Tracks the previously active item's id so we can decide whether to call
-   * `.focus()`. Initialized to `null` — the first effect pass sets it without
-   * focusing; subsequent passes focus when the id actually changes.
-   */
+  /** The active item of the previous effect pass, to notice when it is removed. */
   private _prevActiveId: string | null = null;
-
-  /**
-   * When set, the next focus-mode effect pass updates the tab stop / attributes
-   * but does NOT move DOM focus. Consumed (reset) by that pass. Lets consumers
-   * sync the active item to a programmatic selection (e.g. a radio group's
-   * `value` change) without stealing focus into the group.
-   */
-  private _suppressFocus = false;
 
   constructor() {
     domEventHandler(this._host, 'keydown', e => this._onKeydown(e));
@@ -146,20 +134,14 @@ export class JigRovingGroup {
           it.element.setAttribute('tabindex', i === active ? '0' : '-1');
         });
 
-        // Move focus when the active item changes — but NOT on the first pass
-        // (where _prevActiveId is null) to avoid stealing focus on mount.
-        const activeEl = items[active]?.element;
-        const activeId = activeEl?.id ?? null;
-        if (
-          activeEl &&
-          this._prevActiveId !== null &&
-          this._prevActiveId !== activeId &&
-          !this._suppressFocus
-        ) {
-          activeEl.focus();
+        // Removing the focused item drops the focus on the body; hand it to the item that follows.
+        const { activeElement, body } = this._host.ownerDocument;
+        const prevRemoved =
+          this._prevActiveId !== null && items.every(it => it.id !== this._prevActiveId);
+        if (prevRemoved && activeElement === body) {
+          items[active]?.element.focus();
         }
-        this._prevActiveId = activeId;
-        this._suppressFocus = false;
+        this._prevActiveId = items[active]?.id ?? null;
       } else {
         // activedescendant mode: remove tabindex from all items.
         items.forEach(it => it.element.removeAttribute('tabindex'));
@@ -178,8 +160,6 @@ export class JigRovingGroup {
           this._host.setAttribute('aria-activedescendant', activeId);
         }
 
-        // Reset the focus guard when in activedescendant mode so that switching
-        // back to tabindex mode doesn't immediately call focus.
         this._prevActiveId = null;
       }
     });
@@ -246,7 +226,6 @@ export class JigRovingGroup {
     untracked(() => {
       if (index < 0 || index >= this.items().length) return;
       if (index === this.activeIndex()) return;
-      this._suppressFocus = true;
       this.activeIndex.set(index);
     });
   }
@@ -311,7 +290,12 @@ export class JigRovingGroup {
   }
 
   private _setActive(i: number): void {
+    const changed = i !== this.activeIndex();
     this.activeIndex.set(i);
+    // Within the event, so a focus the user moves on afterwards is never taken back.
+    if (changed && this.mode() === 'tabindex') {
+      this.items()[i]?.element.focus();
+    }
     this.activeItemChange.emit(i);
   }
 }

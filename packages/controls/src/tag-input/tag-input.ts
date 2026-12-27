@@ -657,7 +657,7 @@ export class JigTagInput extends TagInputTemplates {
       return;
     }
     group.setActive(index);
-    // setActive on an unchanged index does not re-run the focus effect.
+    // setActive on an unchanged index does not move the focus.
     group.items()[index]?.element.focus();
   }
 }

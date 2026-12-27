@@ -33,8 +33,8 @@ See the **Spin Buttons API** tab for the full `JigSpinButtons` reference.
 ### Locale formatting
 
 The locale defaults to Angular's `LOCALE_ID` and can be overridden per input.
-Parsing accepts the locale's decimal separator and ignores its grouping
-separators. While blurred the value is displayed formatted via
+Parsing accepts the locale's decimal separator, and its grouping separator only where
+digits are grouped: in English `1,500` is 1500, but `1,5` is unparseable instead of 15. While blurred the value is displayed formatted via
 `Intl.NumberFormat`; while focused you edit the raw, ungrouped form.
 
 {{ demo: Demo_NumberInput_Locale }}

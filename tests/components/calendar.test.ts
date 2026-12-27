@@ -239,6 +239,60 @@ test('arrow-stepping an out-of-range day clamps to the month instead of rolling 
     .toBe('1-28'); // month index 1 = February, day 28
 });
 
+test('a long day typed over a shorter month belongs to the month typed after it', async ({
+  page,
+}) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-calendar format="dd/MM/yyyy" [value]="inputs().value" (valueChange)="output('value', $event)" />
+        <button id="after">After</button>`,
+      imports: ['calendar'],
+    },
+    { inputs: { value: new Date(2027, 1, 15, 12, 0) } }
+  );
+  const mask = new JigMaskInputHarness(page.locator('jig-calendar jig-mask-input').first());
+  const type = async (digits: string) => {
+    await mask.press('Home');
+    await mask.pressSequentially(digits);
+  };
+  await mask.focus();
+
+  await type('31032027');
+  await mask.expectText('31/03/2027');
+  await type('29022028');
+  await mask.expectText('29/02/2028');
+  await type('31022027');
+  await mask.expectText('28/02/2027');
+  const last = ((await handle.getOutputLog())['value'] as Date[]).at(-1)!;
+  expect([last.getFullYear(), last.getMonth(), last.getDate()]).toEqual([2027, 1, 28]);
+
+  // Left before the month was typed, the field shows the value that is still set.
+  await type('30');
+  await page.locator('#after').focus();
+  await page.keyboard.press('Escape');
+  await page.locator('#after').click();
+  await mask.expectText('28/02/2027');
+});
+
+test('the year list opens at the year shown', async ({ page }) => {
+  await loadComponent(
+    page,
+    { template: `<jig-calendar [value]="inputs().value" />`, imports: ['calendar'] },
+    { inputs: { value: new Date(2026, 5, 15, 12, 0) } }
+  );
+  const calendar = new JigCalendarHarness(page.locator('jig-calendar'));
+  await calendar.trigger.click();
+  for (let opening = 0; opening < 2; opening++) {
+    await calendar.currentYear.open();
+    const option = calendar.currentYear.listBox.itemSelected;
+    await expect(option).toHaveText('2026');
+    await expect(option).toBeInViewport({ ratio: 1 });
+    await calendar.currentYear.close();
+  }
+});
+
 test('day field max adapts to the month: 30-day month and leap February', async ({ page }) => {
   for (const { typed, monthIdx, lastDay } of [
     { typed: '04012026', monthIdx: 3, lastDay: '30' }, // April — 30 days

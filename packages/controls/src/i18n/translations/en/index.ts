@@ -215,6 +215,22 @@ export const en = {
   listBox: {
     noItemsFound: 'No items found',
   },
+  kbd: {
+    ctrl: 'Ctrl',
+    alt: 'Alt',
+    shift: 'Shift',
+    meta: 'Win',
+    enter: 'Enter',
+    escape: 'Esc',
+    tab: 'Tab',
+    space: 'Space',
+    backspace: 'Backspace',
+    delete: 'Del',
+    pageup: 'PgUp',
+    pagedown: 'PgDn',
+    home: 'Home',
+    end: 'End',
+  },
   command: {
     placeholder: 'Type a command or search…',
     noResults: 'No results found',

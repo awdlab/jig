@@ -1,9 +1,11 @@
 import {
+  afterNextRender,
   Component,
   computed,
   effect,
   ElementRef,
   inject,
+  Injector,
   input,
   signal,
   untracked,
@@ -22,6 +24,7 @@ import {
   isComplete,
   nearestSectionIndex,
   paste,
+  reopenAfterDay,
   resolveMask,
   serialize,
   stepSection,
@@ -212,6 +215,10 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
     return this.segmentDescriptions()[ord]?.id ?? null;
   }
 
+  private readonly _injector = inject(Injector);
+  /** The complete value that typing just replaced, until the next render. */
+  private _replacedValue: string | null = null;
+
   constructor() {
     super();
 
@@ -237,7 +244,10 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
       const current = untracked(() =>
         isComplete(parts, this.values()) ? serialize(parts, this.values()) : ''
       );
-      if (ext !== current) {
+      if (ext !== current && ext === this._replacedValue) {
+        // A one-way binding hands this value back a render late, which would undo the typing since.
+        this.value.set(current || null);
+      } else if (ext !== current) {
         this.values.set(deserialize(parts, ext));
       }
     });
@@ -297,6 +307,11 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
 
   /** Applies user input, writing {@link value} within the event so a form read right after sees it. */
   private _setValues(values: string[]): void {
+    const replaced = this.value();
+    if (replaced) {
+      this._replacedValue = replaced;
+      afterNextRender(() => (this._replacedValue = null), { injector: this._injector });
+    }
     this.values.set(values);
     const parts = this._parts();
     if (parts) {
@@ -344,7 +359,7 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
         // Immutable update of the values array
         const newValues = [...this.values()];
         newValues[ord] = r.value;
-        this._setValues(newValues);
+        this._setValues(reopenAfterDay(fields, newValues, ord));
         if (r.advance) {
           this.rovingGroup().next();
         }

@@ -215,6 +215,22 @@ export const de = {
   listBox: {
     noItemsFound: 'Keine Einträge gefunden',
   },
+  kbd: {
+    ctrl: 'Strg',
+    alt: 'Alt',
+    shift: 'Umschalt',
+    meta: 'Win',
+    enter: 'Eingabe',
+    escape: 'Esc',
+    tab: 'Tab',
+    space: 'Leertaste',
+    backspace: 'Rücktaste',
+    delete: 'Entf',
+    pageup: 'Bild↑',
+    pagedown: 'Bild↓',
+    home: 'Pos1',
+    end: 'Ende',
+  },
   command: {
     placeholder: 'Befehl eingeben oder suchen…',
     noResults: 'Keine Ergebnisse gefunden',
