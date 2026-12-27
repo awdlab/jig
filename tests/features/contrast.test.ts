@@ -1,5 +1,5 @@
-import test, { expect, type Locator } from '@playwright/test';
 import { JigMenuHarness, JigSwitchHarness } from '@awdlab/jig-playwright';
+import test, { expect, type Locator } from '../helper/test';
 import { loadComponent } from '../helper/load-component';
 
 const COLORS = [

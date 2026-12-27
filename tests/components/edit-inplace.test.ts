@@ -1,4 +1,4 @@
-import test from '@playwright/test';
+import test from '../helper/test';
 import { JigEditInplaceHarness } from '@awdlab/jig-playwright';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';

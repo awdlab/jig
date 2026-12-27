@@ -1,4 +1,4 @@
-import test, { expect, type Locator } from '@playwright/test';
+import test, { expect, type Locator } from '../helper/test';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { JigSnackbarHarness, JigSnackbarHostHarness } from '@awdlab/jig-playwright';

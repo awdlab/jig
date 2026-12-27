@@ -1,4 +1,4 @@
-import test, { expect, type Page } from '@playwright/test';
+import test, { expect, type Page } from '../helper/test';
 import { JigTableHarness } from '@awdlab/jig-playwright';
 import { expectNoA11yViolations } from '../helper/axe';
 import { loadComponent, evalValue } from '../helper/load-component';

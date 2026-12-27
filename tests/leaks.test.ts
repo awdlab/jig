@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect } from './helper/test';
 import { enableHeapProfiler, forceGcAndCheckForLeaks } from './helper/find-memory-leaks';
 
 const ITERATIONS = 10; // Number of times to load and destroy components

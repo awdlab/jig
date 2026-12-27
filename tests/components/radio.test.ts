@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 import { JigRadioGroupHarness } from '@awdlab/jig-playwright';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';

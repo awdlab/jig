@@ -1,4 +1,4 @@
-import test, { expect, type JSHandle } from '@playwright/test';
+import test, { expect, type JSHandle } from '../helper/test';
 import { JigMeterHarness } from '@awdlab/jig-playwright';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';

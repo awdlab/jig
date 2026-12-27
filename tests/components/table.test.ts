@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 import { JigFilterFieldHarness, JigTableHarness } from '@awdlab/jig-playwright';
 import { loadComponent, evalValue } from '../helper/load-component';
 import { useRtl } from '../helper/direction';

@@ -68,6 +68,18 @@
       }
     },
     {
+      "files": ["tests/**/*.test.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "name": "@playwright/test",
+            "message": "Import from 'tests/helper/test', whose `page` is shared and cleaned after each test."
+          }
+        ]
+      }
+    },
+    {
       "files": ["apps/docs/src/app/demos/**/*.ts"],
       "rules": {
         "typescript/unbound-method": "off"

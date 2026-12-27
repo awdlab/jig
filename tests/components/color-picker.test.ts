@@ -1,4 +1,4 @@
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 import { JigColorPickerHarness } from '@awdlab/jig-playwright';
 import { parseColor } from '@awdlab/jig/utils';
 import { loadComponent } from '../helper/load-component';

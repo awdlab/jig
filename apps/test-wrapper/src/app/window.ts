@@ -52,7 +52,6 @@ export class WindowService {
       // JIT compile does not eat into per-assertion timeouts.
       ready: false,
     };
-    document.body.setAttribute('data-jig-test-wrapper', 'initialized');
   }
 
   public handleOutput(key: string, value: any) {

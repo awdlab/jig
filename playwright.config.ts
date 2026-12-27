@@ -30,8 +30,6 @@ export default defineConfig({
   use: {
     // Recording every test slows CI down; its retries record the failures.
     trace: process.env['CI'] ? 'on-first-retry' : 'retain-on-failure',
-    // Only for browsers launched per worker; a remote browser server may share the context.
-    reuseContext: !!process.env['CI'],
     connectOptions: process.env['CI'] ? undefined : { wsEndpoint: 'ws://127.0.0.1:3000/' },
     actionTimeout: 5000,
   },

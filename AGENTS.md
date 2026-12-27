@@ -107,6 +107,9 @@ Always check **all** parts when making changes to a control — a rename or new 
   `apps/test-wrapper` app and the `@awdlab/jig-playwright` harnesses
 - **Feature/E2E**: cross-cutting behaviour (forms, labels, pass-through, reduced motion …) lives in `tests/features/{name}.test.ts`
 - Harness indexed accessors are named `get{X}ByIndex(index)`; tests go through a harness rather than raw selectors
+- E2E tests import `test` / `expect` from `tests/helper/test`, never from `@playwright/test`: all tests of a worker share one page, and `loadComponent` starts a new app in it without a page load
+- The `page` fixture cleans up **after** each test (app, overlays, listeners, timers, observers, storage, styles, media, viewport, focus) and fails a test whose leftovers it cannot undo. Never clean up before a test. `tests/isolation.test.ts` covers this; extend it when the cleanup learns something new
+- Tests that patch built-ins or need module state from scratch call `useNewDocument(page)` before `loadComponent`; init scripts, routes, `goto` and `page.clock` do so on their own. Files that mostly run at a fixed time set `test.use({ fakeClock: true })` to share a page with a replaced clock
 
 ## User Preferences
 

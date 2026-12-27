@@ -1,4 +1,4 @@
-import test, { expect, type Locator, type Page } from '@playwright/test';
+import test, { expect, type Locator, type Page } from '../helper/test';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';

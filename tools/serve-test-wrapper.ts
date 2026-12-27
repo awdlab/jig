@@ -27,7 +27,7 @@ function resolveFile(url: string): string | null {
     : null;
 }
 
-createServer((request, response) => {
+const server = createServer((request, response) => {
   const file = resolveFile(request.url ?? '/');
   if (!file) {
     response.writeHead(404).end();
@@ -38,4 +38,7 @@ createServer((request, response) => {
     'cache-control': 'no-cache',
   });
   createReadStream(file).pipe(response);
-}).listen(port, '0.0.0.0', () => console.log(`Test wrapper on http://localhost:${port}`));
+});
+// Requests sent while an idle connection is being closed get lost on their way out of Docker.
+server.keepAliveTimeout = 0;
+server.listen(port, '0.0.0.0', () => console.log(`Test wrapper on http://localhost:${port}`));

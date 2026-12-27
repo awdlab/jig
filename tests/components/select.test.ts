@@ -1,5 +1,5 @@
 import { JigSelectHarness } from '@awdlab/jig-playwright';
-import test, { expect, type Page } from '@playwright/test';
+import test, { expect, type Page } from '../helper/test';
 
 import { exampleData } from '../helper/data';
 import { expectNoA11yViolations } from '../helper/axe';

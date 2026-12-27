@@ -1,10 +1,12 @@
-import test, { expect, type Page } from '@playwright/test';
+import test, { expect, type Page } from '../helper/test';
 import { JigMaskInputHarness, JigRecurrenceInputHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
 import { useRtl } from '../helper/direction';
 import { evalValue, expectOutput, loadComponent } from '../helper/load-component';
 import { expectScreenshot } from '../helper/screenshot';
+
+test.use({ fakeClock: true });
 
 const START = "Temporal.PlainDate.from('2026-12-16')";
 

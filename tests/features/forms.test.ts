@@ -1,5 +1,5 @@
 import { JigInputHarness, JigSelectHarness, JigSwitchHarness } from '@awdlab/jig-playwright';
-import test, { expect, type Page } from '@playwright/test';
+import test, { expect, type Page } from '../helper/test';
 
 import { loadComponent } from '../helper/load-component';
 

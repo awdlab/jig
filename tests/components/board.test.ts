@@ -1,4 +1,4 @@
-import test, { expect, type Page } from '@playwright/test';
+import test, { expect, type Page } from '../helper/test';
 import { expectOutput, loadComponent } from '../helper/load-component';
 import { overflows, pressTab } from '../helper/tab';
 import { expectScreenshot } from '../helper/screenshot';

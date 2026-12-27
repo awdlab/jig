@@ -5,6 +5,7 @@ import {
   type OutputsType,
   type TemplateType,
 } from '../../apps/test-wrapper/src/app/window.js';
+import { pageState, WRAPPER_URL } from './test';
 
 type Handle = {
   setInputs: (inputs: InputsType) => Promise<void>;
@@ -28,12 +29,13 @@ export async function loadComponent(
   options?: { search?: string }
 ) {
   return await test.step('Load Component', async () => {
-    // JIG_TEST_WRAPPER_URL lets a second worktree run against its own wrapper port.
-    const base =
-      process.env['JIG_TEST_WRAPPER_URL'] ??
-      (process.env['CI'] ? 'http://localhost:4222' : 'http://hostmachine:4222');
-    await page.goto(`${base}${options?.search ?? ''}`);
-    await expect(page.locator('body')).toHaveAttribute('data-jig-test-wrapper');
+    const { needsReload, dir } = pageState(page);
+    const search = options?.search;
+    if (needsReload) await page.goto(WRAPPER_URL);
+    await page.evaluate(start => window.__jig_test_host.start(start), {
+      ...(search && { search }),
+      ...(dir && { dir }),
+    });
 
     async function setTemplate(template: TemplateType) {
       await page.evaluate(

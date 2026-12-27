@@ -1,4 +1,4 @@
-import test, { expect, type CDPSession, type Locator, type Page } from '@playwright/test';
+import test, { expect, type CDPSession, type Locator, type Page } from '../helper/test';
 import { JigPlannerHarness, JigPlannerHeaderHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
@@ -43,6 +43,8 @@ const OUTPUTS = [
   `(viewChange)="output('view', $event)"`,
   `(dateChange)="output('date', $event?.toString())"`,
 ].join(' ');
+
+test.use({ fakeClock: true });
 
 /** Loads a header and a planner on 2026-12-15 11:20 UTC; outputs are logged as JSON with ids for items. */
 async function load(

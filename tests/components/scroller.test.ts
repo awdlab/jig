@@ -1,5 +1,5 @@
 import { JigScrollerHarness } from '@awdlab/jig-playwright';
-import test, { expect } from '@playwright/test';
+import test, { expect } from '../helper/test';
 import { loadComponent } from '../helper/load-component';
 import { overflows, pressTab } from '../helper/tab';
 import { useRtl } from '../helper/direction';
