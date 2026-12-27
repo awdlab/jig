@@ -28,8 +28,8 @@ export default defineConfig({
     },
   },
   use: {
-    // Recording every test slows CI down; its retries record the failures.
-    trace: process.env['CI'] ? 'on-first-retry' : 'retain-on-failure',
+    // Tracing slows every test and hides races; local runs have no retries, so pass `--trace` there.
+    trace: 'on-first-retry',
     connectOptions: process.env['CI'] ? undefined : { wsEndpoint: 'ws://127.0.0.1:3000/' },
     actionTimeout: 5000,
   },
