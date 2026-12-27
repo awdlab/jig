@@ -36,6 +36,10 @@ export class JigPlannerHarness extends JigHarness {
   public readonly nowLine: Locator;
   public readonly moreButtons: Locator;
   public readonly morePopover: JigPopoverHarness;
+  /** The dialog inside the "+N more" popover. */
+  public readonly moreDialog: Locator;
+  /** The scrolling part of the day and week views. */
+  public readonly timeGrid: Locator;
   public readonly decorations: Locator;
   public readonly liveRegion: Locator;
   /** The day sections of the agenda view. */
@@ -56,6 +60,8 @@ export class JigPlannerHarness extends JigHarness {
     this.nowLine = locator.locator(plannerClass('now-line'));
     this.moreButtons = locator.locator(plannerClass('month-more'));
     this.morePopover = new JigPopoverHarness(locator.locator(plannerClass('more-popover')));
+    this.moreDialog = locator.locator(plannerClass('more'));
+    this.timeGrid = locator.locator(plannerClass('time-grid'));
     this.decorations = locator.locator(plannerClass('decoration'));
     this.liveRegion = locator.locator('[aria-live]');
     this.agendaDays = locator.locator(plannerClass('agenda-day'));

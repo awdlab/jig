@@ -98,6 +98,13 @@ describe('wallClock', () => {
     expect(value.offset).toBe('+01:00');
   });
 
+  it('turns the skipped minutes of a DST gap into the moment of the change', () => {
+    const times = [90, 120, 150, 180, 210].map(minute =>
+      wallClock(d('2027-03-28'), minute, 'Europe/Berlin').toPlainTime().toString()
+    );
+    expect(times).toEqual(['01:30:00', '03:00:00', '03:00:00', '03:00:00', '03:30:00']);
+  });
+
   it('runs past midnight in both directions', () => {
     expect(String(wallClock(d('2026-12-15'), 1500, 'UTC').toPlainDate())).toBe('2026-12-16');
     expect(String(wallClock(d('2026-12-15'), -60, 'UTC').toPlainDateTime())).toBe(

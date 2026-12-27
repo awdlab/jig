@@ -55,7 +55,7 @@ view hides it. To build your own header, call `step(-1)`, `step(1)`, `goToToday(
 
 `hiddenDays` leaves days out of the week and month views, for a work week. `dayStart` and
 `dayEnd` limit the hours of the time grid, `slotDuration` sets the height of one row and
-`scrollTime` the hour scrolled into view. `firstDayOfWeek` changes where weeks start.
+`scrollTime` the hour scrolled into view, also after paging, until the user scrolls. `firstDayOfWeek` changes where weeks start.
 
 Days with more items than fit end in "+N more", which opens the full list. A month week shows as
 many rows as its height allows, on screen and in print, or at most `maxMonthItems`. The all-day

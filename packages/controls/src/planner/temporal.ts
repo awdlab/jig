@@ -219,16 +219,19 @@ export function compareTime(a: PlannerTime, b: PlannerTime, timeZone: string): n
 
 export { MINUTES_PER_DAY };
 
-/** `date` plus a number of wall-clock minutes in `timeZone`; minutes may run past either midnight. */
+/**
+ * `date` plus a number of wall-clock minutes in `timeZone`; minutes may run past either midnight.
+ * A time a DST change skips becomes the moment of the change, so later minutes never come out earlier.
+ */
 export function wallClock(
   date: Temporal.PlainDate,
   minute: number,
   timeZone: string
 ): Temporal.ZonedDateTime {
-  return date
-    .toPlainDateTime()
-    .add({ minutes: Math.round(minute) })
-    .toZonedDateTime(timeZone, { disambiguation: 'compatible' });
+  const local = date.toPlainDateTime().add({ minutes: Math.round(minute) });
+  const zoned = local.toZonedDateTime(timeZone, { disambiguation: 'compatible' });
+  if (zoned.toPlainDateTime().equals(local)) return zoned;
+  return zoned.add({ nanoseconds: 1 }).getTimeZoneTransition('previous') ?? zoned;
 }
 
 /** Whether two spans cover the same dates or instants, whatever their time zones. */
