@@ -21,6 +21,7 @@
     "format": "oxfmt \"**/*.{ts,mts,json,md,html}\"",
     "format:check": "oxfmt --check \"**/*.{ts,mts,json,md,html}\"",
     "lint": "oxlint --type-aware",
+    "check:api": "tsx tools/check-api.ts",
     "check:changed": "tsx tools/lint-changed.ts",
     "fix:changed": "tsx tools/lint-changed.ts --format-fix --lint-fix",
     "playwright-docker": "docker run --add-host=hostmachine:host-gateway -p 3000:3000 --rm --init -it --workdir /home/pwuser --user pwuser mcr.microsoft.com/playwright:v1.66.1-noble /bin/sh -c \"npx -y playwright@1.66.1 run-server --port 3000 --host 0.0.0.0\"",

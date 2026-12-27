@@ -1,6 +1,7 @@
 import test, { expect } from '../helper/test';
 import { JigSplitterHarness } from '@awdlab/jig-playwright';
-import { loadComponent } from '../helper/load-component';
+import { expectOutput, loadComponent } from '../helper/load-component';
+import type { TemplateType } from '../../apps/test-wrapper/src/app/window.js';
 import { useRtl } from '../helper/direction';
 import { expectNoA11yViolations } from '../helper/axe';
 import { expectScreenshot } from '../helper/screenshot';
@@ -193,3 +194,68 @@ test('rtl pointer: dragging the divider toward the inline-end grows the first pa
   await dragDividerBy(page, 60);
   expect(await firstPanelWidth(page)).toBeLessThan(grown - 40);
 });
+
+test('ariaLabelledBy names a panel', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <jig-splitter layout="horizontal" style="width: 400px; height: 120px">
+        <jig-splitter-panel size="1fr" ariaLabelledBy="files"><h2 id="files">Files</h2></jig-splitter-panel>
+        <jig-splitter-panel size="1fr">Panel 2</jig-splitter-panel>
+      </jig-splitter>`,
+    imports: ['splitter', 'splitterPanel'],
+  });
+  const splitter = new JigSplitterHarness(page.locator('jig-splitter'));
+  await expect(splitter.panels.first()).toHaveAccessibleName('Files');
+});
+
+test('storage saves the panel sizes and emits stateSaving and stateLoading', async ({ page }) => {
+  const template: TemplateType = {
+    template: `
+      <jig-splitter
+        layout="horizontal"
+        style="width: 400px; height: 120px"
+        [storage]="{ key: 'splitter-e2e' }"
+        (stateSaving)="output('saving', true)"
+        (stateLoading)="output('loading', true)"
+      >
+        <jig-splitter-panel name="files" size="1fr">Files</jig-splitter-panel>
+        <jig-splitter-panel name="editor" size="1fr">Editor</jig-splitter-panel>
+      </jig-splitter>`,
+    imports: ['splitter', 'splitterPanel'],
+  };
+  const first = await loadComponent(page, template);
+  const splitter = new JigSplitterHarness(page.locator('jig-splitter'));
+  await splitter.dragDivider(0, 80);
+  await expect.poll(async () => (await first.getOutputLog())['saving']?.length ?? 0).not.toBe(0);
+  const width = (await splitter.panels.first().boundingBox())!.width;
+
+  const second = await loadComponent(page, template);
+  await expectOutput(second, 'loading', [true]);
+  await splitter.expectPanelSize(0, width);
+});
+
+for (const resizeMode of ['adjacent', 'proportional'] as const) {
+  test(`resizeMode ${resizeMode} and lockSizes decide which panels change`, async ({ page }) => {
+    await loadComponent(page, {
+      template: `
+        <jig-splitter layout="horizontal" style="width: 660px; height: 120px" resizeMode="${resizeMode}" lockSizes>
+          <jig-splitter-panel size="1fr" ariaLabel="One" />
+          <jig-splitter-panel size="1fr" ariaLabel="Two" />
+          <jig-splitter-panel size="1fr" ariaLabel="Three" />
+        </jig-splitter>`,
+      imports: ['splitter', 'splitterPanel'],
+    });
+    const splitter = new JigSplitterHarness(page.locator('jig-splitter'));
+    await expect(splitter.panels.first()).toHaveAccessibleName('One');
+    const width = async (index: number) => (await splitter.panels.nth(index).boundingBox())!.width;
+    const last = await width(2);
+
+    await splitter.dragDivider(0, 60);
+    if (resizeMode === 'adjacent') await splitter.expectPanelSize(2, last);
+    else expect(await width(2)).toBeLessThan(last - 10);
+
+    const first = await width(0);
+    await splitter.locator.evaluate(el => (el.style.width = '900px'));
+    await splitter.expectPanelSize(0, first);
+  });
+}

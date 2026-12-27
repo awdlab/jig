@@ -3,6 +3,7 @@ import { elementSizeSignal, isRtl } from '@awdlab/jig/api/ng';
 import { getResizeLimitInPx, ResizeEngine } from '@awdlab/jig/api/resize';
 import { clamp } from '@awdlab/jig/utils';
 
+import type { StickyInfo } from './sticky-cell';
 import type { JigTableTh } from './table-th';
 import type { ElementRef, ModelSignal, Signal } from '@angular/core';
 import type { ResizableItem, ResizeSize } from '@awdlab/jig/api/resize';
@@ -293,9 +294,7 @@ export class TableColumnLayoutModel {
     });
   }
 
-  public getStickyInfo(
-    columnId: string
-  ): { side: 'start' | 'end'; index: number; isEdge: boolean } | null {
+  public getStickyInfo(columnId: string): StickyInfo | null {
     const startCols = this.stickyStartColumns();
     const endCols = this.stickyEndColumns();
     const startIndex = startCols.indexOf(columnId);

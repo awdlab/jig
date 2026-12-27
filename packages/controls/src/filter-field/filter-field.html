@@ -74,6 +74,7 @@
                   [value]="c.rawValue || ''"
                   [disabled]="disabled()"
                   [readOnly]="readonly()"
+                  (keydown.enter)="onValueEnter($event)"
                   (valueChange)="setRawValue(i, $event)"
                 />
               </jig-input-field>
@@ -194,7 +195,6 @@
     [options]="appliedPopoverOptions()"
     [anchor]="anchor"
     [hasShrinkableContent]="true"
-    (keydown)="onKeyDown($event)"
     [id]="inputId() + '_popover'"
   >
     <ng-template #lazy>
@@ -215,8 +215,8 @@
   <jig-input-field
     [ptInt]="this"
     [ptDep]="'input-field'"
-    (click)="!disabled() && !readonly() && show()"
-    (keydown)="onKeyDown($event)"
+    (click)="onTriggerClick()"
+    (keydown)="onTriggerKeyDown($event)"
     #field
     [label]="label()"
     [labelFor]="inputId()"

@@ -35,7 +35,7 @@ export const buttonStyles = createThemePart({
           color: ${v('color.disabled.text')};
         }
         &:focus-visible {
-          ${focusRing(v, 'var(--theme-color-500)')}
+          ${focusRing(v, 'var(--theme-color-foreground)')}
         }
       }
 
@@ -56,26 +56,17 @@ export const buttonStyles = createThemePart({
           box-shadow: none;
         }
         &:hover:not(:disabled) {
-          background: color-mix(
-            in srgb,
-            var(--theme-color-500) 92%,
-            var(--theme-color-500-contrast)
-          );
+          background: var(--theme-color-600);
+          color: var(--theme-color-600-contrast);
           box-shadow: ${v('shadow.md')};
         }
         &:focus-visible:not(:disabled) {
-          background: color-mix(
-            in srgb,
-            var(--theme-color-500) 90%,
-            var(--theme-color-500-contrast)
-          );
+          background: var(--theme-color-600);
+          color: var(--theme-color-600-contrast);
         }
         &:active:not(:disabled) {
-          background: color-mix(
-            in srgb,
-            var(--theme-color-500) 88%,
-            var(--theme-color-500-contrast)
-          );
+          background: var(--theme-color-700);
+          color: var(--theme-color-700-contrast);
           box-shadow: ${v('shadow.sm')};
         }
       }

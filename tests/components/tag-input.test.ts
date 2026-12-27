@@ -814,3 +814,52 @@ test('rtl keyboard: the caret reaches the tags along the inline axis', async ({ 
   await page.keyboard.press('ArrowLeft');
   await expect(tags.getRemoveButtonByIndex(2)).toBeFocused();
 });
+
+test('dropdownOptions position the suggestions', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <div style="padding-top: 300px">
+        <jig-input-field label="Letters" style="width: 320px">
+          <jig-tag-input [suggestions]="['Alpha', 'Bravo']" [dropdownOptions]="{ placement: 'top' }" />
+        </jig-input-field>
+      </div>`,
+    imports: ['tagInput', 'inputField'],
+  });
+  const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+  await tags.input.fill('Al');
+  await expect(tags.dropdown.listBox.item).toHaveText(['Alpha']);
+
+  await tags.dropdown.expectOpened();
+  const field = (await tags.locator.boundingBox())!;
+  // Polled, because the list is placed after it shows.
+  await expect
+    .poll(async () => {
+      const list = (await tags.dropdown.content.boundingBox())!;
+      return list.y + list.height;
+    })
+    .toBeLessThanOrEqual(field.y);
+});
+
+test('placeholder shows, trim=false keeps the spaces around a tag', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-input-field label="Tags">
+          <jig-tag-input placeholder="Add a tag" [trim]="inputs().trim" (valueChange)="output('value', $event)" />
+        </jig-input-field>`,
+      imports: ['tagInput', 'inputField'],
+    },
+    { inputs: { trim: true } }
+  );
+  const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+  await expect(tags.input.locator).toHaveAttribute('placeholder', 'Add a tag');
+  await tags.input.fill(' one ');
+  await tags.input.press('Enter');
+  await handle.setInputs({ trim: false });
+  await tags.input.fill(' two ');
+  await tags.input.press('Enter');
+  await expect
+    .poll(async () => (await handle.getOutputLog())['value']?.at(-1))
+    .toEqual(['one', ' two ']);
+});

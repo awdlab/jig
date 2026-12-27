@@ -31,24 +31,53 @@ export class JigBadge {
   private readonly _destroyRef = inject(DestroyRef);
   private _ref?: ComponentRef<JigBadgeIndicator>;
 
-  /** Badge content. A number is clamped by {@link max}; empty hides the badge unless {@link dot}. */
+  /**
+   * Badge content. A number is clamped by {@link max}; empty hides the badge unless {@link dot}.
+   * @alias jigBadge
+   */
   public readonly value = input<number | string | undefined>(undefined, { alias: 'jigBadge' });
-  /** Clamp a numeric {@link value} to `"{max}+"` when it exceeds this. */
+  /**
+   * Clamp a numeric {@link value} to `"{max}+"` when it exceeds this.
+   * @alias jigBadgeMax
+   */
   public readonly max = input<number | undefined>(undefined, { alias: 'jigBadgeMax' });
-  /** Render a dot with no text, ignoring {@link value}. @default false */
+  /**
+   * Render a dot with no text, ignoring {@link value}.
+   * @alias jigBadgeDot
+   * @default false
+   */
   public readonly dot = input(false, { transform: booleanAttribute, alias: 'jigBadgeDot' });
-  /** Show the badge even when {@link value} is `0`. @default false */
+  /**
+   * Show the badge even when {@link value} is `0`.
+   * @alias jigBadgeShowZero
+   * @default false
+   */
   public readonly showZero = input(false, {
     transform: booleanAttribute,
     alias: 'jigBadgeShowZero',
   });
-  /** Which corner the badge sits in. @default top-end */
+  /**
+   * Which corner the badge sits in.
+   * @alias jigBadgePosition
+   * @default top-end
+   */
   public readonly position = input<BadgePosition>('top-end', { alias: 'jigBadgePosition' });
-  /** CSS color value (hex/rgb) or `var(...)` reference for the badge fill. */
+  /**
+   * CSS color value (hex/rgb) or `var(...)` reference for the badge fill.
+   * @alias jigBadgeColor
+   */
   public readonly color = input<string | undefined>(undefined, { alias: 'jigBadgeColor' });
-  /** Hide the badge without removing the host. @default false */
+  /**
+   * Hide the badge without removing the host.
+   * @alias jigBadgeHidden
+   * @default false
+   */
   public readonly hidden = input(false, { transform: booleanAttribute, alias: 'jigBadgeHidden' });
-  /** Anchor on a circular host's edge (~45°) instead of the box corner (e.g. avatars). @default false */
+  /**
+   * Anchor on a circular host's edge (~45°) instead of the box corner (e.g. avatars).
+   * @alias jigBadgeCircular
+   * @default false
+   */
   public readonly circular = input(false, {
     transform: booleanAttribute,
     alias: 'jigBadgeCircular',

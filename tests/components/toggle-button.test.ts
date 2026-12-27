@@ -104,3 +104,26 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('labelOn and labelOff follow the value, fixedWidth keeps the width', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-toggle-button labelOn="Notifications are on" labelOff="Off" [value]="inputs().value" [fixedWidth]="inputs().fixed" />`,
+      imports: ['toggleButton'],
+    },
+    { inputs: { value: true, fixed: true } }
+  );
+  const toggle = page.getByRole('switch');
+  const width = async () => (await toggle.boundingBox())!.width;
+  await expect(toggle).toHaveAccessibleName('Notifications are on');
+  const on = await width();
+
+  await handle.setInputs({ value: false });
+  await expect(toggle).toHaveAccessibleName('Off');
+  expect(await width()).toBeCloseTo(on, 0);
+
+  await handle.setInputs({ fixed: false });
+  expect(await width()).toBeLessThan(on);
+});

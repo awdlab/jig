@@ -596,3 +596,17 @@ test('fits its container without a border-box reset in the app', async ({ page }
   expect(height).toBeCloseTo(controlHeight, 0);
   expect((await label.boundingBox())!.width).toBeLessThanOrEqual(320);
 });
+
+test('labelFor points the label at another element than the projected control', async ({
+  page,
+}) => {
+  await loadComponent(page, {
+    template: `
+      <jig-input-field label="Name" labelFor="custom">
+        <div><input id="custom" /></div>
+      </jig-input-field>`,
+    imports: ['inputField'],
+  });
+  await page.getByText('Name').click();
+  await expect(page.locator('#custom')).toBeFocused();
+});

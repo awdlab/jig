@@ -182,3 +182,19 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('invalidOn="dirty" shows the invalid state once dirty is set', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-checkbox label="Terms" [invalid]="true" invalidOn="dirty" [dirty]="inputs().dirty" />`,
+      imports: ['checkbox'],
+    },
+    { inputs: { dirty: false } }
+  );
+  const checkbox = page.getByRole('checkbox', { name: 'Terms' });
+  await expect(checkbox).toBeVisible();
+  await expect(checkbox).not.toHaveAttribute('aria-invalid', 'true');
+  await handle.setInputs({ dirty: true });
+  await expect(checkbox).toHaveAttribute('aria-invalid', 'true');
+});

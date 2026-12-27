@@ -160,16 +160,10 @@ test('compact mode advances a single page even with shift/ctrl held', async ({ p
 });
 
 test('accessibility (axe)', async ({ page }) => {
-  // fixedPageSize hides the page-size selector, leaving the labelled nav
-  // buttons and page-number buttons to scan.
-  await loadComponent(
-    page,
-    { template: TEMPLATE, imports: ['paginator'] },
-    { inputs: { ...baseInputs, fixedPageSize: true } }
-  );
+  await loadComponent(page, { template: TEMPLATE, imports: ['paginator'] }, { inputs: baseInputs });
 
   const paginator = page.locator('jig-paginator');
-  await expect(paginator.getByLabel('Next page')).toBeVisible();
+  await expect(paginator.getByRole('combobox', { name: 'Entries per page' })).toBeVisible();
 
   await expectNoA11yViolations(page);
 });
@@ -189,4 +183,17 @@ test('rtl', async ({ page }, testInfo) => {
   await useRtl(page);
   await loadComponent(page, { template: TEMPLATE, imports: ['paginator'] }, { inputs: baseInputs });
   await expectScreenshot(page, testInfo);
+});
+
+test('possiblePageSizes offers its sizes and starts with the first', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-paginator [totalItems]="20" [possiblePageSizes]="[4, 10]" />`,
+    imports: ['paginator'],
+  });
+  const paginator = new JigPaginatorHarness(page.locator('jig-paginator'));
+  await paginator.expectPageCount(5);
+
+  await paginator.pageSize.open();
+  await paginator.pageSize.clickItemByText('10');
+  await paginator.expectPageCount(2);
 });

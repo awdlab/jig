@@ -15,7 +15,14 @@ import { JigColorPicker } from '@awdlab/jig/color-picker';
 import { JigCommand } from '@awdlab/jig/command';
 import { JigDefer } from '@awdlab/jig/defer';
 import { JigDialog } from '@awdlab/jig/dialog';
-import { JigFor, JigMovable, JigResizable } from '@awdlab/jig/directives';
+import {
+  JigAutofocus,
+  JigDrag,
+  JigFor,
+  JigMovable,
+  JigResizable,
+  JigScrollAmount,
+} from '@awdlab/jig/directives';
 import { JigDrawer } from '@awdlab/jig/drawer';
 import { JigDropdownList } from '@awdlab/jig/dropdown-list';
 import { JigEditInplace } from '@awdlab/jig/edit-inplace';
@@ -33,13 +40,18 @@ import { JigItemView } from '@awdlab/jig/item-view';
 import { JigKbd, JigKeyboardShortcut } from '@awdlab/jig/kbd';
 import { JigListBox } from '@awdlab/jig/list-box';
 import { JigMaskInput } from '@awdlab/jig/mask-input';
-import { JigMenu } from '@awdlab/jig/menu';
+import { JigContextMenu, JigMenu } from '@awdlab/jig/menu';
 import { JigMessage } from '@awdlab/jig/message';
 import { JigMeter } from '@awdlab/jig/meter';
 import { JigNumberInput } from '@awdlab/jig/number-input';
 import { JigOtp } from '@awdlab/jig/otp';
 import { JigPaginator } from '@awdlab/jig/paginator';
-import { JigPlanner, JigPlannerHeader, JigPlannerItemType } from '@awdlab/jig/planner';
+import {
+  JigPlanner,
+  JigPlannerDecoration,
+  JigPlannerHeader,
+  JigPlannerItemType,
+} from '@awdlab/jig/planner';
 import { JigPopover } from '@awdlab/jig/popover';
 import { JigProgress } from '@awdlab/jig/progress';
 import { JigRadio, JigRadioGroup } from '@awdlab/jig/radio';
@@ -95,6 +107,7 @@ export const IMPORTS = {
   accordion: JigAccordion,
   accordionPanel: JigAccordionPanel,
   actionButton: JigActionButton,
+  autofocus: JigAutofocus,
   avatar: JigAvatar,
   avatarGroup: JigAvatarGroup,
   badge: JigBadge,
@@ -108,8 +121,10 @@ export const IMPORTS = {
   chip: JigChip,
   colorPicker: JigColorPicker,
   command: JigCommand,
+  contextMenu: JigContextMenu,
   defer: JigDefer,
   dialog: JigDialog,
+  drag: JigDrag,
   drawer: JigDrawer,
   editor: [JigEditor, JigEditorToolbar],
   dropdownList: JigDropdownList,
@@ -143,6 +158,7 @@ export const IMPORTS = {
   otp: JigOtp,
   paginator: JigPaginator,
   planner: JigPlanner,
+  plannerDecoration: JigPlannerDecoration,
   plannerItemType: JigPlannerItemType,
   plannerHeader: JigPlannerHeader,
   popover: JigPopover,
@@ -154,6 +170,7 @@ export const IMPORTS = {
   recurrenceInput: JigRecurrenceInput,
   resizable: JigResizable,
   rovingGroup: [JigRovingGroup, JigRovingItem],
+  scrollAmount: JigScrollAmount,
   scrollShadow: JigScrollShadow,
   scroller: [JigScroller, JigScrollerItem],
   select: JigSelect,

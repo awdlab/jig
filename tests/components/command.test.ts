@@ -292,3 +292,40 @@ test('rtl', async ({ page }, testInfo) => {
   await loadCommand(page);
   await expectScreenshot(page, testInfo);
 });
+
+test('placeholder and filterText', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-command placeholder="Search actions" [items]="inputs().items" [open]="true"
+          [filterText]="inputs().text" (filterTextChange)="output('text', $event)" />`,
+      imports: ['command'],
+    },
+    { inputs: { items: ITEMS, text: '' } }
+  );
+  const command = new JigCommandHarness(page.locator('jig-command'));
+  await expect(command.search.locator).toHaveAttribute('placeholder', 'Search actions');
+
+  await command.filter('home');
+  await expect.poll(async () => (await handle.getOutputLog())['text']?.at(-1)).toBe('home');
+  await handle.setInputs({ text: 'inbox' });
+  await command.expectItemLabels(['Inbox']);
+});
+
+for (const closeBy of ['none', 'any'] as const) {
+  test(`Escape with closeBy=${closeBy}`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `<jig-command [items]="inputs().items" [open]="true" closeBy="${closeBy}" />`,
+        imports: ['command'],
+      },
+      { inputs: { items: ITEMS } }
+    );
+    const command = new JigCommandHarness(page.locator('jig-command'));
+    await command.expectOpened();
+    await page.keyboard.press('Escape');
+    await command.expectOpened(closeBy === 'none');
+  });
+}

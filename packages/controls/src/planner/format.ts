@@ -1,5 +1,3 @@
-import { isPlainDate } from './temporal';
-
 import type { PlannerSpan, PlannerTimeFormat, PlannerView } from './types';
 
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -177,6 +175,3 @@ export function formatRangeTitle(
       return String(anchor.year);
   }
 }
-
-/** Whether a value is a `PlainDate`, re-exported for templates. */
-export const isAllDayValue = isPlainDate;

@@ -15,7 +15,7 @@ import { openMenuAt } from './open-menu-at';
 import type { MenuItem } from './types';
 
 /**
- * Opens a {@link JigMenu} at the pointer on right-click, replacing the native
+ * Opens a {@link JigMenu} on right-click or the keyboard's menu key, replacing the native
  * browser context menu for its host element.
  *
  * The menu is created lazily on first use and reused afterwards; right-clicking
@@ -43,9 +43,6 @@ export class JigContextMenu implements OnDestroy {
   }
 
   private handleClick(event: PointerEvent) {
-    if (event.button !== 2) {
-      return;
-    }
     if (this._menu?.instance.open()) {
       return;
     }

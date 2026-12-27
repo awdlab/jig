@@ -160,3 +160,13 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('controlId lets a control reference the hint as its description', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <input aria-label="Name" aria-describedby="name-hint" />
+      <jig-hint controlId="name-hint">As on your passport</jig-hint>`,
+    imports: ['hint'],
+  });
+  await expect(page.getByRole('textbox')).toHaveAccessibleDescription(/As on your passport/);
+});

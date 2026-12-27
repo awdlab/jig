@@ -331,3 +331,31 @@ test('rtl keyboard: the key pointing away from the root expands', async ({ page 
   await page.keyboard.press('ArrowRight');
   await tree.expectExpanded('Africa', false);
 });
+
+test('emits nodeExpanded on expanding only, and itemClicked for a clicked node', async ({
+  page,
+}) => {
+  const handle = await loadComponent(
+    page,
+    treeTmpl(
+      `[selectable]="true" (nodeExpanded)="output('expanded', $event.label)" (itemClicked)="output('clicked', $event)"`
+    ),
+    { inputs: { items: grouped } }
+  );
+  const tree = harness(page);
+  await tree.toggleNode('Africa');
+  await tree.clickNode('Nigeria');
+  await tree.toggleNode('Africa');
+  await tree.expectExpanded('Africa', false);
+
+  expect(await handle.getOutputLog()).toEqual({ expanded: ['Africa'], clicked: ['ng'] });
+});
+
+test('focusable=false takes the tree out of the tab order', async ({ page }) => {
+  const handle = await loadComponent(page, treeTmpl('[focusable]="inputs().focusable"'), {
+    inputs: { items: grouped, focusable: true },
+  });
+  await expect(page.locator('jig-tree [tabindex="0"], jig-tree[tabindex="0"]')).toHaveCount(1);
+  await handle.setInputs({ focusable: false });
+  await expect(page.locator('jig-tree [tabindex="0"], jig-tree[tabindex="0"]')).toHaveCount(0);
+});

@@ -1,4 +1,4 @@
-import test, { expect, type Page } from '../helper/test';
+import test, { expect, type Locator, type Page } from '../helper/test';
 import { JigMenuHarness } from '@awdlab/jig-playwright';
 
 import { loadComponent, evalValue } from '../helper/load-component';
@@ -503,4 +503,97 @@ test('items use the font of the page and start-align wrapping labels', async ({ 
   const item = new JigMenuHarness(page.locator('jig-menu')).getItemByIndex(0);
   await expect(item).toHaveCSS('font', /20px Georgia/);
   await expect(item).toHaveCSS('text-align', 'start');
+});
+
+test('autoAnchorAria overrides whether the anchor gets its aria attributes', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <button #first>Opted out</button>
+        <jig-menu [popover]="true" [anchor]="first" [autoAnchorAria]="false" [items]="inputs().items" />
+        <div #second role="button">Opted in</div>
+        <jig-menu [popover]="true" [anchor]="second" [autoAnchorAria]="true" [items]="inputs().items" />`,
+      imports: ['menu'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  await expect(page.getByText('Opted in')).toHaveAttribute('aria-haspopup', 'menu');
+  await expect(page.getByText('Opted out')).not.toHaveAttribute('aria-haspopup');
+});
+
+/** Fires `contextmenu` directly, because WebKit does not reliably do so for a synthetic right-click. */
+function requestContextMenu(
+  target: Locator,
+  init: { button: number; clientX?: number; clientY?: number }
+) {
+  return target.evaluate(
+    (el, init) =>
+      el.dispatchEvent(
+        new PointerEvent('contextmenu', { bubbles: true, cancelable: true, ...init })
+      ),
+    init
+  );
+}
+
+test('context menu opens at the pointer on right-click', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `<div [jigContextMenu]="inputs().items" style="width: 400px; height: 300px">Area</div>`,
+      imports: ['contextMenu'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  const area = (await page.getByText('Area').boundingBox())!;
+  const pointer = { x: area.x + 200, y: area.y + 100 };
+  await requestContextMenu(page.getByText('Area'), {
+    button: 2,
+    clientX: pointer.x,
+    clientY: pointer.y,
+  });
+
+  const item = page.getByRole('menuitem', { name: 'Item 1' });
+  await expect(item).toBeVisible();
+  const menu = (await page.getByRole('menu').boundingBox())!;
+  expect(Math.abs(menu.x - pointer.x)).toBeLessThan(16);
+  expect(Math.abs(menu.y - pointer.y)).toBeLessThan(16);
+
+  await item.click();
+  await expect(item).toBeHidden();
+});
+
+test('context menu opens without a mouse button, as the menu key reports it', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `<button [jigContextMenu]="inputs().items">Area</button>`,
+      imports: ['contextMenu'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  const area = page.getByRole('button', { name: 'Area' });
+  await area.focus();
+  await requestContextMenu(area, { button: -1 });
+  await expect(page.getByRole('menuitem', { name: 'Item 1' })).toBeVisible();
+});
+
+test('closing is emitted before closed', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <button #anchor (click)="menu.show()">Open</button>
+        <jig-menu #menu [popover]="true" [anchor]="anchor" [items]="inputs().items"
+          (closing)="output('log', 'closing')" (closed)="output('log', 'closed')" />`,
+      imports: ['menu'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  await page.getByRole('button').click();
+  await expect(page.getByRole('menuitem').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(async () => (await handle.getOutputLog())['log'])
+    .toEqual(['closing', 'closed']);
 });

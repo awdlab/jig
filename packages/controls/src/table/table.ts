@@ -44,6 +44,7 @@ import { TableRowNavigationModel } from './table-row-navigation-model';
 import { TableSelectionModel } from './table-selection-model';
 import { TableTemplates } from './table-templates';
 
+import type { StickyInfo } from './sticky-cell';
 import type { JigTableTh } from './table-th';
 import type { JigTableRowActions } from './table-row-actions';
 import type {
@@ -267,7 +268,6 @@ export class JigTable<
    */
   public readonly columnOrder = model<string[]>([]);
 
-  protected readonly trackById = (item: T): unknown => item[this.fieldId()];
   /**
    * The active sort descriptor (column + direction), or `null` when unsorted. Two-way bindable.
    * @default null
@@ -778,9 +778,7 @@ export class JigTable<
     return this._columns.getRegisteredHeaderCells();
   }
 
-  public getStickyInfo(
-    columnId: string
-  ): { side: 'start' | 'end'; index: number; isEdge: boolean } | null {
+  public getStickyInfo(columnId: string): StickyInfo | null {
     return this._columns.getStickyInfo(columnId);
   }
 

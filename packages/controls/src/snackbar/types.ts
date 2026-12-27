@@ -18,6 +18,7 @@ export type JigSnackbarOptionsMeta = {
   closable?: boolean;
   color?: CustomColor;
   icon?: IconType;
+  iconClose?: IconType;
   autoHide?: number | false;
   actions?: JigActionButtonConfig[];
   showProgress?: boolean;

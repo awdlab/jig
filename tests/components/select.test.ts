@@ -1251,3 +1251,62 @@ for (const virtual of [false, true]) {
     }
   });
 }
+
+test('editableAutoFilter=false keeps every option while typing', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <jig-input-field label="Letter">
+          <jig-select [editable]="true" [editableAutoFilter]="false" [options]="inputs().options" />
+        </jig-input-field>`,
+      imports: ['select', 'inputField'],
+    },
+    { inputs: { options: ['Alpha', 'Bravo', 'Charlie'].map(label => ({ label, value: label })) } }
+  );
+  const select = new JigSelectHarness(page.locator('jig-select'));
+  await select.open();
+  await page.getByRole('combobox').fill('Al');
+  await expect(select.dropdown.listBox.item).toHaveText(['Alpha', 'Bravo', 'Charlie']);
+});
+
+test('scrollToSelectedItemOnOpen=false opens the list at its start', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <jig-input-field label="Number">
+          <jig-select [scrollToSelectedItemOnOpen]="false" value="Item 59" [options]="inputs().options" />
+        </jig-input-field>`,
+      imports: ['select', 'inputField'],
+    },
+    { inputs: { options: Array.from({ length: 60 }, (_, i) => `Item ${i}`) } }
+  );
+  const select = new JigSelectHarness(page.locator('jig-select'));
+  await select.open();
+  await expect(select.dropdown.listBox.item.first()).toBeInViewport();
+});
+
+test('placeholder shows without a value, filterText filters from outside', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-input-field label="Letter">
+          <jig-select placeholder="Pick one" [filter]="true" [filterText]="inputs().text"
+            (filterTextChange)="output('text', $event)" [options]="[{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Bravo' }]" />
+        </jig-input-field>`,
+      imports: ['select', 'inputField'],
+    },
+    { inputs: { text: null } }
+  );
+  const select = new JigSelectHarness(page.locator('jig-select'));
+  await expect(select.locator.getByText('Pick one')).toBeVisible();
+  await select.open();
+  await expect(select.dropdown.listBox.item).toHaveCount(2);
+
+  await handle.setInputs({ text: 'br' });
+  await expect(select.dropdown.listBox.item).toHaveText(['Bravo']);
+  await select.clickItemByText('Bravo');
+  await expect(select.locator.getByText('Pick one')).toHaveCount(0);
+});

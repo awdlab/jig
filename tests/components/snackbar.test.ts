@@ -515,3 +515,13 @@ test('closing with the keyboard keeps the focus in the page', async ({ page }) =
     await expect(page.getByLabel('Keep')).toBeFocused();
   });
 });
+
+test('ariaLive overrides the politeness derived from the color', async ({ page }) => {
+  await loadComponent(
+    page,
+    { template: `<snackbar-trigger [options]="inputs().options" />`, imports: ['snackbarTrigger'] },
+    { inputs: { options: { content: 'Offline', color: 'error', ariaLive: 'polite' } } }
+  );
+  await page.getByTestId('show-snackbar').click();
+  await expect(page.locator('jig-snackbar')).toHaveRole('status');
+});

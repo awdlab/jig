@@ -13,6 +13,7 @@ import { getNearestJigInstance } from '@awdlab/jig/base';
 import { toggleClass } from '@awdlab/jig/utils';
 import { tableControlTemplate } from '@awdlab/jig-themes/templates/table';
 
+import { applyStickyCell } from './sticky-cell';
 import { JigTable } from './table';
 
 /**
@@ -94,31 +95,7 @@ export class JigTableTd {
     });
     inject(DestroyRef).onDestroy(() => this._table()?.notifyBodyCellsChanged());
 
-    afterRenderEffect(() => {
-      const info = this._stickyInfo();
-      const el = this._element.nativeElement;
-      toggleClass(el, this.theme.class('sticky-start'), info?.side === 'start');
-      toggleClass(el, this.theme.class('sticky-end'), info?.side === 'end');
-      toggleClass(el, this.theme.class('sticky-start-edge'), info?.side === 'start' && info.isEdge);
-      toggleClass(el, this.theme.class('sticky-end-edge'), info?.side === 'end' && info.isEdge);
-
-      // The offsets accumulate in visual column order, so they pin to the inline
-      // edges — physical left/right would stick to the wrong side under RTL.
-      if (info) {
-        el.style.position = 'sticky';
-        if (info.side === 'start') {
-          el.style.insetInlineStart = `var(--jig-sticky-start-offset-${info.index})`;
-          el.style.removeProperty('inset-inline-end');
-        } else {
-          el.style.insetInlineEnd = `var(--jig-sticky-end-offset-${info.index})`;
-          el.style.removeProperty('inset-inline-start');
-        }
-      } else {
-        el.style.removeProperty('position');
-        el.style.removeProperty('inset-inline-start');
-        el.style.removeProperty('inset-inline-end');
-      }
-    });
+    afterRenderEffect(() => applyStickyCell(el, this.theme, this._stickyInfo()));
   }
 
   private prepareDom() {

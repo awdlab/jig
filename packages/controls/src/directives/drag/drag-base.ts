@@ -31,7 +31,8 @@ export abstract class JigDragBase {
    */
   public readonly dragStarted = output<void>();
   /**
-   * Emits once when the drag gesture ends (pointer released, or taken over by the browser).
+   * Emits once when the gesture ends (pointer released, or taken over by the browser), including
+   * a press that never moved far enough for {@link dragStarted}.
    */
   public readonly dragEnded = output<void>();
   /**

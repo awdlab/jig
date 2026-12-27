@@ -1,5 +1,5 @@
 import { JigMenuHarness, JigSwitchHarness } from '@awdlab/jig-playwright';
-import test, { expect, type Locator } from '../helper/test';
+import test, { expect, type Locator, type Page } from '../helper/test';
 import { loadComponent } from '../helper/load-component';
 
 const COLORS = [
@@ -19,14 +19,18 @@ const contrast = (locator: Locator, property: 'color' | 'outlineColor' | 'backgr
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const context = canvas.getContext('2d')!;
+    const page = getComputedStyle(document.documentElement).getPropertyValue(
+      '--jig-color-background'
+    );
     const [a, b] = [
       getComputedStyle(el)[prop],
-      prop === 'color'
-        ? getComputedStyle(el).backgroundColor
-        : getComputedStyle(document.documentElement).getPropertyValue('--jig-color-background'),
+      prop === 'color' ? getComputedStyle(el).backgroundColor : page,
     ].map(color => {
-      context.fillStyle = color;
-      context.fillRect(0, 0, 1, 1);
+      // The page goes below, so that a translucent color counts as it is seen.
+      for (const layer of [page, color]) {
+        context.fillStyle = layer;
+        context.fillRect(0, 0, 1, 1);
+      }
       const [red, green, blue] = [...context.getImageData(0, 0, 1, 1).data].map(value => {
         const channel = value / 255;
         return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
@@ -36,43 +40,60 @@ const contrast = (locator: Locator, property: 'color' | 'outlineColor' | 'backgr
     return (Math.max(a!, b!) + 0.05) / (Math.min(a!, b!) + 0.05);
   }, property);
 
-for (const scheme of ['light', 'dark'] as const) {
-  test(`filled buttons keep readable text and a visible ring (${scheme})`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
-    await loadComponent(page, {
+async function loadButtons(page: Page, scheme: 'light' | 'dark', theme: string) {
+  await page.emulateMedia({ colorScheme: scheme });
+  await loadComponent(
+    page,
+    {
       template: COLORS.map(
         color => `<button jigButton kind="primary" color="${color}">${color}</button>`
       ).join(''),
       imports: ['button'],
+    },
+    {},
+    { search: `?theme=${theme}` }
+  );
+  await page.evaluate(
+    dark => document.documentElement.classList.toggle('dark', dark),
+    scheme === 'dark'
+  );
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  for (const theme of ['nova', 'shade', 'material']) {
+    test(`filled buttons keep readable text (${theme}, ${scheme})`, async ({ page }) => {
+      await loadButtons(page, scheme, theme);
+
+      for (const color of COLORS) {
+        const button = page.getByRole('button', { name: color });
+        // Polled, because the background fades between states.
+        const expectReadable = (state: string) =>
+          expect
+            .poll(() => contrast(button, 'color'), { message: `${color}, ${state}` })
+            .toBeGreaterThanOrEqual(4.5);
+
+        await expectReadable('at rest');
+        await button.hover();
+        await expectReadable('hover');
+        await page.mouse.down();
+        await expectReadable('pressed');
+        await page.mouse.up();
+      }
     });
-    await page.evaluate(
-      dark => document.documentElement.classList.toggle('dark', dark),
-      scheme === 'dark'
-    );
+  }
 
-    for (const color of COLORS) {
-      const button = page.getByRole('button', { name: color });
-      await page.keyboard.press('Tab');
-      await expect(button).toBeFocused();
-      expect(await contrast(button, 'outlineColor'), `${color}, ring`).toBeGreaterThanOrEqual(3);
-    }
+  for (const theme of ['nova', 'material']) {
+    test(`filled buttons have a visible focus ring (${theme}, ${scheme})`, async ({ page }) => {
+      await loadButtons(page, scheme, theme);
 
-    for (const color of COLORS) {
-      const button = page.getByRole('button', { name: color });
-      // Polled, because the background fades between states.
-      const expectReadable = (state: string) =>
-        expect
-          .poll(() => contrast(button, 'color'), { message: `${color}, ${state}` })
-          .toBeGreaterThanOrEqual(4.5);
-
-      await expectReadable('at rest');
-      await button.hover();
-      await expectReadable('hover');
-      await page.mouse.down();
-      await expectReadable('pressed');
-      await page.mouse.up();
-    }
-  });
+      for (const color of COLORS) {
+        const button = page.getByRole('button', { name: color });
+        await page.keyboard.press('Tab');
+        await expect(button).toBeFocused();
+        expect(await contrast(button, 'outlineColor'), `${color}, ring`).toBeGreaterThanOrEqual(3);
+      }
+    });
+  }
 
   test(`a switch that is off and the focused menu item stand out (${scheme})`, async ({ page }) => {
     await loadComponent(

@@ -1757,3 +1757,119 @@ test('cells and header cells added by @if keep their DOM column', async ({ page 
     '2'
   );
 });
+
+/** A table whose name column takes extra attributes, for column options and sorting. */
+function columnTemplate(attrs: { table?: string; name?: string }): TemplateType {
+  return {
+    template: `
+      <jig-table #table fieldId="id" style="height: 400px" [rows]="inputs().rows" ${attrs.table ?? ''}>
+        <ng-template #header>
+          <tr jigTableHeadTr>
+            <th [jigTableTh]="table.column('name')" ${attrs.name ?? ''}>Name</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-row [jigTemplate]="table.templateTypes.body">
+          <tr [jigTableBodyTr]="row"><td jigTableTd>{{ row.data.name }}</td></tr>
+        </ng-template>
+      </jig-table>`,
+    imports: ['tableModule', 'template'],
+  };
+}
+
+test('striped gives every other row its own background', async ({ page }) => {
+  await loadComponent(page, columnTemplate({ table: 'striped' }), { inputs: { rows: TABLE_ROWS } });
+  const background = (index: number) =>
+    table(page)
+      .getRowByIndex(index)
+      .locator('td')
+      .evaluate(cell => getComputedStyle(cell).backgroundColor);
+  await expect(getBodyRows(page)).toHaveCount(5);
+  expect(await background(0)).not.toBe(await background(1));
+  expect(await background(0)).toBe(await background(2));
+});
+
+test('sortComparator replaces the default order', async ({ page }) => {
+  await loadComponent(
+    page,
+    columnTemplate({
+      table: '[sortComparator]="inputs().compare"',
+      name: 'jigTableSortableColumn',
+    }),
+    {
+      inputs: {
+        rows: ['ccc', 'a', 'bb'].map((name, id) => ({ id, name })),
+        compare: evalValue(
+          '(a, b, sort) => (b.name.length - a.name.length) * (sort.direction === "asc" ? 1 : -1)'
+        ),
+      },
+    }
+  );
+  await table(page).sortBy(0);
+  await expect(getBodyRows(page)).toHaveText(['ccc', 'bb', 'a']);
+  await table(page).sortBy(0);
+  await expect(getBodyRows(page)).toHaveText(['a', 'bb', 'ccc']);
+});
+
+test('filterable column: operators, defaultOperator and label', async ({ page }) => {
+  await loadComponent(
+    page,
+    columnTemplate({
+      name: `jigTableFilterableColumn jigTableFilterableColumnType="string"
+        [jigTableFilterableColumnOperators]="['startsWith', 'endsWith']"
+        jigTableFilterableColumnDefaultOperator="endsWith"
+        jigTableFilterableColumnLabel="Filter by name"`,
+    }),
+    { inputs: { rows: TABLE_ROWS } }
+  );
+  await page.getByRole('button', { name: 'Filter by name' }).click();
+
+  const filter = table(page).getColumnFilterByIndex(0);
+  const operator = filter.getOperatorSelectByIndex(0);
+  await operator.expectSelectedItemText('Ends with');
+  await operator.open();
+  await expect(operator.dropdown.listBox.item).toHaveText(['Starts with', 'Ends with']);
+  await operator.clickItemByText('Ends with');
+
+  await filter.getValueInputByIndex(0).fill('e');
+  await expect(getBodyRows(page)).toHaveText(['Alice', 'Dave', 'Eve']);
+});
+
+test('filterable column: items replace the options derived from the rows', async ({ page }) => {
+  await loadComponent(
+    page,
+    columnTemplate({
+      name: `jigTableFilterableColumn jigTableFilterableColumnType="list"
+        [jigTableFilterableColumnItems]="[{ label: 'Her', value: 'Alice' }, 'Bob']"`,
+    }),
+    { inputs: { rows: TABLE_ROWS } }
+  );
+  await table(page).getHeaderCellByIndex(0).getByRole('button').click();
+
+  const value = table(page).getColumnFilterByIndex(0).getValueSelectByIndex(0);
+  await value.open();
+  await expect(value.dropdown.listBox.item).toHaveText(['Her', 'Bob']);
+  await value.clickItemByText('Her', false);
+  await expect(getBodyRows(page)).toHaveText(['Alice']);
+});
+
+test('labelledBy names the grid, virtualPadding adds rows around the viewport', async ({
+  page,
+}) => {
+  const handle = await loadComponent(
+    page,
+    columnTemplate({
+      table: 'labelledBy="title" virtual [rowHeight]="40" [virtualPadding]="inputs().padding"',
+    }),
+    {
+      inputs: {
+        rows: Array.from({ length: 200 }, (_, id) => ({ id, name: `Row ${id}` })),
+        padding: 0,
+      },
+    }
+  );
+  await expect(page.getByRole('grid')).toHaveAttribute('aria-labelledby', 'title');
+  await expect(getBodyRows(page).first()).toBeVisible();
+  const rows = await getBodyRows(page).count();
+  await handle.setInputs({ padding: 10 });
+  await expect.poll(() => getBodyRows(page).count()).toBeGreaterThanOrEqual(rows + 10);
+});

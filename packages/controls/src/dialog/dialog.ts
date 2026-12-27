@@ -210,19 +210,21 @@ export class JigDialog<
     null
   );
 
+  private readonly _isPrompt = computed(
+    () => this.typedContent().component?.prototype instanceof PromptDialogBase
+  );
+  private _promptResolved = false;
+
   protected readonly contentComponentInputs = computed(() => {
-    const component = this.typedContent().component;
-    if (!component || !(component.prototype instanceof PromptDialogBase)) {
-      return {};
-    }
     const latestButton = this._latestClickedButtonValue();
-    if (latestButton === null) {
+    if (!this._isPrompt() || latestButton === null) {
       return {};
     }
     return {
       jigPromptDialogResolveFn: {
         button: latestButton.button,
         fn: (result: T extends PromptDialogBase<infer D, Buttons[number]['value']> ? D : never) => {
+          this._promptResolved = true;
           this.promptResult.emit({
             value: result,
             button: latestButton.button,
@@ -263,7 +265,10 @@ export class JigDialog<
       mode: () => (this.effectiveModal() ? 'modal' : 'popover'),
       control: this,
       popoverValue: () => toPopoverCloseBy(this.closeBy()),
-      onOpening: () => this._openedModal.set(this.modal() || this.isFullscreen()),
+      onOpening: () => {
+        this._promptResolved = false;
+        this._openedModal.set(this.modal() || this.isFullscreen());
+      },
       onClosing: () => this.cancelPrompt(),
     }
   );
@@ -388,18 +393,14 @@ export class JigDialog<
   }
 
   private cancelPrompt() {
-    if (this.contentComponentInputs()) {
-      this.promptResult.emit({
-        value: null,
-        button: null,
-      });
-      this._latestClickedButtonValue.set(null);
+    this._latestClickedButtonValue.set(null);
+    if (this._isPrompt() && !this._promptResolved) {
+      this.promptResult.emit({ value: null, button: null });
     }
   }
 
   protected closeWithButton() {
     this.open.set(false);
-    this.cancelPrompt();
   }
 
   /**

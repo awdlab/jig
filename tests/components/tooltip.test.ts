@@ -1,4 +1,5 @@
-import test, { expect } from '../helper/test';
+import test, { expect, type Page } from '../helper/test';
+import { pressTab } from '../helper/tab';
 import { loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { JigTooltipHarness } from '@awdlab/jig-playwright';
@@ -323,4 +324,143 @@ test('opens on a clicked text input', async ({ page }) => {
 
   await page.getByRole('textbox').click();
   await new JigTooltipHarness(page.getByRole('tooltip').first()).expectOpened();
+});
+
+test.describe('options', () => {
+  /** Loads a tooltip without delays on a truncatable button, plus a second focus target. */
+  async function loadTooltip(page: Page, attrs: string) {
+    await loadComponent(page, {
+      template: `
+        <button
+          class="page-center"
+          style="width: 160px; height: 40px; overflow: hidden; white-space: nowrap"
+          jigTooltip="Tip"
+          [jigTooltipShowDelay]="0"
+          [jigTooltipHideDelay]="0"
+          ${attrs}
+        >Button</button>
+        <button>Other</button>`,
+      imports: ['tooltip'],
+    });
+    return {
+      button: page.getByText('Button'),
+      tooltip: new JigTooltipHarness(page.locator('jig-tooltip')),
+    };
+  }
+
+  test('showOnlyIfTruncated needs clipped content', async ({ page }) => {
+    const { button, tooltip } = await loadTooltip(page, 'jigTooltipShowOnlyIfTruncated');
+    await button.hover();
+    await tooltip.expectAttached();
+    await tooltip.expectVisible(false);
+
+    await button.evaluate(el => (el.textContent = 'Button with far too much text'));
+    await page.getByText('Other').hover();
+    await button.hover();
+    await tooltip.expectVisible();
+  });
+
+  for (const placement of ['top', 'bottom', 'left', 'right'] as const) {
+    test(`placement ${placement} with an offset`, async ({ page }) => {
+      const { button, tooltip } = await loadTooltip(
+        page,
+        `jigTooltipPlacement="${placement}" [jigTooltipOffset]="40"`
+      );
+      await button.hover();
+      await tooltip.expectVisible();
+
+      const gap = async () => {
+        const anchor = (await button.boundingBox())!;
+        const tip = (await tooltip.locator.boundingBox())!;
+        return {
+          top: anchor.y - (tip.y + tip.height),
+          bottom: tip.y - (anchor.y + anchor.height),
+          left: anchor.x - (tip.x + tip.width),
+          right: tip.x - (anchor.x + anchor.width),
+        }[placement];
+      };
+      await expect.poll(async () => Math.abs((await gap()) - 40)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test('size limits the width', async ({ page }) => {
+    const { button, tooltip } = await loadTooltip(
+      page,
+      `[jigTooltipSize]="{ maxWidth: '80px' }" [jigTooltip]="'A long text that wraps into lines'"`
+    );
+    await button.hover();
+    await tooltip.expectVisible();
+    expect((await tooltip.locator.boundingBox())!.width).toBeLessThanOrEqual(80);
+  });
+
+  test('showArrow=false drops the arrow', async ({ page }) => {
+    const { button, tooltip } = await loadTooltip(page, '[jigTooltipShowArrow]="false"');
+    await button.hover();
+    await tooltip.expectVisible();
+    await expect(tooltip.locator).not.toContainClass(tooltip.classes['with-arrow'].slice(1));
+  });
+
+  test('showOnFocus=false leaves only hovering', async ({ page }) => {
+    const { button, tooltip } = await loadTooltip(page, '[jigTooltipShowOnFocus]="false"');
+    await pressTab(page);
+    await expect(button).toBeFocused();
+    await tooltip.expectAttached(false);
+
+    await button.hover();
+    await tooltip.expectVisible();
+  });
+
+  test('showOnHover=false leaves only the focus', async ({ page }) => {
+    const { button, tooltip } = await loadTooltip(page, '[jigTooltipShowOnHover]="false"');
+    await button.hover();
+    await tooltip.expectAttached(false);
+
+    await pressTab(page);
+    await expect(button).toBeFocused();
+    await tooltip.expectVisible();
+  });
+
+  for (const [attrs, visible] of [
+    ['', true],
+    ['jigTooltipHideOnTooltipHover', false],
+  ] as const) {
+    test(`hovering the tooltip ${visible ? 'keeps it' : `hides it with ${attrs}`}`, async ({
+      page,
+    }) => {
+      const { button, tooltip } = await loadTooltip(
+        page,
+        `${attrs} [jigTooltipHideDelay]="1000" [jigTooltipOffset]="0"`
+      );
+      await button.hover();
+      await tooltip.expectVisible();
+      await tooltip.hover();
+      await tooltip.expectVisible(visible);
+    });
+  }
+
+  for (const hideOnClick of [true, false]) {
+    test(`clicking the tooltip with hideOnClick=${hideOnClick}`, async ({ page }) => {
+      const { button, tooltip } = await loadTooltip(
+        page,
+        `[jigTooltipHideOnClick]="${hideOnClick}" [jigTooltipHideDelay]="1000"`
+      );
+      await button.hover();
+      await tooltip.expectVisible();
+      await tooltip.click();
+      await tooltip.expectVisible(!hideOnClick);
+    });
+  }
+
+  test('autoAriaMode picks the attribute', async ({ page }) => {
+    await loadComponent(page, {
+      template: `
+        <button jigTooltip="Tip">Description</button>
+        <button jigTooltip="Tip" jigTooltipAutoAriaMode="label"></button>
+        <button jigTooltip="Tip" jigTooltipAutoAriaMode="none">None</button>`,
+      imports: ['tooltip'],
+    });
+    await expect(page.getByText('Description')).toHaveAttribute('aria-description', 'Tip');
+    await expect(page.getByRole('button', { name: 'Tip' })).toHaveAttribute('aria-label', 'Tip');
+    await expect(page.getByText('None')).not.toHaveAttribute('aria-description');
+  });
 });

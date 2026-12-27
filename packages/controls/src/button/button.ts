@@ -22,6 +22,7 @@ export class JigButton extends JigBase<'button'> {
   /**
    * Whether the button is displayed inline.
    * This will make the button height fit the current line height.
+   * @alias jigButtonInline
    */
   public readonly inline = input(false, {
     transform: booleanAttribute,
@@ -33,6 +34,7 @@ export class JigButton extends JigBase<'button'> {
    * Marks the button as busy: sets `aria-busy` and the theme's `loading` class.
    * Does not block clicks; combine with `disabled` for that.
    * @default false
+   * @alias jigButtonLoading
    */
   public readonly loading = input(false, {
     transform: booleanAttribute,

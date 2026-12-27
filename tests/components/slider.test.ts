@@ -1263,3 +1263,15 @@ test('rtl pointer: the track is measured from the inline-start edge', async ({ p
   await slider.track.click({ position: { x: box.width * 0.25, y: box.height / 2 } });
   await slider.expectValue(75);
 });
+
+test('bigStep is the step of PageUp and PageDown', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-slider label="Volume" [value]="50" [bigStep]="25" />`,
+    imports: ['slider'],
+  });
+  const slider = new JigSliderHarness(page.locator('jig-slider'));
+  await slider.pressKey('PageUp');
+  await slider.expectValue(75);
+  await slider.pressKey('PageDown');
+  await slider.expectValue(50);
+});

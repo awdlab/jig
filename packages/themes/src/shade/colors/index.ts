@@ -55,7 +55,7 @@ export function createShadeColors(baseColor?: string): ShadeColors {
     background: '#ffffff',
     foreground: '#09090b',
     muted: '#f4f4f5',
-    mutedForeground: '#71717a',
+    mutedForeground: '#6b6b74',
     border: '#e4e4e7',
     input: '#e4e4e7',
     ring: '#a1a1aa',

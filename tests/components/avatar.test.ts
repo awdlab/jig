@@ -86,3 +86,22 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('bgColor and alt', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-avatar initials="AL" bgColor="rgb(1, 2, 3)" alt="Ada" [image]="inputs().image" />`,
+      imports: ['avatar'],
+    },
+    { inputs: { image: undefined } }
+  );
+  const avatar = new JigAvatarHarness(page.locator('jig-avatar'));
+  await expect(avatar.locator).toHaveCSS('--jig-avatar-color', 'rgb(1, 2, 3)');
+
+  await handle.setInputs({
+    image:
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  });
+  await expect(page.getByRole('img', { name: 'Ada' })).toBeAttached();
+});

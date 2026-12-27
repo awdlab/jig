@@ -82,6 +82,7 @@
 @if (!fixedPageSize()) {
   <jig-input-field [ptInt]="this" [ptClass]="'page-size-options'">
     <jig-select
+      [label]="i18n['paginator_pageSize']()"
       [options]="pageSizeOptions()"
       [value]="appliedPageSize()"
       (valueChange)="pageSize.set($event)"

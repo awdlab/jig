@@ -96,6 +96,10 @@ New controls must be registered in `exports` of `packages/controls/package.json`
 
 The complex controls (planner, editor, chart) are controls in `packages/controls/src/{name}`, shipped as `@awdlab/jig/{name}`; their third-party libraries are optional peers of `@awdlab/jig`. Their theme template and parts sit in the regular theme folders (`templates/{name}`, `base/{name}`, `{theme}/{name}`), but the themes' `index.ts` leaves them out: each theme part file exports a list (`novaPlanner`, `shadeEditor`, …) that apps add with `theme.with(...)`, and the shared CSS builder lives in `base/{name}/theme-css.ts`. Their docs are regular component pages marked `addon` (see above), with a Theming tab as `theming.md` next to `index.md`; the MCP pack serves those tabs as `{name}-{tab}` concepts. A new one also needs its name in `PACKAGES` in `packages/mcp/scripts/build-pack.ts` and `COMPLEX_CONTROLS` in `tools/api-docs-gen.ts`.
 
+`pnpm check:api` (CI, no build needed) enforces the naming rules above, the parts of every themed control, and that a test of the control mentions each input, model and output. `tools/public-api.txt` lists the whole public API, so every change of it shows up in the diff: refresh it with `pnpm check:api --update` and check that each changed line is intended. Fix what it reports instead of adding to its exceptions; `[untested]` marks known gaps, so remove such marks and never add one.
+
+Before adding a helper, base class or option, search for an existing one: controls that are twins share a base (`FilterControlBase`, `NotificationControlBase`, `ValueControlBase`). Prefer the smallest change that solves the problem, and delete code that it makes unused.
+
 Always check **all** parts when making changes to a control — a rename or new input affects templates, themes, tests, docs, and demos.
 
 ## Testing
@@ -106,6 +110,9 @@ Always check **all** parts when making changes to a control — a rename or new 
 - **Component/E2E**: Playwright — `tests/components/{name}.test.ts`, driven through the
   `apps/test-wrapper` app and the `@awdlab/jig-playwright` harnesses
 - **Feature/E2E**: cross-cutting behaviour (forms, labels, pass-through, reduced motion …) lives in `tests/features/{name}.test.ts`
+- `tests/features/icons.test.ts` and `templates.test.ts` are tables that cover every icon and template input; a new one only needs an entry there
+- `tests/features/themes.test.ts` renders the controls in the shade and material themes, light and dark; add a new control to one of its galleries. All other tests use nova; `loadComponent(…, { search: '?theme=shade' })` switches
+- A bug fix comes with the test that fails without it
 - Harness indexed accessors are named `get{X}ByIndex(index)`; tests go through a harness rather than raw selectors
 - E2E tests import `test` / `expect` from `tests/helper/test`, never from `@playwright/test`: all tests of a worker share one page, and `loadComponent` starts a new app in it without a page load
 - The `page` fixture cleans up **after** each test (app, overlays, listeners, timers, observers, storage, styles, media, viewport, focus) and fails a test whose leftovers it cannot undo. Never clean up before a test. `tests/isolation.test.ts` covers this; extend it when the cleanup learns something new

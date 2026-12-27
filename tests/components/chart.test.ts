@@ -75,3 +75,23 @@ test('is accessible', async ({ page }) => {
   await new JigChartHarness(page.locator('jig-chart')).expectDrawn();
   await expectNoA11yViolations(page);
 });
+
+test('options are merged over the themed defaults', async ({ page }) => {
+  const legendShown = () =>
+    page.locator('jig-chart').evaluate(el => {
+      const chart = (window as any).ng.getComponent(el);
+      return Object.values(chart)
+        .flatMap(value => (value as any)?.legend ?? [])
+        .some((legend: any) => legend.options.display);
+    });
+  await loadComponent(
+    page,
+    {
+      template: `<jig-chart label="Revenue" [data]="inputs().data" [options]="inputs().options" (elementClicked)="output('clicked', true)" />`,
+      imports: ['chart'],
+    },
+    { inputs: { data: DATA, options: { plugins: { legend: { display: false } } } } }
+  );
+  await new JigChartHarness(page.locator('jig-chart')).expectDrawn();
+  expect(await legendShown()).toBe(false);
+});

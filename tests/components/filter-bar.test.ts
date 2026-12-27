@@ -1,5 +1,5 @@
 import test, { expect } from '../helper/test';
-import { loadComponent } from '../helper/load-component';
+import { evalValue, expectOutput, loadComponent } from '../helper/load-component';
 import { JigFilterBarHarness } from '@awdlab/jig-playwright';
 import { expectNoA11yViolations } from '../helper/axe';
 import { useRtl } from '../helper/direction';
@@ -282,4 +282,94 @@ test('rtl', async ({ page }, testInfo) => {
   await load(page);
   await bar(page).searchInput().fill('Ann');
   await expectScreenshot(page, testInfo);
+});
+
+test('searchText can be set from outside and follows the search box', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-filter-bar [data]="inputs().data" [searchDebounce]="0" [searchText]="inputs().text"
+        (searchTextChange)="output('text', $event)" (filterResultChange)="output('filtered', $event)" />`,
+      imports: ['filterBar'],
+    },
+    { inputs: { data: USERS, text: 'work' } }
+  );
+  await bar(page).searchInput().expectValue('work');
+  expect(names((await handle.getOutputLog())['filtered']?.at(-1))).toEqual(['Bo']);
+
+  await bar(page).searchInput().fill('ann');
+  await expectOutput(handle, 'text', ['ann']);
+});
+
+test('searchSelector decides which text is searched', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-filter-bar [data]="inputs().data" [searchDebounce]="0" searchText="gmail"
+        [searchSelector]="inputs().selector" (filterResultChange)="output('filtered', $event)" />`,
+      imports: ['filterBar'],
+    },
+    { inputs: { data: USERS, selector: evalValue('user => user.name') } }
+  );
+  expect((await handle.getOutputLog())['filtered']?.at(-1)).toEqual([]);
+
+  await bar(page).searchInput().fill('ann');
+  await expect
+    .poll(async () => names((await handle.getOutputLog())['filtered']?.at(-1)))
+    .toEqual(['Ann']);
+});
+
+test('showActiveFilters=false filters without chips', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `<jig-filter-bar [data]="inputs().data" [properties]="inputs().properties" [showActiveFilters]="false" />`,
+      imports: ['filterBar'],
+    },
+    { inputs: { data: USERS, properties: PROPERTIES } }
+  );
+  await bar(page).filterTrigger().click();
+  await bar(page).filterBuilder().getValueInputByIndex(0).fill('Ann');
+  await expect(bar(page).badge()).toHaveText('1');
+  await expect(bar(page).chips()).toHaveCount(0);
+});
+
+test('childrenKey keeps a group whose children match', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-filter-bar [data]="inputs().data" [properties]="inputs().properties" childrenKey="members"
+        (filterResultChange)="output('filtered', $event)" />`,
+      imports: ['filterBar'],
+    },
+    {
+      inputs: {
+        data: [
+          { name: 'Admins', members: [USERS[0]] },
+          { name: 'Users', members: [USERS[1], USERS[2]] },
+        ],
+        properties: PROPERTIES,
+      },
+    }
+  );
+  await bar(page).filterTrigger().click();
+  await bar(page).filterBuilder().getValueInputByIndex(0).fill('Ann');
+  await expect
+    .poll(async () => names((await handle.getOutputLog())['filtered']?.at(-1)))
+    .toEqual(['Admins']);
+});
+
+test('allowMultiple=false limits the filter to one condition', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-filter-bar [data]="inputs().data" [properties]="inputs().properties" [allowMultiple]="inputs().multiple" />`,
+      imports: ['filterBar'],
+    },
+    { inputs: { data: USERS, properties: PROPERTIES, multiple: true } }
+  );
+  await bar(page).filterTrigger().click();
+  await expect(bar(page).filterBuilder().addConditionButton()).toBeVisible();
+  await handle.setInputs({ multiple: false });
+  await expect(bar(page).filterBuilder().addConditionButton()).toHaveCount(0);
 });

@@ -8,7 +8,6 @@ import {
   Type,
   untracked,
   ViewContainerRef,
-  ChangeDetectionStrategy,
 } from '@angular/core';
 
 import { defineTestComponent, TestComponentBase } from './define-test-component';

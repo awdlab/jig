@@ -167,3 +167,11 @@ test('rtl keyboard: cells advance along the inline axis', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await expect(otp.getCellByIndex(0)).toBeFocused();
 });
+
+test('inputId sets the id of the host', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-otp label="Code" inputId="code" [length]="4" />`,
+    imports: ['otp'],
+  });
+  await expect(page.locator('jig-otp')).toHaveId('code');
+});

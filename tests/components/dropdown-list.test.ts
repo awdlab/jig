@@ -2,7 +2,7 @@ import test, { expect } from '../helper/test';
 import { JigDropdownListHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
-import { loadComponent } from '../helper/load-component';
+import { expectOutput, loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';
 
@@ -296,3 +296,65 @@ test('list stays inside the popover border', async ({ page }) => {
   expect(fit.bottom).toBeGreaterThanOrEqual(-0.5);
   expect(fit.background).toBe('rgba(0, 0, 0, 0)');
 });
+
+for (const scroll of [true, false]) {
+  test(`scrollToSelectedItemOnOpen=${scroll} opens the list at ${scroll ? 'the selected item' : 'its start'}`, async ({
+    page,
+  }) => {
+    await loadComponent(
+      page,
+      {
+        template: `
+          <button #anchor type="button">Anchor</button>
+          <jig-dropdown-list [selectable]="true" [anchor]="anchor" [items]="inputs().items" [value]="59"
+            [scrollToSelectedItemOnOpen]="${scroll}" [open]="true" />`,
+        imports: ['dropdownList'],
+      },
+      {
+        inputs: {
+          items: Array.from({ length: 60 }, (_, i) => ({ label: `Item ${i}`, value: i })),
+        },
+      }
+    );
+    const shown = page.getByText(scroll ? 'Item 59' : 'Item 0', { exact: true });
+    await expect(shown).toBeInViewport();
+  });
+}
+
+test('selectOnHover selects the hovered item and leaves the list open', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `
+        <button #anchor type="button">Anchor</button>
+        <jig-dropdown-list [selectable]="true" [selectOnHover]="true" [open]="true" [anchor]="anchor" [items]="inputs().items" />`,
+      imports: ['dropdownList'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  const list = new JigDropdownListHarness(page.locator('jig-dropdown-list'));
+  await list.listBox.item.nth(1).hover();
+  await expect(list.listBox.itemSelected).toHaveText('Beta');
+  await list.expectOpened();
+});
+
+for (const closeBy of ['none', 'any'] as const) {
+  test(`Escape with closeBy=${closeBy}`, async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `
+          <button #anchor type="button">Anchor</button>
+          <jig-dropdown-list [open]="true" [anchor]="anchor" [items]="inputs().items" closeBy="${closeBy}"
+            (closing)="output('log', 'closing')" (closed)="output('log', 'closed')" />`,
+        imports: ['dropdownList'],
+      },
+      { inputs: { items: ITEMS } }
+    );
+    const list = new JigDropdownListHarness(page.locator('jig-dropdown-list'));
+    await list.expectOpened();
+    await page.keyboard.press('Escape');
+    await list.expectOpened(closeBy === 'none');
+    await expectOutput(handle, 'log', closeBy === 'none' ? undefined : ['closing', 'closed']);
+  });
+}

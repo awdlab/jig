@@ -148,3 +148,17 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('label names a radio, inputId identifies the group', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <jig-radio-group label="Size" inputId="size">
+        <jig-radio value="s" label="Small">S</jig-radio>
+        <jig-radio value="l">Large</jig-radio>
+      </jig-radio-group>`,
+    imports: ['radio', 'radioGroup'],
+  });
+  await expect(page.getByRole('radio', { name: 'Small' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Large' })).toBeVisible();
+  await expect(page.locator('#size')).toHaveCount(1);
+});

@@ -1,4 +1,4 @@
-import { Component, input, type OnInit, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, type OnInit, output } from '@angular/core';
 
 @Component({
   selector: 'dummy',
@@ -17,7 +17,7 @@ export class DummyComponent implements OnInit {
     });
   }
 
-  ngOnInit() {
+  public ngOnInit() {
     this.calledNgOnInit.emit(this.dummyId());
     console.log('DUMMY ngOnInit', this.dummyId());
   }

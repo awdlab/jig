@@ -1,4 +1,4 @@
-import type { PlannerRangeSpan, PlannerSpan, PlannerTime, PlannerView } from './types';
+import type { PlannerSpan, PlannerTime, PlannerView } from './types';
 import type { WeekDay } from '@awdlab/jig/calendar';
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -196,25 +196,6 @@ export function shiftSpanDays<S extends PlannerSpan>(span: S, days: number): S {
     return { point: span.point.add({ days }) } as S;
   }
   return { ...span, start: span.start.add({ days }), end: span.end.add({ days }) } as S;
-}
-
-/** The span's duration in minutes; all-day spans count whole days. */
-export function spanMinutes(span: PlannerRangeSpan): number {
-  if (span.allDay) {
-    return dayDiff(span.start, span.end) * MINUTES_PER_DAY;
-  }
-  return span.start.until(span.end, { largestUnit: 'hours' }).total({ unit: 'minutes' });
-}
-
-/** Compares two planner times by start; all-day values sort before timed ones on the same day. */
-export function compareTime(a: PlannerTime, b: PlannerTime, timeZone: string): number {
-  const dayA = isPlainDate(a) ? a : a.withTimeZone(timeZone).toPlainDate();
-  const dayB = isPlainDate(b) ? b : b.withTimeZone(timeZone).toPlainDate();
-  const byDay = Temporal.PlainDate.compare(dayA, dayB);
-  if (byDay !== 0) return byDay;
-  if (isPlainDate(a)) return isPlainDate(b) ? 0 : -1;
-  if (isPlainDate(b)) return 1;
-  return Temporal.ZonedDateTime.compare(a, b);
 }
 
 export { MINUTES_PER_DAY };

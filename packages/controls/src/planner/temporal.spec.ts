@@ -2,13 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   atMinute,
-  compareTime,
   durationMinutes,
   inZoneOf,
   minuteOfDay,
   shiftSpanDays,
   spanDays,
-  spanMinutes,
   spansEqual,
   startOfWeek,
   stepAnchor,
@@ -113,7 +111,7 @@ describe('wallClock', () => {
   });
 });
 
-describe('spanDays and spanMinutes', () => {
+describe('spanDays', () => {
   it('does not count an end at midnight as touching the next day', () => {
     const span = {
       allDay: false as const,
@@ -121,7 +119,6 @@ describe('spanDays and spanMinutes', () => {
       end: z('2026-12-16T00:00[UTC]'),
     };
     expect(range(spanDays(span, 'UTC'))).toEqual(['2026-12-15', '2026-12-16']);
-    expect(spanMinutes(span)).toBe(120);
   });
 
   it('spans the days an overnight item touches', () => {
@@ -135,7 +132,6 @@ describe('spanDays and spanMinutes', () => {
 
   it('counts all-day spans in whole days', () => {
     const span = { allDay: true as const, start: d('2026-12-15'), end: d('2026-12-17') };
-    expect(spanMinutes(span)).toBe(2880);
     expect(range(spanDays(span, 'UTC'))).toEqual(['2026-12-15', '2026-12-17']);
   });
 
@@ -159,15 +155,7 @@ describe('shiftSpanDays', () => {
   });
 });
 
-describe('compareTime and temporalEquals', () => {
-  it('sorts all-day values before timed ones on the same day', () => {
-    expect(compareTime(d('2026-12-15'), z('2026-12-15T00:00[UTC]'), 'UTC')).toBeLessThan(0);
-    expect(
-      compareTime(z('2026-12-15T09:00[UTC]'), z('2026-12-15T08:00[UTC]'), 'UTC')
-    ).toBeGreaterThan(0);
-    expect(compareTime(d('2026-12-16'), z('2026-12-15T23:00[UTC]'), 'UTC')).toBeGreaterThan(0);
-  });
-
+describe('temporalEquals', () => {
   it('compares values of different Temporal types without throwing', () => {
     expect(temporalEquals(d('2026-12-15'), d('2026-12-15'))).toBe(true);
     expect(

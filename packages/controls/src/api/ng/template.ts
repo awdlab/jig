@@ -10,7 +10,7 @@ export class JigTemplate<T> {
    */
   public readonly jigTemplate = input.required<T>();
 
-  public static ngTemplateContextGuard<T>(dir: JigTemplate<T>, ctx: unknown): ctx is T {
+  public static ngTemplateContextGuard<T>(_dir: JigTemplate<T>, _ctx: unknown): _ctx is T {
     return true;
   }
 }

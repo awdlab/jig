@@ -85,11 +85,6 @@ export function exampleBlock(example: PackExample, maxLen = 700): string {
   return `**${example.scenario}** _(imports: ${example.controls.join(', ')})_\n\n\`\`\`html\n${truncated}\n\`\`\``;
 }
 
-/** Examples whose primary control (or imports) is this control. */
-export function examplesFor(controlName: string, pack: KnowledgePack): PackExample[] {
-  return pack.examples.filter(e => e.control === controlName || e.controls.includes(controlName));
-}
-
 function examplesSection(control: PackControl, pack: KnowledgePack, limit = 3): string {
   // Prefer examples where this control is the primary one.
   const primary = pack.examples.filter(e => e.control === control.name);

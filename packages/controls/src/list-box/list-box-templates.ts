@@ -72,11 +72,4 @@ export abstract class ListBoxTemplates<
       $implicit: Items[number] | undefined;
     };
   }>();
-
-  protected readonly templateTypesInternal = templateTypesFn<{
-    item: {
-      $implicit: Items[number] | undefined;
-      index: number;
-    };
-  }>();
 }

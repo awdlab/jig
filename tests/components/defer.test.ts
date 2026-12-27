@@ -91,3 +91,28 @@ test('accessibility (axe)', async ({ page }) => {
 
   await expectNoA11yViolations(page);
 });
+
+test('lazyContentContext reaches the template', async ({ page }) => {
+  await loadComponent(page, {
+    template: `
+      <ng-template #greeting let-name>Hello {{ name }}</ng-template>
+      <jig-defer [open]="true" [lazyContent]="greeting" [lazyContentContext]="{ $implicit: 'Ada' }" />`,
+    imports: ['defer'],
+  });
+  await expect(page.locator('jig-defer')).toHaveText('Hello Ada');
+});
+
+test('hiddenOnClosed=false keeps closed content visible', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-defer [hiddenOnClosed]="inputs().hidden"><p>Content</p></jig-defer>`,
+      imports: ['defer'],
+    },
+    { inputs: { hidden: true } }
+  );
+  await expect(page.getByText('Content')).toBeHidden();
+
+  await handle.setInputs({ hidden: false });
+  await expect(page.getByText('Content')).toBeVisible();
+});

@@ -1,4 +1,4 @@
-import { Component, input, type OnInit, output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, type OnInit, output } from '@angular/core';
 
 @Component({
   selector: 'dummy',

@@ -250,14 +250,6 @@ export class JigCalendar extends CalendarTemplates {
     }
   };
 
-  protected readonly previousYear = () => {
-    this.year.set(this.year() - 1);
-  };
-
-  protected readonly nextYear = () => {
-    this.year.set(this.year() + 1);
-  };
-
   protected selectMonth(month: Month) {
     this.month.set(MONTHS.indexOf(month));
   }

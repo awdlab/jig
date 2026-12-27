@@ -1,6 +1,6 @@
 import test, { expect } from '../helper/test';
 import { JigRatingHarness } from '@awdlab/jig-playwright';
-import { loadComponent } from '../helper/load-component';
+import { evalValue, loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';
 import { expectNoA11yViolations } from '../helper/axe';
@@ -274,4 +274,19 @@ test('rtl keyboard: symbols step along the inline axis', async ({ page }) => {
   await rating.expectValue(4);
   await rating.pressKey('ArrowDown');
   await rating.expectValue(3);
+});
+
+test('valueText and valueTextFn describe the value, inputId sets the id', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `<jig-rating inputId="score" label="Score" [value]="3" [valueText]="inputs().text" [valueTextFn]="inputs().fn" />`,
+      imports: ['rating'],
+    },
+    { inputs: { text: undefined, fn: evalValue('value => `${value} of 5 stars`') } }
+  );
+  const slider = page.locator('#score');
+  await expect(slider).toHaveAttribute('aria-valuetext', '3 of 5 stars');
+  await handle.setInputs({ text: 'Good' });
+  await expect(slider).toHaveAttribute('aria-valuetext', 'Good');
 });

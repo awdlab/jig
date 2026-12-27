@@ -19,7 +19,7 @@ import type { JigDragInfo } from './types';
   selector: '[jigDrag]',
 })
 export class JigDrag extends JigDragBase {
-  protected onDragged(delta: JigDragInfo): void {
+  protected onDragged(_delta: JigDragInfo): void {
     // do nothing
   }
 }

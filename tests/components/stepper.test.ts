@@ -177,3 +177,31 @@ test('rtl', async ({ page }, testInfo) => {
   );
   await expectScreenshot(page, testInfo);
 });
+
+test('lazy renders a step once it is opened, cache keeps it afterwards', async ({ page }) => {
+  const handle = await loadComponent(
+    page,
+    {
+      template: `
+        <jig-stepper [lazy]="inputs().lazy" [cache]="inputs().cache">
+          <jig-step label="One"><ng-template #content>First content</ng-template></jig-step>
+          <jig-step label="Two"><ng-template #content>Second content</ng-template></jig-step>
+        </jig-stepper>`,
+      imports: ['stepper', 'step'],
+    },
+    { inputs: { lazy: true, cache: true } }
+  );
+  const stepper = new JigStepperHarness(page.locator('jig-stepper'));
+  const first = page.getByText('First content');
+  const second = page.getByText('Second content');
+  await expect(second).toHaveCount(0);
+
+  await stepper.selectStep(1);
+  await expect(second).toBeVisible();
+  await expect(first).toBeAttached();
+
+  await handle.setInputs({ cache: false });
+  await expect(first).toHaveCount(0);
+  await handle.setInputs({ lazy: false });
+  await expect(first).toBeAttached();
+});
