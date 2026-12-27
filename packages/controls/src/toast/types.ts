@@ -17,6 +17,7 @@ export type JigToastOptionsMeta = {
   closable?: boolean;
   color?: CustomColor;
   icon?: IconType;
+  iconClose?: IconType;
   autoHide?: number | false;
 };
 

@@ -76,6 +76,8 @@
       [elementId]="elementId() + '_submenu_' + item.id"
       [openSubmenuOnHover]="appliedOpenSubmenuOnHover()"
       [iconChecked]="iconChecked()"
+      [iconSubmenuIndicator]="iconSubmenuIndicator()"
+      [templateItem]="itemTemplate()"
     />
   } @else {
     <!-- The static tabindex keeps routerLink from managing this button's tab stop itself (it
