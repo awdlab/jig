@@ -548,6 +548,25 @@ test('context menu opens at the pointer on right-click', async ({ page }) => {
   await expect(item).toBeHidden();
 });
 
+test('context menu opens without a mouse button, as the menu key reports it', async ({ page }) => {
+  await loadComponent(
+    page,
+    {
+      template: `<button [jigContextMenu]="inputs().items">Area</button>`,
+      imports: ['contextMenu'],
+    },
+    { inputs: { items: ITEMS } }
+  );
+  const area = page.getByRole('button', { name: 'Area' });
+  await area.focus();
+  await area.evaluate(el =>
+    el.dispatchEvent(
+      new PointerEvent('contextmenu', { button: -1, bubbles: true, cancelable: true })
+    )
+  );
+  await expect(page.getByRole('menuitem', { name: 'Item 1' })).toBeVisible();
+});
+
 test('closing is emitted before closed', async ({ page }) => {
   const handle = await loadComponent(
     page,
