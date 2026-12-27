@@ -1250,5 +1250,5 @@ test('snap is the step an item moves by', async ({ page }) => {
   const { handle, planner } = await load(page, { snap: 'PT1H' });
   await planner.dragItem('retro', planner.slot(3, 14 * 60 + 30));
   const [move] = (await handle.getOutputLog())['moved'] ?? [];
-  expect(move.start).toMatch(/T1\d:00/);
+  expect(move.span.start).toMatch(/T1\d:00/);
 });
