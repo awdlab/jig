@@ -2,7 +2,7 @@ import test, { expect, type Page } from '../helper/test';
 import { JigCommandHarness } from '@awdlab/jig-playwright';
 
 import { expectNoA11yViolations } from '../helper/axe';
-import { evalValue, expectOutput, loadComponent } from '../helper/load-component';
+import { evalValue, loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { expectScreenshot } from '../helper/screenshot';
 
@@ -293,34 +293,39 @@ test('rtl', async ({ page }, testInfo) => {
   await expectScreenshot(page, testInfo);
 });
 
-test('placeholder, filterText and closeBy', async ({ page }) => {
+test('placeholder and filterText', async ({ page }) => {
   const handle = await loadComponent(
     page,
     {
       template: `
-        <jig-command
-          placeholder="Search actions"
-          [items]="inputs().items"
-          [open]="true"
-          [filterText]="inputs().text"
-          (filterTextChange)="output('text', $event)"
-          [closeBy]="inputs().closeBy"
-        />`,
+        <jig-command placeholder="Search actions" [items]="inputs().items" [open]="true"
+          [filterText]="inputs().text" (filterTextChange)="output('text', $event)" />`,
       imports: ['command'],
     },
-    { inputs: { items: ITEMS, text: '', closeBy: 'none' } }
+    { inputs: { items: ITEMS, text: '' } }
   );
   const command = new JigCommandHarness(page.locator('jig-command'));
-  await expect(page.getByPlaceholder('Search actions')).toBeVisible();
+  await expect(command.search.locator).toHaveAttribute('placeholder', 'Search actions');
 
   await command.filter('home');
-  await expectOutput(handle, 'text', ['home']);
+  await expect.poll(async () => (await handle.getOutputLog())['text']?.at(-1)).toBe('home');
   await handle.setInputs({ text: 'inbox' });
   await command.expectItemLabels(['Inbox']);
-
-  await page.keyboard.press('Escape');
-  await command.expectOpened();
-  await handle.setInputs({ closeBy: 'any' });
-  await page.keyboard.press('Escape');
-  await command.expectOpened(false);
 });
+
+for (const closeBy of ['none', 'any'] as const) {
+  test(`Escape with closeBy=${closeBy}`, async ({ page }) => {
+    await loadComponent(
+      page,
+      {
+        template: `<jig-command [items]="inputs().items" [open]="true" closeBy="${closeBy}" />`,
+        imports: ['command'],
+      },
+      { inputs: { items: ITEMS } }
+    );
+    const command = new JigCommandHarness(page.locator('jig-command'));
+    await command.expectOpened();
+    await page.keyboard.press('Escape');
+    await command.expectOpened(closeBy === 'none');
+  });
+}

@@ -237,11 +237,11 @@ test('scrollToSelectedItemOnInit brings the selected item into view', async ({ p
   await expect(page.locator('jig-list-box').getByText(String(last.label))).toBeInViewport();
 });
 
-test('selectOnHover selects the hovered item', async ({ page }) => {
-  await loadComponent(
+test('selectOnHover selects the hovered item without a click event', async ({ page }) => {
+  const handle = await loadComponent(
     page,
     {
-      template: `<jig-list-box [selectable]="true" [selectOnHover]="true" [items]="inputs().items" />`,
+      template: `<jig-list-box [selectable]="true" [selectOnHover]="true" [items]="inputs().items" (itemClicked)="output('clicked', $event)" />`,
       imports: ['listBox'],
     },
     { inputs: { items: ['One', 'Two'].map(label => ({ label, value: label })) } }
@@ -249,4 +249,7 @@ test('selectOnHover selects the hovered item', async ({ page }) => {
   const listBox = new JigListBoxHarness(page.locator('jig-list-box'));
   await listBox.item.nth(1).hover();
   await expect(listBox.itemSelected).toHaveText('Two');
+  expect((await handle.getOutputLog())['clicked']).toBeUndefined();
+  await listBox.item.nth(1).click();
+  expect((await handle.getOutputLog())['clicked']).toEqual(['Two']);
 });

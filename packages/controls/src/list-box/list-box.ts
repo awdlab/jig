@@ -318,6 +318,11 @@ export class JigListBox<
   }
 
   protected onSelect(value: JigItemsValue<Items>) {
+    this.select(value);
+    this.itemClicked.emit(value);
+  }
+
+  protected select(value: JigItemsValue<Items>) {
     if (this.multiple()) {
       const currentValue = (this.value() as Array<JigItemsValue<Items>>) ?? [];
       if (!currentValue.includes(value)) {
@@ -330,7 +335,6 @@ export class JigListBox<
         this.value.set(value as ValueType<Items, Multiple>);
       }
     }
-    this.itemClicked.emit(value);
     this.markTouched();
   }
 }

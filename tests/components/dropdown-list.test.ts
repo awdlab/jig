@@ -297,34 +297,29 @@ test('list stays inside the popover border', async ({ page }) => {
   expect(fit.background).toBe('rgba(0, 0, 0, 0)');
 });
 
-test('scrollToSelectedItemOnOpen decides whether the selected item is in view', async ({
-  page,
-}) => {
-  const items = Array.from({ length: 60 }, (_, i) => ({ label: `Item ${i}`, value: i }));
-  const handle = await loadComponent(
+for (const scroll of [true, false]) {
+  test(`scrollToSelectedItemOnOpen=${scroll} opens the list at ${scroll ? 'the selected item' : 'its start'}`, async ({
     page,
-    {
-      template: `
-        <button #anchor type="button">Anchor</button>
-        <jig-dropdown-list
-          [selectable]="true"
-          [anchor]="anchor"
-          [items]="inputs().items"
-          [value]="59"
-          [scrollToSelectedItemOnOpen]="inputs().scroll"
-          [open]="inputs().open"
-        />`,
-      imports: ['dropdownList'],
-    },
-    { inputs: { items, scroll: true, open: true } }
-  );
-  await expect(page.getByText('Item 59')).toBeInViewport();
-
-  await handle.setInputs({ open: false });
-  await expect(page.getByText('Item 59')).toBeHidden();
-  await handle.setInputs({ open: true, scroll: false });
-  await expect(page.getByText('Item 0', { exact: true })).toBeInViewport();
-});
+  }) => {
+    await loadComponent(
+      page,
+      {
+        template: `
+          <button #anchor type="button">Anchor</button>
+          <jig-dropdown-list [selectable]="true" [anchor]="anchor" [items]="inputs().items" [value]="59"
+            [scrollToSelectedItemOnOpen]="${scroll}" [open]="true" />`,
+        imports: ['dropdownList'],
+      },
+      {
+        inputs: {
+          items: Array.from({ length: 60 }, (_, i) => ({ label: `Item ${i}`, value: i })),
+        },
+      }
+    );
+    const shown = page.getByText(scroll ? 'Item 59' : 'Item 0', { exact: true });
+    await expect(shown).toBeInViewport();
+  });
+}
 
 test('selectOnHover selects the hovered item and leaves the list open', async ({ page }) => {
   await loadComponent(
@@ -343,31 +338,23 @@ test('selectOnHover selects the hovered item and leaves the list open', async ({
   await list.expectOpened();
 });
 
-test('closeBy none ignores Escape, and closing comes before closed', async ({ page }) => {
-  const handle = await loadComponent(
-    page,
-    {
-      template: `
-        <button #anchor type="button">Anchor</button>
-        <jig-dropdown-list
-          [open]="true"
-          [anchor]="anchor"
-          [items]="inputs().items"
-          [closeBy]="inputs().closeBy"
-          (closing)="output('log', 'closing')"
-          (closed)="output('log', 'closed')"
-        />`,
-      imports: ['dropdownList'],
-    },
-    { inputs: { items: ITEMS, closeBy: 'none' } }
-  );
-  const list = new JigDropdownListHarness(page.locator('jig-dropdown-list'));
-  await list.expectOpened();
-  await page.keyboard.press('Escape');
-  await list.expectOpened();
-
-  await handle.setInputs({ closeBy: 'any' });
-  await page.keyboard.press('Escape');
-  await list.expectOpened(false);
-  await expectOutput(handle, 'log', ['closing', 'closed']);
-});
+for (const closeBy of ['none', 'any'] as const) {
+  test(`Escape with closeBy=${closeBy}`, async ({ page }) => {
+    const handle = await loadComponent(
+      page,
+      {
+        template: `
+          <button #anchor type="button">Anchor</button>
+          <jig-dropdown-list [open]="true" [anchor]="anchor" [items]="inputs().items" closeBy="${closeBy}"
+            (closing)="output('log', 'closing')" (closed)="output('log', 'closed')" />`,
+        imports: ['dropdownList'],
+      },
+      { inputs: { items: ITEMS } }
+    );
+    const list = new JigDropdownListHarness(page.locator('jig-dropdown-list'));
+    await list.expectOpened();
+    await page.keyboard.press('Escape');
+    await list.expectOpened(closeBy === 'none');
+    await expectOutput(handle, 'log', closeBy === 'none' ? undefined : ['closing', 'closed']);
+  });
+}

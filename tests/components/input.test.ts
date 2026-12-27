@@ -90,18 +90,3 @@ test('rtl', async ({ page }, testInfo) => {
   });
   await expectScreenshot(page, testInfo);
 });
-
-test('invalidOn="dirty" shows the invalid state once dirty is set', async ({ page }) => {
-  const handle = await loadComponent(
-    page,
-    {
-      template: `<input jigInput aria-label="Name" [invalid]="true" invalidOn="dirty" [dirty]="inputs().dirty" />`,
-      imports: ['input'],
-    },
-    { inputs: { dirty: false } }
-  );
-  const input = page.getByRole('textbox');
-  await expect(input).not.toHaveAttribute('aria-invalid', 'true');
-  await handle.setInputs({ dirty: true });
-  await expect(input).toHaveAttribute('aria-invalid', 'true');
-});

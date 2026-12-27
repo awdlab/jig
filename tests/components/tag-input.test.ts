@@ -846,8 +846,8 @@ test('placeholder shows, trim=false keeps the spaces around a tag', async ({ pag
     },
     { inputs: { trim: true } }
   );
-  await expect(page.getByPlaceholder('Add a tag')).toBeVisible();
   const tags = new JigTagInputHarness(page.locator('jig-tag-input'));
+  await expect(tags.input.locator).toHaveAttribute('placeholder', 'Add a tag');
   await tags.input.fill(' one ');
   await tags.input.press('Enter');
   await handle.setInputs({ trim: false });

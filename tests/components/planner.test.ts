@@ -1241,11 +1241,14 @@ test.describe('options', () => {
   });
 });
 
-test('firstDayOfWeek starts the week, snap is the step of a keyboard move', async ({ page }) => {
-  const { handle, planner, header } = await load(page, { firstDayOfWeek: 'sunday', snap: 'PT5M' });
+test('firstDayOfWeek starts the week on that day', async ({ page }) => {
+  const { header } = await load(page, { firstDayOfWeek: 'sunday' });
   await header.expectTitle('Dec 13 – 19, 2026');
+});
 
-  await planner.dragItem('retro', planner.slot(4, 12 * 60 + 5));
+test('snap is the step an item moves by', async ({ page }) => {
+  const { handle, planner } = await load(page, { snap: 'PT1H' });
+  await planner.dragItem('retro', planner.slot(3, 14 * 60 + 30));
   const [move] = (await handle.getOutputLog())['moved'] ?? [];
-  expect(Number(/T\d\d:(\d\d)/.exec(move.start)![1]) % 5).toBe(0);
+  expect(move.start).toMatch(/T1\d:00/);
 });

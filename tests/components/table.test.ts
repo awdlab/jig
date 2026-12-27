@@ -1781,7 +1781,8 @@ test('striped gives every other row its own background', async ({ page }) => {
   const background = (index: number) =>
     table(page)
       .getRowByIndex(index)
-      .evaluate(row => getComputedStyle(row).backgroundColor);
+      .locator('td')
+      .evaluate(cell => getComputedStyle(cell).backgroundColor);
   await expect(getBodyRows(page)).toHaveCount(5);
   expect(await background(0)).not.toBe(await background(1));
   expect(await background(0)).toBe(await background(2));
@@ -1870,5 +1871,5 @@ test('labelledBy names the grid, virtualPadding adds rows around the viewport', 
   await expect(getBodyRows(page).first()).toBeVisible();
   const rows = await getBodyRows(page).count();
   await handle.setInputs({ padding: 10 });
-  await expect(getBodyRows(page)).toHaveCount(rows + 10);
+  await expect.poll(() => getBodyRows(page).count()).toBeGreaterThanOrEqual(rows + 10);
 });

@@ -369,15 +369,17 @@ test.describe('options', () => {
       await button.hover();
       await tooltip.expectVisible();
 
-      const anchor = (await button.boundingBox())!;
-      const tip = (await tooltip.locator.boundingBox())!;
-      const gap = {
-        top: anchor.y - (tip.y + tip.height),
-        bottom: tip.y - (anchor.y + anchor.height),
-        left: anchor.x - (tip.x + tip.width),
-        right: tip.x - (anchor.x + anchor.width),
-      }[placement];
-      expect(Math.abs(gap - 40)).toBeLessThanOrEqual(1);
+      const gap = async () => {
+        const anchor = (await button.boundingBox())!;
+        const tip = (await tooltip.locator.boundingBox())!;
+        return {
+          top: anchor.y - (tip.y + tip.height),
+          bottom: tip.y - (anchor.y + anchor.height),
+          left: anchor.x - (tip.x + tip.width),
+          right: tip.x - (anchor.x + anchor.width),
+        }[placement];
+      };
+      await expect.poll(async () => Math.abs((await gap()) - 40)).toBeLessThanOrEqual(1);
     });
   }
 

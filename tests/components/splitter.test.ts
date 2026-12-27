@@ -198,7 +198,7 @@ test('rtl pointer: dragging the divider toward the inline-end grows the first pa
 test('ariaLabelledBy names a panel', async ({ page }) => {
   await loadComponent(page, {
     template: `
-      <jig-splitter style="width: 400px; height: 120px">
+      <jig-splitter layout="horizontal" style="width: 400px; height: 120px">
         <jig-splitter-panel size="1fr" ariaLabelledBy="files"><h2 id="files">Files</h2></jig-splitter-panel>
         <jig-splitter-panel size="1fr">Panel 2</jig-splitter-panel>
       </jig-splitter>`,
@@ -212,6 +212,7 @@ test('storage saves the panel sizes and emits stateSaving and stateLoading', asy
   const template: TemplateType = {
     template: `
       <jig-splitter
+        layout="horizontal"
         style="width: 400px; height: 120px"
         [storage]="{ key: 'splitter-e2e' }"
         (stateSaving)="output('saving', true)"
@@ -237,7 +238,7 @@ for (const resizeMode of ['adjacent', 'proportional'] as const) {
   test(`resizeMode ${resizeMode} and lockSizes decide which panels change`, async ({ page }) => {
     await loadComponent(page, {
       template: `
-        <jig-splitter #splitter style="width: 660px; height: 120px" resizeMode="${resizeMode}" lockSizes>
+        <jig-splitter layout="horizontal" style="width: 660px; height: 120px" resizeMode="${resizeMode}" lockSizes>
           <jig-splitter-panel size="1fr" ariaLabel="One" />
           <jig-splitter-panel size="1fr" ariaLabel="Two" />
           <jig-splitter-panel size="1fr" ariaLabel="Three" />

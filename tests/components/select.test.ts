@@ -1262,7 +1262,7 @@ test('editableAutoFilter=false keeps every option while typing', async ({ page }
         </jig-input-field>`,
       imports: ['select', 'inputField'],
     },
-    { inputs: { options: ['Alpha', 'Bravo', 'Charlie'] } }
+    { inputs: { options: ['Alpha', 'Bravo', 'Charlie'].map(label => ({ label, value: label })) } }
   );
   const select = new JigSelectHarness(page.locator('jig-select'));
   await select.open();
