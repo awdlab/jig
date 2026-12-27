@@ -365,6 +365,7 @@ test.describe('all-day limit', () => {
   test('edits a hidden item from the list and takes a drop', async ({ page }) => {
     const { handle, planner } = await load(page, { items: evalValue(FULL) });
     await planner.openMore();
+    await expect(planner.moreDialog).toBeFocused();
     await planner.moreItems.last().focus();
     await page.keyboard.press('Shift+ArrowRight');
     await expect(planner.moreItems.first()).toBeHidden();
