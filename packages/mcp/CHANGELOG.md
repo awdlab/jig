@@ -1,5 +1,9 @@
 # Changelog
 
+## @awdlab/jig-mcp 0.0.8 (2026-12-27)
+
+- **Shared code for twin controls.** Filter field and filter builder, toast and snackbar, and the table's header and body cells use one implementation for what they have in common. Unused internal helpers are gone.
+
 ## @awdlab/jig-mcp 0.0.7 (2026-12-20)
 
 - **Breaking: install only `@awdlab/jig`.** The planner, editor and chart ship inside it as `@awdlab/jig/planner`, `@awdlab/jig/editor` and `@awdlab/jig/chart`; their libraries (`@tiptap/*` and `@iconify/icons-tabler` for the editor, `chart.js`, `temporal-polyfill`) are optional peers you add only when you import them. The themes and type contracts are re-exported as `@awdlab/jig/themes/*` (the complex controls' parts sit next to each theme, e.g. `@awdlab/jig/themes/nova/planner`, and are added with `nova.with(novaPlanner)`) and `@awdlab/jig/custom-types`; `@awdlab/jig-themes` and `@awdlab/jig-custom-types` are now regular dependencies of `@awdlab/jig`. `@awdlab/jig-playwright` resolves theme templates through `@awdlab/jig`, and the MCP server serves the new import paths.
