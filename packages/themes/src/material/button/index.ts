@@ -35,7 +35,7 @@ export const buttonStyles = createThemePart({
           color: ${v('color.disabled.text')};
         }
         &:focus-visible {
-          ${focusRing(v, 'var(--theme-color-500)')}
+          ${focusRing(v, 'var(--theme-color-foreground)')}
         }
       }
 

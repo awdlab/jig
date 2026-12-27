@@ -19,14 +19,18 @@ const contrast = (locator: Locator, property: 'color' | 'outlineColor' | 'backgr
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const context = canvas.getContext('2d')!;
+    const page = getComputedStyle(document.documentElement).getPropertyValue(
+      '--jig-color-background'
+    );
     const [a, b] = [
       getComputedStyle(el)[prop],
-      prop === 'color'
-        ? getComputedStyle(el).backgroundColor
-        : getComputedStyle(document.documentElement).getPropertyValue('--jig-color-background'),
+      prop === 'color' ? getComputedStyle(el).backgroundColor : page,
     ].map(color => {
-      context.fillStyle = color;
-      context.fillRect(0, 0, 1, 1);
+      // The page goes below, so that a translucent color counts as it is seen.
+      for (const layer of [page, color]) {
+        context.fillStyle = layer;
+        context.fillRect(0, 0, 1, 1);
+      }
       const [red, green, blue] = [...context.getImageData(0, 0, 1, 1).data].map(value => {
         const channel = value / 255;
         return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
@@ -78,16 +82,18 @@ for (const scheme of ['light', 'dark'] as const) {
     });
   }
 
-  test(`filled buttons have a visible focus ring (${scheme})`, async ({ page }) => {
-    await loadButtons(page, scheme, 'nova');
+  for (const theme of ['nova', 'material']) {
+    test(`filled buttons have a visible focus ring (${theme}, ${scheme})`, async ({ page }) => {
+      await loadButtons(page, scheme, theme);
 
-    for (const color of COLORS) {
-      const button = page.getByRole('button', { name: color });
-      await page.keyboard.press('Tab');
-      await expect(button).toBeFocused();
-      expect(await contrast(button, 'outlineColor'), `${color}, ring`).toBeGreaterThanOrEqual(3);
-    }
-  });
+      for (const color of COLORS) {
+        const button = page.getByRole('button', { name: color });
+        await page.keyboard.press('Tab');
+        await expect(button).toBeFocused();
+        expect(await contrast(button, 'outlineColor'), `${color}, ring`).toBeGreaterThanOrEqual(3);
+      }
+    });
+  }
 
   test(`a switch that is off and the focused menu item stand out (${scheme})`, async ({ page }) => {
     await loadComponent(
