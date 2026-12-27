@@ -269,6 +269,17 @@ test.describe('layout', () => {
   }) => {
     const { planner } = await load(page, { view: 'month', items: many(9) });
     await expect(planner.moreButtons).toHaveCount(1);
+    // The planner notices a new height only once the browser has reported the first one.
+    await planner.locator.evaluate(
+      el =>
+        new Promise<void>(resolve => {
+          const observer = new ResizeObserver(() => {
+            observer.disconnect();
+            resolve();
+          });
+          observer.observe(el);
+        })
+    );
     const shown = await planner.items.count();
     await planner.locator.evaluate(el => (el.style.minHeight = '900px'));
     await expect.poll(() => planner.items.count()).toBeGreaterThan(shown);
