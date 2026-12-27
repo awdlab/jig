@@ -110,6 +110,7 @@ Always check **all** parts when making changes to a control — a rename or new 
 - E2E tests import `test` / `expect` from `tests/helper/test`, never from `@playwright/test`: all tests of a worker share one page, and `loadComponent` starts a new app in it without a page load
 - The `page` fixture cleans up **after** each test (app, overlays, listeners, timers, observers, storage, styles, media, viewport, focus) and fails a test whose leftovers it cannot undo. Never clean up before a test. `tests/isolation.test.ts` covers this; extend it when the cleanup learns something new
 - Tests that patch built-ins or need module state from scratch call `useNewDocument(page)` before `loadComponent`; init scripts, routes, `goto` and `page.clock` do so on their own. Files that mostly run at a fixed time set `test.use({ fakeClock: true })` to share a page with a replaced clock
+- To reproduce a flaky test from CI, repeat it with `--trace off --repeat-each 60`: CI records no trace on the first attempt, and tracing slows a test enough to hide races
 
 ## User Preferences
 
