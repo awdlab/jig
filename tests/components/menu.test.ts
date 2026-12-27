@@ -1,4 +1,4 @@
-import test, { expect, type Page } from '../helper/test';
+import test, { expect, type Locator, type Page } from '../helper/test';
 import { JigMenuHarness } from '@awdlab/jig-playwright';
 
 import { loadComponent, evalValue } from '../helper/load-component';
@@ -522,6 +522,17 @@ test('autoAnchorAria overrides whether the anchor gets its aria attributes', asy
   await expect(page.getByText('Opted out')).not.toHaveAttribute('aria-haspopup');
 });
 
+/** Fires `contextmenu` directly, because WebKit does not reliably do so for a synthetic right-click. */
+function requestContextMenu(target: Locator, init: PointerEventInit) {
+  return target.evaluate(
+    (el, init) =>
+      el.dispatchEvent(
+        new PointerEvent('contextmenu', { bubbles: true, cancelable: true, ...init })
+      ),
+    init
+  );
+}
+
 test('context menu opens at the pointer on right-click', async ({ page }) => {
   await loadComponent(
     page,
@@ -533,10 +544,11 @@ test('context menu opens at the pointer on right-click', async ({ page }) => {
   );
   const area = (await page.getByText('Area').boundingBox())!;
   const pointer = { x: area.x + 200, y: area.y + 100 };
-  // WebKit does not reliably fire `contextmenu` for a synthetic right-click.
-  await page
-    .getByText('Area')
-    .dispatchEvent('contextmenu', { button: 2, clientX: pointer.x, clientY: pointer.y });
+  await requestContextMenu(page.getByText('Area'), {
+    button: 2,
+    clientX: pointer.x,
+    clientY: pointer.y,
+  });
 
   const item = page.getByRole('menuitem', { name: 'Item 1' });
   await expect(item).toBeVisible();
@@ -559,11 +571,7 @@ test('context menu opens without a mouse button, as the menu key reports it', as
   );
   const area = page.getByRole('button', { name: 'Area' });
   await area.focus();
-  await area.evaluate(el =>
-    el.dispatchEvent(
-      new PointerEvent('contextmenu', { button: -1, bubbles: true, cancelable: true })
-    )
-  );
+  await requestContextMenu(area, { button: -1 });
   await expect(page.getByRole('menuitem', { name: 'Item 1' })).toBeVisible();
 });
 
