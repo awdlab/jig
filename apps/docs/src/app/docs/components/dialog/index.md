@@ -36,6 +36,21 @@ length for `width`/`height` and their `min`/`max` variants.
 Regardless of `closeBy`, the `closed` output fires only once the close animation
 has fully finished.
 
+### Asking before closing
+
+Set `beforeClose` to a function to protect what the user typed. The dialog calls it for
+Escape, the close button and a click outside. Return `false` to keep the dialog open, or a
+promise to decide later, for example after a "Discard changes?" question. Until the promise
+resolves, the dialog stays open and ignores further attempts to close it.
+
+Closing from your code, by setting `open` to `false` or calling `hide()`, does not ask. That
+includes your own footer buttons. A dialog with `beforeClose` always opens as a modal, even
+when `modal` is `false`, because the browser closes a non-modal one without asking. In rare
+cases the browser forces a modal to close as well, such as with a repeated back gesture on
+Android.
+
+{{ demo: Demo_Dialog_BeforeClose }}
+
 ### Buttons
 
 Pass `footerButtons` an array of action-button configs to render a footer action
@@ -108,7 +123,7 @@ instead of recreating it each time.
 
 `createDialog(injector, config)` spins up a dialog imperatively — handy for
 confirmations and one-off dialogs you don't want to declare in a template. The
-config mirrors the component inputs (`title`, `describedBy`, `role`, `size`, `modal`, `closeBy`,
+config mirrors the component inputs (`title`, `describedBy`, `role`, `size`, `modal`, `closeBy`, `beforeClose`,
 `footerButtons`, `content`, `movable`, `resizable`, `fullscreen`), and `content` may be a
 string, a `TemplateRef`, or a component type. The returned handle's `close()` removes
 the dialog and returns the focus to the element that had it before.

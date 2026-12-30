@@ -1,5 +1,6 @@
 import { JigDocsDialogPlayground } from './playground';
 import { Demo_Dialog_Base } from '../../../demos/dialog/base';
+import { Demo_Dialog_BeforeClose } from '../../../demos/dialog/before-close';
 import { Demo_Dialog_Buttons } from '../../../demos/dialog/buttons';
 import { Demo_Dialog_CreateDialog } from '../../../demos/dialog/create-dialog';
 import { Demo_Dialog_Fullscreen } from '../../../demos/dialog/fullscreen';
@@ -22,6 +23,7 @@ export const DialogPage: JigDocsPage = {
       mdFile: 'components/dialog/index.md',
       components: [
         Demo_Dialog_Base,
+        Demo_Dialog_BeforeClose,
         Demo_Dialog_Lazy,
         Demo_Dialog_Buttons,
         Demo_Dialog_Movable,
