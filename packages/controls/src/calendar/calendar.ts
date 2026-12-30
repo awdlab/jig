@@ -149,6 +149,11 @@ export class JigCalendar extends CalendarTemplates {
   public override readonly isFieldControl = true;
   protected readonly theme = this.injectThemeTemplate(calendarControlTemplate);
 
+  private readonly _inputField = inject(JigInputField, { optional: true });
+  protected readonly popupLabel = computed(
+    () => this.label() ?? this._inputField?.label() ?? this.i18n['calendar_selectDate']()
+  );
+
   protected readonly isNative = injectNativePicker(() => (this.inline() ? 'never' : this.native()));
 
   // The mask, not `value`, knows half-typed text; a native field always shows a placeholder.
@@ -373,18 +378,28 @@ export class JigCalendar extends CalendarTemplates {
   }
 
   protected onKeyDown(event: KeyboardEvent) {
-    // @todo: handle date selection with keys
-
-    // if event is not handled by the listbox, we can handle it here
-    if (event.key === 'Enter' && !this.inline()) {
-      const popover = this._popover();
-      if (!popover) {
-        throw new JigError('calendar', 'popover not found despite inline being false');
-      }
-      popover.toggle();
-      event.stopPropagation();
-      event.preventDefault();
+    const onTrigger = this._trigger()?.nativeElement.contains(event.target as Node);
+    if (event.key === 'Enter' || (event.key === ' ' && onTrigger)) {
+      this.toggle();
+    } else if (event.key === 'ArrowDown' && event.altKey) {
+      this.show();
+    } else {
+      return;
     }
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  /** Assistive technology clicks without a pointer; the focus then stays on the button. */
+  protected onTriggerClick(event: MouseEvent) {
+    if (event.detail !== 0) return;
+    event.stopPropagation();
+    this.toggle();
+  }
+
+  private toggle() {
+    if (this._popover()?.open()) this.hide();
+    else this.show();
   }
 
   /** The current (possibly partial) text in the mask field, awaiting blur. */

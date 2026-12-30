@@ -55,7 +55,7 @@ test('label names a projected calendar and clicking it focuses its input', async
     imports: ['inputField', 'calendar'],
   });
 
-  const input = page.getByLabel('Close date');
+  const input = page.getByRole('textbox', { name: 'Close date' });
   await expect(input).toHaveCount(1);
   await expect(input).not.toHaveAttribute('aria-label');
 

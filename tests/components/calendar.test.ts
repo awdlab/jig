@@ -527,7 +527,7 @@ test('keeps the navigated month when the host rebinds an equal date', async ({ p
   await calendar.currentMonth.expectSelectedItemText('March');
 });
 
-test('the field is a single tab stop on its input', async ({ page }) => {
+test('the input is the first tab stop, its popup button the second', async ({ page }) => {
   await loadComponent(page, {
     template: `<button>before</button><jig-calendar [label]="'Due date'" />`,
     imports: ['calendar'],
@@ -536,7 +536,75 @@ test('the field is a single tab stop on its input', async ({ page }) => {
   await page.getByRole('button', { name: 'before' }).focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('textbox', { name: 'Due date' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Select date' })).toBeFocused();
 });
+
+test('the popup button names the popup and says whether it is open', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-calendar label="Due date" native="never" />`,
+    imports: ['calendar'],
+  });
+  const { trigger } = new JigCalendarHarness(page.locator('jig-calendar'));
+  const input = page.getByRole('textbox', { name: 'Due date' });
+  const dialog = page.getByRole('dialog', { name: 'Due date' });
+
+  await expect(trigger).toHaveRole('button');
+  await expect(trigger).toHaveAccessibleName('Select date');
+  await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  await input.focus();
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect(dialog).toBeVisible();
+  await expect(input).toBeFocused();
+  await expect(page.locator('jig-mask-input [role="spinbutton"][aria-valuenow]')).toHaveCount(0);
+  await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+  const controls = await trigger.getAttribute('aria-controls');
+  await expect(page.locator(`[id="${controls}"]`).getByRole('dialog')).toBeVisible();
+  await expectNoA11yViolations(page);
+
+  await trigger.focus();
+  for (const key of ['Enter', 'Space']) {
+    await page.keyboard.press(key);
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press(key);
+    await expect(dialog).toBeVisible();
+    await expect(trigger).toBeFocused();
+  }
+
+  // Screen readers activate a button with a click that has no pointer position.
+  await trigger.evaluate((element: HTMLElement) => element.click());
+  await expect(dialog).toBeHidden();
+  await trigger.evaluate((element: HTMLElement) => element.click());
+  await expect(dialog).toBeVisible();
+});
+
+test('the popup takes its name from the input field', async ({ page }) => {
+  await loadComponent(page, {
+    template: `<jig-input-field label="Start"><jig-calendar native="never" /></jig-input-field>`,
+    imports: ['calendar', 'inputField'],
+  });
+  await page.getByRole('button', { name: 'Select date' }).press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Start' })).toBeVisible();
+});
+
+for (const state of ['disabled', 'readonly']) {
+  test(`the popup stays closed while ${state}`, async ({ page }) => {
+    await loadComponent(page, {
+      template: `<jig-calendar label="Date" native="never" ${state} />`,
+      imports: ['calendar'],
+    });
+    const { trigger, days } = new JigCalendarHarness(page.locator('jig-calendar'));
+    await expect(trigger).toHaveAttribute('aria-disabled', 'true');
+    await expect(trigger).toHaveAttribute('tabindex', '-1');
+    await trigger.press('Enter');
+    await trigger.evaluate((element: HTMLElement) => element.click());
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(days).toBeHidden();
+  });
+}
 
 test('a pointer press on the icon does not mark the calendar touched', async ({ page }) => {
   const handle = await loadComponent(page, {
