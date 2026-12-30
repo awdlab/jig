@@ -15,6 +15,9 @@ export type DialogSize = {
 
 export type DialogRole = 'dialog' | 'alertdialog';
 
+/** Returns `false`, or a promise of it, to keep the dialog open. */
+export type DialogBeforeClose = () => boolean | Promise<boolean>;
+
 export type DialogConfig<
   T,
   Buttons extends JigActionButtonConfig<T extends PromptDialogBase<any, infer B> ? B : unknown>[],
@@ -25,6 +28,7 @@ export type DialogConfig<
   size?: DialogSize;
   modal?: boolean;
   closeBy?: CloseBy;
+  beforeClose?: DialogBeforeClose;
   footerButtons?: Buttons;
   content?: string | TemplateRef<unknown> | Type<T>;
   movable?: boolean;

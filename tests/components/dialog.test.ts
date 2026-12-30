@@ -2,7 +2,7 @@ import test, { expect } from '../helper/test';
 
 import { JigDialogHarness } from '@awdlab/jig-playwright';
 
-import { expectOutput, loadComponent } from '../helper/load-component';
+import { evalValue, expectOutput, loadComponent } from '../helper/load-component';
 import { useRtl } from '../helper/direction';
 import { expectNoA11yViolations } from '../helper/axe';
 import { expectScreenshot } from '../helper/screenshot';
@@ -775,4 +775,172 @@ test('absolutely positioned content does not make the dialog itself scroll', asy
 
   const overflow = await dialog.wrapper.evaluate(el => el.scrollHeight - el.clientHeight);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test.describe('beforeClose', () => {
+  // Counts its calls in `data-asked`; answers with `data-answer`, or with the next `answer` event.
+  const GUARD = evalValue(`() => {
+    const host = document.querySelector('jig-dialog');
+    host.dataset.asked = String(Number(host.dataset.asked ?? 0) + 1);
+    if (host.dataset.answer) return host.dataset.answer === 'yes';
+    return new Promise(resolve =>
+      host.addEventListener('answer', e => resolve(e.detail), { once: true })
+    );
+  }`);
+
+  async function loadGuarded(
+    page: import('@playwright/test').Page,
+    { modal = true, answer = '', extra = '' } = {}
+  ) {
+    const inputs = { open: true, guard: GUARD };
+    const handle = await loadComponent(
+      page,
+      {
+        template: `
+          <button id="behind" style="position: fixed; left: 0; top: 0">Behind</button>
+          <jig-dialog
+            title="Edit entry"
+            [modal]="${modal}"
+            [fullscreen]="false"
+            [open]="inputs().open"
+            [beforeClose]="inputs().guard"
+            (openChange)="output('open', $event)"
+            data-answer="${answer}"
+          >
+            <input aria-label="Name" autofocus />
+            ${extra}
+          </jig-dialog>
+        `,
+        imports: ['dialog', 'popover'],
+      },
+      { inputs }
+    );
+    const host = page.locator('jig-dialog');
+    const dialog = new JigDialogHarness(host);
+    await expect(dialog.wrapper).toBeVisible();
+    await expect(page.getByLabel('Name')).toBeFocused();
+    return {
+      dialog,
+      handle,
+      input: page.getByLabel('Name'),
+      expectAsked: (times: number) => expect(host).toHaveAttribute('data-asked', String(times)),
+      answer: (allowed: boolean) =>
+        host.evaluate(
+          (el, detail) => void el.dispatchEvent(new CustomEvent('answer', { detail })),
+          allowed
+        ),
+      setOpen: (open: boolean) => handle.setInputs({ ...inputs, open }),
+    };
+  }
+
+  for (const modal of [true, false]) {
+    const kind = modal ? 'modal' : 'non-modal';
+
+    const ways = {
+      Escape: ({ page }: JigDialogHarness) => page.keyboard.press('Escape'),
+      'the close button': (dialog: JigDialogHarness) => dialog.closeButton.click(),
+      'a click outside': ({ page }: JigDialogHarness) => page.mouse.click(5, 5),
+    };
+    for (const [name, close] of Object.entries(ways)) {
+      test(`${kind}: ${name} asks once per attempt`, async ({ page }) => {
+        const { dialog, handle, input, expectAsked } = await loadGuarded(page, {
+          modal,
+          answer: 'no',
+        });
+        // Browsers force the second native Escape in a row through.
+        for (const attempt of [1, 2, 3]) {
+          await close(dialog);
+          await nextFrames(page);
+          await expectAsked(attempt);
+          await expect(dialog.wrapper).toBeVisible();
+        }
+        // A click on the page behind a non-modal dialog moves the focus there, as it should.
+        if (modal || name !== 'a click outside') {
+          await expect(input).toBeFocused();
+        }
+        expect((await handle.getOutputLog())['open']).toBeUndefined();
+
+        await dialog.locator.evaluate(el => (el.dataset['answer'] = 'yes'));
+        await close(dialog);
+        await expect(dialog.wrapper).toBeHidden();
+        await expectAsked(4);
+        await expectOutput(handle, 'open', [false]);
+      });
+    }
+
+    test(`${kind}: waits for a promise and ignores further attempts`, async ({ page }) => {
+      const { dialog, input, expectAsked, answer } = await loadGuarded(page, { modal });
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await dialog.closeButton.click();
+      await nextFrames(page);
+      await expectAsked(1);
+      await expect(dialog.wrapper).toBeVisible();
+
+      await answer(false);
+      await nextFrames(page);
+      await expect(dialog.wrapper).toBeVisible();
+      await expect(input).toBeFocused();
+
+      await page.keyboard.press('Escape');
+      await expectAsked(2);
+      await answer(true);
+      await expect(dialog.wrapper).toBeHidden();
+    });
+
+    test(`${kind}: the app closes without asking, and a late answer is ignored`, async ({
+      page,
+    }) => {
+      const { dialog, setOpen, answer } = await loadGuarded(page, { modal });
+      await setOpen(false);
+      await expect(dialog.wrapper).toBeHidden();
+      await expect(dialog.locator).not.toHaveAttribute('data-asked');
+
+      await setOpen(true);
+      await expect(dialog.wrapper).toBeVisible();
+      await dialog.closeButton.click();
+      await setOpen(false);
+      await expect(dialog.wrapper).toBeHidden();
+      await setOpen(true);
+      await expect(dialog.wrapper).toBeVisible();
+      await answer(true);
+      await nextFrames(page);
+      await expect(dialog.wrapper).toBeVisible();
+    });
+
+    test(`${kind}: Escape closes a popover inside first`, async ({ page }) => {
+      const { dialog, expectAsked } = await loadGuarded(page, {
+        modal,
+        extra: '<div id="inner" popover>Inner</div>',
+      });
+      const inner = page.locator('#inner');
+      await inner.evaluate((el: HTMLElement) => el.showPopover());
+      await page.keyboard.press('Escape');
+      await expect(inner).toBeHidden();
+      await expect(dialog.wrapper).toBeVisible();
+      await expect(dialog.locator).not.toHaveAttribute('data-asked');
+
+      await page.keyboard.press('Escape');
+      await expectAsked(1);
+    });
+
+    test(`${kind}: a question on top is closed on its own`, async ({ page }) => {
+      const { dialog, expectAsked } = await loadGuarded(page, { modal });
+      await dialog.closeButton.click();
+      await page.evaluate(() => {
+        const question = document.createElement('dialog');
+        question.id = 'question';
+        question.innerHTML = '<button>Keep</button>';
+        document.querySelector('jig-dialog')!.after(question);
+        question.showModal();
+      });
+      const question = page.locator('#question');
+      await question.locator('button').click();
+      await page.keyboard.press('Escape');
+      await expect(question).toBeHidden();
+      await expect(dialog.wrapper).toBeVisible();
+      await expectAsked(1);
+      await question.evaluate(el => el.remove());
+    });
+  }
 });

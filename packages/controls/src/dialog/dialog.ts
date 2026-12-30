@@ -3,6 +3,8 @@ import {
   booleanAttribute,
   Component,
   computed,
+  DestroyRef,
+  DOCUMENT,
   effect,
   ElementRef,
   inject,
@@ -38,7 +40,7 @@ import { dialogControlTemplate } from '@awdlab/jig-themes/templates/dialog';
 import { DialogTemplates } from './dialog-templates';
 import { PromptDialogBase } from './prompt-dialog-base';
 
-import type { DialogRole, DialogSize } from './types';
+import type { DialogBeforeClose, DialogRole, DialogSize } from './types';
 import type { JigActionButtonConfig } from '@awdlab/jig/api';
 
 /** Maps `''`/`'true'` to `true` and `'false'` to `false`, keeping `'auto'`. */
@@ -156,6 +158,12 @@ export class JigDialog<
    */
   public readonly closeBy = input<CloseBy>('any');
   /**
+   * Asked before the user closes the dialog with Escape, the close button or a click outside; `false` keeps it open.
+   * With a promise the dialog stays open until it resolves, and further attempts are ignored meanwhile.
+   * Setting {@link open} or calling `hide()` does not ask. Set it before a non-{@link modal} dialog opens.
+   */
+  public readonly beforeClose = input<DialogBeforeClose>();
+  /**
    * The size of the dialog. You can set any CSS size value (e.g. `300px`, `50%`, `auto`, `min-content`, etc.) for each property.
    */
   public readonly size = input<DialogSize>({});
@@ -245,6 +253,12 @@ export class JigDialog<
   );
   private readonly _openedModal = signal(false);
   private _pressedOnBackdrop = false;
+  private _pressedOutside = false;
+  /** Set while {@link beforeClose} is being asked. */
+  private _closeRequest: object | null = null;
+  private readonly _document = inject(DOCUMENT);
+  /** Whether an open popover was shown without the native light dismiss, because {@link beforeClose} needs a say. */
+  private readonly _ownLightDismiss = signal(false);
   /** Whether the dialog is modal — latched at open, so a viewport change cannot switch modes mid-way. */
   protected readonly effectiveModal: Signal<boolean> = computed(() =>
     this._lifecycle.isFullyClosed() ? this.modal() || this.isFullscreen() : this._openedModal()
@@ -253,7 +267,11 @@ export class JigDialog<
   /**
    * How a modal dialog can be closed by the user.
    */
-  protected readonly modalClosedBy = computed(() => toModalCloseBy(this.closeBy()));
+  protected readonly modalClosedBy = computed(() => {
+    const closeBy = this.closeBy();
+    // With a guard, `onBackdropPointer` alone handles the backdrop, so one click asks once.
+    return toModalCloseBy(closeBy === 'any' && this.beforeClose() ? 'escape' : closeBy);
+  });
 
   /**
    * Open/close state, the native dialog/popover calls and the `popover` attribute — the
@@ -264,12 +282,16 @@ export class JigDialog<
     {
       mode: () => (this.effectiveModal() ? 'modal' : 'popover'),
       control: this,
-      popoverValue: () => toPopoverCloseBy(this.closeBy()),
+      popoverValue: () => (this._ownLightDismiss() ? 'manual' : toPopoverCloseBy(this.closeBy())),
       onOpening: () => {
         this._promptResolved = false;
         this._openedModal.set(this.modal() || this.isFullscreen());
+        this._ownLightDismiss.set(!!this.beforeClose() && this.closeBy() === 'any');
       },
-      onClosing: () => this.cancelPrompt(),
+      onClosing: () => {
+        this._closeRequest = null;
+        this.cancelPrompt();
+      },
     }
   );
   protected readonly showHeader = computed(
@@ -317,12 +339,19 @@ export class JigDialog<
     event.preventDefault();
     // A press that started inside (a drag, a text selection) is not a backdrop tap.
     if (this._pressedOnBackdrop && this.closeBy() === 'any') {
-      this.onCancel();
+      void this.requestClose(() => this.hideDeferred());
     }
   }
 
   protected onBackdropPress(event: PointerEvent): void {
     this._pressedOnBackdrop = this.isOnBackdrop(event);
+  }
+
+  /** Keeps the focus where it is when {@link beforeClose} may refuse the close. */
+  protected onBackdropMouseDown(event: MouseEvent): void {
+    if (this.beforeClose() && this.effectiveModal() && this.isOnBackdrop(event)) {
+      event.preventDefault();
+    }
   }
 
   /** Whether the event hit the backdrop: the `<dialog>` itself, outside its box. */
@@ -342,29 +371,62 @@ export class JigDialog<
     );
   }
 
-  /**
-   * Different cancel handlers for different event types. Required for modal and popover dialogs.
-   */
-  protected onCancel(event?: ToggleEvent | KeyboardEvent): void {
-    if (event instanceof KeyboardEvent) {
-      // Modal dialogs handle Escape via the native (cancel) event
-      if (this.effectiveModal()) {
-        return;
-      }
-      if (event.key !== 'Escape' || (event.target as HTMLElement).tagName !== 'DIALOG') {
-        // TODO: limitation: when focus is inside a different element, we cannot know if it is safe to close, so we skip it
-        return;
-      }
-      if (this.closeBy() === 'escape') {
-        this._lifecycle.hide();
-      }
+  /** The native close request of a modal dialog. */
+  protected onCancel(event: Event): void {
+    // The browser does not let every request be refused; the dialog is closing then.
+    if (this.beforeClose() && event.cancelable) {
+      event.preventDefault();
+      void this.requestClose(() => this.hideDeferred());
       return;
     }
+    this.hideDeferred();
+  }
 
-    if (event instanceof ToggleEvent && event.newState !== 'closed') {
-      // This is also just for popover dialogs
+  protected onToggle(event: ToggleEvent): void {
+    if (event.newState === 'closed') {
+      this.hideDeferred();
+    }
+  }
+
+  protected onKeydown(event: KeyboardEvent): void {
+    // Modal dialogs handle Escape via the native (cancel) event
+    if (this.effectiveModal()) {
       return;
     }
+    if (event.key !== 'Escape' || (event.target as HTMLElement).tagName !== 'DIALOG') {
+      // TODO: limitation: when focus is inside a different element, we cannot know if it is safe to close, so we skip it
+      return;
+    }
+    if (this.closeBy() === 'escape') {
+      void this.requestClose(() => this._lifecycle.hide());
+    }
+  }
+
+  /** Runs `close` unless {@link beforeClose} refuses. */
+  private async requestClose(close: () => void): Promise<void> {
+    const beforeClose = this.beforeClose();
+    if (!beforeClose) {
+      close();
+      return;
+    }
+    if (this._closeRequest || !this.open()) {
+      return;
+    }
+    const request = (this._closeRequest = {});
+    try {
+      const allowed = await beforeClose();
+      // Closed by the app or destroyed meanwhile: the answer is stale.
+      if (allowed && this._closeRequest === request) {
+        close();
+      }
+    } finally {
+      if (this._closeRequest === request) {
+        this._closeRequest = null;
+      }
+    }
+  }
+
+  private hideDeferred(): void {
     /**
      * In case the dialog is closed with the same click event that tries to open it again immediately,
      * we need to wait for the next animation frame to avoid a stuck state where the outside thinks it's opened
@@ -380,6 +442,45 @@ export class JigDialog<
     });
   }
 
+  /**
+   * Escape has to be stopped at `keydown`: browsers let the `cancel` event of a second Escape in a row not be prevented.
+   */
+  private onGuardedEscape(event: KeyboardEvent): void {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) {
+      return;
+    }
+    if (!this.isTopmost(event.target)) {
+      return;
+    }
+    event.preventDefault();
+    void this.requestClose(() => this._lifecycle.hide());
+  }
+
+  /** Whether Escape is meant for this dialog and not for a popover or another dialog above it. */
+  private isTopmost(target: EventTarget | null): boolean {
+    const element = this._dialogElement().nativeElement;
+    const isInsideAll = (selector: string) =>
+      Array.from(this._document.querySelectorAll(selector)).every(layer => layer.contains(element));
+    if (!isInsideAll(':popover-open:not([popover="manual"])')) {
+      return false;
+    }
+    const focused = target instanceof Element ? target.closest('dialog') : null;
+    if (focused === element) {
+      return true;
+    }
+    return (!focused || focused.contains(element)) && isInsideAll('dialog:modal');
+  }
+
+  /** Whether the event hit the page behind this dialog, and not a layer above it. */
+  private isOutside(event: Event): boolean {
+    const element = this._dialogElement().nativeElement;
+    if (!(event.target instanceof Element) || event.composedPath().includes(element)) {
+      return false;
+    }
+    const layer = event.target.closest('dialog:modal, :popover-open');
+    return !layer || layer.contains(element);
+  }
+
   constructor() {
     super();
     effect(() => {
@@ -390,6 +491,38 @@ export class JigDialog<
         });
       }
     });
+    effect(onCleanup => {
+      const modal = this.effectiveModal();
+      const guarded = modal
+        ? !!this.beforeClose() && this.closeBy() !== 'none'
+        : this._ownLightDismiss();
+      if (!guarded || !this._lifecycle.isOpen()) {
+        return;
+      }
+      const listeners = new AbortController();
+      const { signal } = listeners;
+      onCleanup(() => listeners.abort());
+      this._document.addEventListener('keydown', event => this.onGuardedEscape(event), { signal });
+      if (modal) {
+        return;
+      }
+      this._pressedOutside = false;
+      this._document.addEventListener(
+        'pointerdown',
+        event => (this._pressedOutside = this.isOutside(event)),
+        { signal, capture: true }
+      );
+      this._document.addEventListener(
+        'click',
+        event => {
+          if (this._pressedOutside && this.isOutside(event)) {
+            void this.requestClose(() => this.hideDeferred());
+          }
+        },
+        { signal }
+      );
+    });
+    inject(DestroyRef).onDestroy(() => (this._closeRequest = null));
   }
 
   private cancelPrompt() {
@@ -400,7 +533,7 @@ export class JigDialog<
   }
 
   protected closeWithButton() {
-    this.open.set(false);
+    void this.requestClose(() => this.open.set(false));
   }
 
   /**
