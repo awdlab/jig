@@ -113,7 +113,7 @@ control's host element, so you get a stable hook even without a `pt` value.
 
 The calendar's slots are `input`, `current-month`, `current-year`,
 `current-month-field`, `current-year-field`, `previous`, `next`,
-`trigger-icon`, and `popover`. Slots are only exposed for controls the parent
+`trigger`, `trigger-icon`, and `popover`. Slots are only exposed for controls the parent
 **renders** itself — a child control the parent receives via content
 projection (`<ng-content>`) has no host element for the parent to mark, so
 it's excluded from `pt` entirely.

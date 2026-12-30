@@ -20,6 +20,12 @@ export const calendarStyles = createThemePart({
       ${d('input')} {
         cursor: text;
       }
+      /* The negative margin keeps the icon at the field's edge and the button out of its height. */
+      ${d('trigger')} {
+        flex: none;
+        font-size: inherit;
+        margin: calc((1em - max(1lh, 24px)) / 2);
+      }
       ${d('trigger-icon')} {
         cursor: pointer;
       }

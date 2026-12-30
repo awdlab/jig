@@ -395,6 +395,8 @@ export class JigMaskInput extends ValueControlBase<'maskInput', string | null> {
       }
       case 'ArrowUp':
       case 'ArrowDown': {
+        // Left to the surrounding control, which may open a popup with it.
+        if (event.altKey) break;
         // The roving group is configured with horizontal orientation, so it
         // deliberately does NOT consume ArrowUp/ArrowDown — the mask owns them
         // for value stepping. This division is intentional, not coincidental:

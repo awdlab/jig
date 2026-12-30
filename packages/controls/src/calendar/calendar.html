@@ -80,7 +80,23 @@
       [disabled]="disabled()"
       [readonly]="readonly()"
     />
-    <jig-icon #trigger defaultIcon="calendar-trigger" [ptInt]="this" [ptDep]="'trigger-icon'" />
+    <button
+      #trigger
+      type="button"
+      jigButton
+      kind="icon"
+      jigButtonInline
+      [ptInt]="this"
+      [ptDep]="'trigger'"
+      aria-haspopup="dialog"
+      [disabled]="disabled() || readonly()"
+      [attr.aria-label]="i18n['calendar_selectDate']()"
+      [attr.aria-expanded]="popover.open()"
+      [attr.aria-controls]="inputId() + '_popover'"
+      (click)="onTriggerClick($event)"
+    >
+      <jig-icon defaultIcon="calendar-trigger" [ptInt]="this" [ptDep]="'trigger-icon'" />
+    </button>
   </div>
   <jig-popover
     #popover
@@ -104,10 +120,10 @@
       root: true,
       inline: inline(),
     }"
-    [attr.role]="inline() ? 'group' : null"
+    [attr.role]="inline() ? 'group' : 'dialog'"
     [attr.id]="inline() ? inputId() : null"
-    [attr.aria-label]="inline() ? label() : null"
-    [attr.aria-labelledby]="inline() ? labelledBy() : null"
+    [attr.aria-label]="inline() ? label() : popupLabel()"
+    [attr.aria-labelledby]="labelledBy()"
     [attr.aria-describedby]="inline() ? describedBy() : null"
   >
     <jig-calendar-days
