@@ -1159,8 +1159,9 @@ test.describe('filter focus', () => {
         await select.expectOpened(true);
       };
       await select.combobox.focus();
+      // WebKit scrolls to the focused element in a later task.
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
       const scrollY = await page.evaluate(() => window.scrollY);
-      expect(scrollY).toBeGreaterThan(0);
 
       await open();
       await expect(filter.locator).toBeFocused();
