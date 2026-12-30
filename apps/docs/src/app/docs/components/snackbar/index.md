@@ -26,9 +26,8 @@ politely (`role="status"`), a visually-hidden severity prefix conveys the color'
 meaning, `Escape` dismisses a closable snackbar, and focus returns to where it
 was on close.
 
-A snackbar shown while a modal dialog is open appears in front of that dialog and can
-be used without closing it. One that was already there when the dialog opened stays
-behind it until the dialog closes or another snackbar is shown.
+While a modal dialog is open, snackbars appear in front of it and can be used without
+closing it, also those that were already there when the dialog opened.
 
 ### Knowing when it is gone
 
