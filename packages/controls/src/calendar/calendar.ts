@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { JigTemplate, Platform } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
+import { JigButton } from '@awdlab/jig/button';
 import { I18n } from '@awdlab/jig/i18n';
 import { JigIcon } from '@awdlab/jig/icon';
 import { JigInput } from '@awdlab/jig/input';
@@ -62,6 +63,7 @@ type MonthItemType = JigItem<{ $: (typeof MONTHS)[number] }, '$'>;
     JigTemplate,
     JigPt,
     JigInput,
+    JigButton,
     JigIcon,
     JigSelect,
     JigPopover,
@@ -148,6 +150,11 @@ export class JigCalendar extends CalendarTemplates {
   protected readonly i18n = inject(I18n).translations;
   public override readonly isFieldControl = true;
   protected readonly theme = this.injectThemeTemplate(calendarControlTemplate);
+
+  private readonly _inputField = inject(JigInputField, { optional: true });
+  protected readonly popupLabel = computed(
+    () => this.label() ?? this._inputField?.label() ?? this.i18n['calendar_selectDate']()
+  );
 
   protected readonly isNative = injectNativePicker(() => (this.inline() ? 'never' : this.native()));
 
@@ -373,18 +380,27 @@ export class JigCalendar extends CalendarTemplates {
   }
 
   protected onKeyDown(event: KeyboardEvent) {
-    // @todo: handle date selection with keys
-
-    // if event is not handled by the listbox, we can handle it here
-    if (event.key === 'Enter' && !this.inline()) {
-      const popover = this._popover();
-      if (!popover) {
-        throw new JigError('calendar', 'popover not found despite inline being false');
-      }
-      popover.toggle();
-      event.stopPropagation();
-      event.preventDefault();
+    if (event.key === 'Enter') {
+      this.toggle();
+    } else if (event.key === 'ArrowDown' && event.altKey) {
+      this.show();
+    } else {
+      return;
     }
+    event.stopPropagation();
+    event.preventDefault();
+  }
+
+  /** The keyboard and assistive technology click without a pointer; the focus then stays on the button. */
+  protected onTriggerClick(event: MouseEvent) {
+    if (event.detail !== 0) return;
+    event.stopPropagation();
+    this.toggle();
+  }
+
+  private toggle() {
+    if (this._popover()?.open()) this.hide();
+    else this.show();
   }
 
   /** The current (possibly partial) text in the mask field, awaiting blur. */

@@ -1,6 +1,7 @@
 export const de = {
   calendar: {
     today: 'Heute',
+    selectDate: 'Datum auswählen',
     selectYear: 'Jahr auswählen',
     selectMonth: 'Monat auswählen',
     selectTime: 'Uhrzeit auswählen',

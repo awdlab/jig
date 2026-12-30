@@ -45,19 +45,24 @@ async function setup(page: Page, kind: 'snackbar' | 'toast', search?: string) {
 
 for (const kind of ['snackbar', 'toast'] as const) {
   test.describe(kind, () => {
-    test('shown before the modal, it stays behind it', async ({ page }) => {
+    test('shown before the modal, it is usable in it and outlives it', async ({ page }) => {
       const { items, host, first, set, showFrom, closeButton } = await setup(page, kind);
       await showFrom('#page-trigger');
-      await expect(items).toHaveCount(1);
+      await showFrom('#page-trigger');
+      await expect(items).toHaveCount(2);
       await set({ first: true });
       await first.expectOpened();
-      await expect(first.wrapper.locator(host.locator)).toHaveCount(0);
+      await expect(first.wrapper.locator(host.locator)).toBeVisible();
 
-      const box = (await closeButton().boundingBox())!;
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-      await first.expectOpened(false);
+      await closeButton().click();
       await expect(items).toHaveCount(1);
+      await first.expectOpened();
+      await page.keyboard.press('F6');
+      await expect(items).toBeFocused();
 
+      await set({});
+      await first.expectOpened(false);
+      await expect(page.locator('dialog').locator(host.locator)).toHaveCount(0);
       await closeButton().click();
       await expect(items).toHaveCount(0);
     });
@@ -145,6 +150,24 @@ for (const [lower, upper] of [
     await expect(items).toHaveCount(0);
   });
 }
+
+test('a snackbar moves on to each modal that opens on top', async ({ page }) => {
+  const { items, host, first, second, set, showFrom, closeButton } = await setup(page, 'snackbar');
+  await showFrom('#page-trigger');
+  await set({ second: true });
+  await second.expectOpened();
+  await expect(second.wrapper.locator(host.locator)).toBeVisible();
+  await set({ first: true, second: true });
+  await first.expectOpened();
+  await expect(first.wrapper.locator(host.locator)).toBeVisible();
+
+  await set({ second: true });
+  await first.expectOpened(false);
+  await expect(second.wrapper.locator(host.locator)).toBeVisible();
+  await closeButton().click();
+  await expect(items).toHaveCount(0);
+  await second.expectOpened();
+});
 
 test('a native modal dialog works too', async ({ page }) => {
   const { items, closeButton } = await setup(page, 'snackbar');

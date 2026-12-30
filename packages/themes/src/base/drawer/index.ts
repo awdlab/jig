@@ -16,6 +16,9 @@ export const drawerStyles = createThemePart({
         &:popover-open {
           display: flex;
         }
+        &[data-auto-height] {
+          max-height: 90dvh;
+        }
       }
       ${c('header')} {
         width: 100%;

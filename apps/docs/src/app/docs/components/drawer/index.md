@@ -18,11 +18,29 @@ A modal drawer opened from a button through the two-way `open` model, with a
 `fullscreen`. `start`/`end` follow the writing direction, so a `start` drawer
 opens from the left in LTR and from the right in RTL. `size` sets the width for
 `start`/`end` drawers and the height for
-top/bottom drawers (default `300px`); it is ignored for `fullscreen`. On small
-viewports (under 600px in either dimension) the drawer automatically falls back
-to `fullscreen` regardless of the requested position.
+top/bottom drawers (default `300px`); it is ignored for `fullscreen`.
 
 {{ demo: Demo_Drawer_Position }}
+
+### Fullscreen on phones
+
+`fullscreen` defaults to `'auto'`: on a compact viewport (narrower or shorter
+than 600px) the drawer fills the screen, whatever its `position` and `size`. Set
+it to `true` to always fill the screen, or `false` to keep the drawer at its edge
+everywhere. Change the default for all drawers in the config:
+
+```ts
+provideJigControls({ defaults: { drawer: { fullscreen: false } } });
+```
+
+### Bottom sheet
+
+With `size="auto"`, a `top` or `bottom` drawer is as high as its content, up to
+90% of the viewport; longer content scrolls. Together with `fullscreen="false"`
+this makes a short sheet that leaves the page visible on phones. To change the
+maximum, set `max-height` on the drawer in your CSS.
+
+{{ demo: Demo_Drawer_Sheet }}
 
 ### Modal vs non-modal
 

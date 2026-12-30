@@ -45,6 +45,8 @@ export const CalendarPage: JigDocsPage = {
       'calendar',
       {
         today: 'Label for the control that jumps the view back to the current date.',
+        selectDate:
+          'Accessible label for the button that opens the popup, and for a popup without a label.',
         selectYear: 'Accessible label for the year selection control.',
         selectMonth: 'Accessible label for the month selection control.',
         selectTime: 'Accessible label for the time field.',
