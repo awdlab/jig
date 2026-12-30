@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { JigTemplate, Platform } from '@awdlab/jig/api/ng';
 import { JigPt, provideSelf } from '@awdlab/jig/base';
+import { JigButton } from '@awdlab/jig/button';
 import { I18n } from '@awdlab/jig/i18n';
 import { JigIcon } from '@awdlab/jig/icon';
 import { JigInput } from '@awdlab/jig/input';
@@ -62,6 +63,7 @@ type MonthItemType = JigItem<{ $: (typeof MONTHS)[number] }, '$'>;
     JigTemplate,
     JigPt,
     JigInput,
+    JigButton,
     JigIcon,
     JigSelect,
     JigPopover,
@@ -378,8 +380,7 @@ export class JigCalendar extends CalendarTemplates {
   }
 
   protected onKeyDown(event: KeyboardEvent) {
-    const onTrigger = this._trigger()?.nativeElement.contains(event.target as Node);
-    if (event.key === 'Enter' || (event.key === ' ' && onTrigger)) {
+    if (event.key === 'Enter') {
       this.toggle();
     } else if (event.key === 'ArrowDown' && event.altKey) {
       this.show();
@@ -390,7 +391,7 @@ export class JigCalendar extends CalendarTemplates {
     event.preventDefault();
   }
 
-  /** Assistive technology clicks without a pointer; the focus then stays on the button. */
+  /** The keyboard and assistive technology click without a pointer; the focus then stays on the button. */
   protected onTriggerClick(event: MouseEvent) {
     if (event.detail !== 0) return;
     event.stopPropagation();

@@ -545,7 +545,7 @@ test('the popup button names the popup and says whether it is open', async ({ pa
     template: `<jig-calendar label="Due date" native="never" />`,
     imports: ['calendar'],
   });
-  const { trigger } = new JigCalendarHarness(page.locator('jig-calendar'));
+  const { triggerButton: trigger } = new JigCalendarHarness(page.locator('jig-calendar'));
   const input = page.getByRole('textbox', { name: 'Due date' });
   const dialog = page.getByRole('dialog', { name: 'Due date' });
 
@@ -596,11 +596,9 @@ for (const state of ['disabled', 'readonly']) {
       template: `<jig-calendar label="Date" native="never" ${state} />`,
       imports: ['calendar'],
     });
-    const { trigger, days } = new JigCalendarHarness(page.locator('jig-calendar'));
-    await expect(trigger).toHaveAttribute('aria-disabled', 'true');
-    await expect(trigger).toHaveAttribute('tabindex', '-1');
-    await trigger.press('Enter');
-    await trigger.evaluate((element: HTMLElement) => element.click());
+    const { triggerButton: trigger, days } = new JigCalendarHarness(page.locator('jig-calendar'));
+    await expect(trigger).toBeDisabled();
+    await page.getByRole('textbox', { name: 'Date' }).press('Enter');
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
     await expect(days).toBeHidden();
   });

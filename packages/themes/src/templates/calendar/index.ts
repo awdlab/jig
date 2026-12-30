@@ -27,6 +27,7 @@ export const calendarControlTemplate = createControlTemplate({
   ],
   dependencies: [
     { class: 'input', template: maskInputControlTemplate },
+    { class: 'trigger', template: buttonControlTemplate },
     { class: 'trigger-icon', template: iconControlTemplate },
     { class: 'popover', template: popoverControlTemplate },
     { class: 'previous', template: buttonControlTemplate },

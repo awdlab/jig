@@ -21,7 +21,10 @@ export class JigCalendarHarness extends JigHarness {
   public readonly daySelected: Locator;
   public readonly dayDisabled: Locator;
   public readonly weekDay: Locator;
+  /** The calendar icon, inside the {@link triggerButton} unless the platform picker is used. */
   public readonly trigger: Locator;
+  /** The button that opens the popup. */
+  public readonly triggerButton: Locator;
   /** The native `date` / `datetime-local` input, present when the calendar uses the platform picker. */
   public readonly native: JigInputHarness;
 
@@ -42,6 +45,7 @@ export class JigCalendarHarness extends JigHarness {
     this.daySelected = locator.locator(this.classes['day-selected']);
     this.dayDisabled = locator.locator(this.classes['day-disabled']);
     this.weekDay = locator.locator(this.classes['week-day']);
+    this.triggerButton = locator.locator(this.classes.trigger['root']);
     this.trigger = locator.locator(this.classes['trigger-icon']['root']);
     this.native = new JigInputHarness(
       locator.locator('input:is([type="date"], [type="datetime-local"])')
