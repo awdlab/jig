@@ -404,6 +404,7 @@ export class JigDialog<
       !this.beforeClose() ||
       this.closeBy() === 'none' ||
       event.defaultPrevented ||
+      (event as KeyboardEvent).isComposing ||
       // A nested dialog or an open popover inside gets Escape first.
       (event.target as Element).closest('dialog') !== element ||
       element.querySelector(':popover-open:not([popover="manual"])')
