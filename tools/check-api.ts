@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import ts from 'typescript';
 
 /**
@@ -78,7 +78,7 @@ function readMembers(file: string): Member[] {
     ts.ScriptTarget.Latest,
     true
   );
-  const folder = relative(CONTROLS, file).split('/')[0]!;
+  const folder = relative(CONTROLS, file).split(sep)[0]!;
   return source.statements.filter(ts.isClassDeclaration).flatMap(cls => {
     if (!isPublic(cls)) return [];
     const decorator =

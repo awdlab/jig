@@ -160,6 +160,12 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
    */
   public readonly hideStart = input(false, { transform: booleanAttribute });
   /**
+   * Whether a new value that differs only in `start` is applied like a start picked in the panel, which can
+   * change the pattern, `until` and the start itself. Turn it off to show such a value as it is.
+   * @default true
+   */
+  public readonly followStart = input(true, { transform: booleanAttribute });
+  /**
    * Whether a rule created from `null` starts with a time ({@link RecurrenceDate} `ZonedDateTime`). Once a
    * value exists, the type of its `start` wins.
    * @default false
@@ -223,7 +229,12 @@ export class JigRecurrenceInput extends ValueControlBase<'recurrenceInput', Recu
       const last = this._lastSeen;
       this._lastSeen = value;
       if (value === last || (value && last && ruleKey(value) === ruleKey(last))) return;
-      if (!value || !last || ruleKey({ ...value, start: last.start }) !== ruleKey(last)) {
+      if (
+        !value ||
+        !last ||
+        !this.followStart() ||
+        ruleKey({ ...value, start: last.start }) !== ruleKey(last)
+      ) {
         this._lastEmitted = null;
         return this._anchor.set(value?.start ?? null);
       }

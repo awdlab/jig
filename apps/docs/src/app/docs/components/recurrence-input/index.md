@@ -37,6 +37,21 @@ start instead of snapping. A host change of only `start`, compared with the last
 control emitted or received, is treated like editing the start. Any other new value, such as
 an imported rule, is never touched.
 
+Editing the start also replaces an `until` before the new start with the new start plus one month;
+the old date does not come back when the start moves back.
+
+Set `[followStart]="false"` to show a host change of only `start` as it is, for example when stored
+rules are reloaded. `valueChange` then fires only for changes made in the panel:
+
+```html
+<jig-recurrence-input
+  [value]="rule()"
+  (valueChange)="save($event)"
+  hideStart
+  [followStart]="false"
+/>
+```
+
 ### Basic Usage
 
 {{ demo: Demo_RecurrenceInput_Base }}
