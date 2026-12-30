@@ -518,6 +518,38 @@ test('host start change reseeds an unedited pattern', async ({ page }) => {
   ]);
 });
 
+test('host start change leaves the rule alone without followStart', async ({ page }) => {
+  const rule = (start: string, until = '2027-02-01') =>
+    evalValue(
+      `({ start: Temporal.PlainDate.from('${start}'), freq: 'monthly', pattern: { byMonthDay: 1 }, end: { until: Temporal.PlainDate.from('${until}') } })`
+    );
+  const { handle, recurrence } = await load(page, {
+    value: rule('2027-01-01'),
+    hideStart: true,
+    followStart: false,
+  });
+  const until = new JigMaskInputHarness(recurrence.until.locator.locator('jig-mask-input'));
+
+  await recurrence.expectPreview(['Fri, Jan 1, 2027', 'Mon, Feb 1, 2027']);
+  await handle.setInputs({ value: rule('2027-04-04') });
+  await recurrence.expectPreview(['Sun, Apr 4, 2027']);
+  await until.expectText('02/01/2027');
+  await handle.setInputs({ value: rule('2027-01-04') });
+  await recurrence.expectPreview(['Mon, Jan 4, 2027', 'Mon, Feb 1, 2027']);
+  await until.expectText('02/01/2027');
+  expect(await handle.getOutputLog()).toEqual({});
+
+  await recurrence.end('never').click();
+  await expectOutput(handle, 'value', [
+    { start: '2027-01-04', freq: 'monthly', pattern: { byMonthDay: 1 } },
+  ]);
+
+  await handle.setInputs({ value: rule('2027-01-01'), followStart: true });
+  await until.expectText('02/01/2027');
+  await handle.setInputs({ value: rule('2027-04-04') });
+  await until.expectText('05/04/2027');
+});
+
 test('never-matching yearly keeps the start', async ({ page }) => {
   const { handle, recurrence } = await load(page, {
     value: evalValue(
