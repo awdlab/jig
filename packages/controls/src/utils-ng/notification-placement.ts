@@ -14,9 +14,8 @@ function topmostModal(): HTMLElement | undefined {
 }
 
 /**
- * Puts a notification region into the topmost modal dialog whenever a notification is added,
- * because a modal makes everything outside itself inert. When that dialog closes or leaves the
- * document, the region moves on to the next open modal or back to its original parent.
+ * Keeps a notification region that has items in the topmost modal dialog, because a modal makes
+ * everything outside itself inert. Without an open modal, the region is in its original parent.
  *
  * @param region The region's root element, a `popover="manual"` while it has items.
  * @param items The notifications shown, oldest first, with ascending ids.
@@ -47,14 +46,15 @@ export function placeInTopmostModal(
       }
     }
     observer?.disconnect();
-    if (modal) {
-      // A dialog removed from the document fires no `close` event, so watch the DOM instead.
-      observer ??= new MutationObserver(() => {
-        if (!modal?.isConnected || !modal.matches(':modal')) {
+    if (modal || items().length > 0) {
+      // A dialog removed from the document keeps its `open` attribute and fires no `close` event.
+      observer ??= new MutationObserver(records => {
+        const toggled = records.some(({ type }) => type === 'attributes');
+        if (toggled || (modal && !modal.matches(':modal'))) {
           place();
         }
       });
-      observer.observe(document, { subtree: true, childList: true, attributeFilter: ['open'] });
+      observer.observe(document, { subtree: true, childList: !!modal, attributeFilter: ['open'] });
     }
   };
 
@@ -63,6 +63,8 @@ export function placeInTopmostModal(
     if (id > newestId) {
       newestId = id;
       place();
+    } else if (id < 0 && !modal) {
+      observer?.disconnect();
     }
   });
   inject(DestroyRef).onDestroy(() => observer?.disconnect());
