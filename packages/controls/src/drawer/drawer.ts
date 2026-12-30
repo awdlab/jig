@@ -12,6 +12,7 @@ import {
   untracked,
 } from '@angular/core';
 import {
+  JIG_CONFIG,
   JigTemplate,
   type Openable,
   Platform,
@@ -23,7 +24,12 @@ import { JigButton } from '@awdlab/jig/button';
 import { JigDefer } from '@awdlab/jig/defer';
 import { I18n } from '@awdlab/jig/i18n';
 import { JigIcon } from '@awdlab/jig/icon';
-import { FocusTrap, generateElementId, OverlayLifecycle } from '@awdlab/jig/utils-ng';
+import {
+  autoBooleanAttribute,
+  FocusTrap,
+  generateElementId,
+  OverlayLifecycle,
+} from '@awdlab/jig/utils-ng';
 import { drawerControlTemplate } from '@awdlab/jig-themes/templates/drawer';
 
 import { DrawerTemplates } from './drawer-templates';
@@ -46,6 +52,7 @@ import type { IconType } from '@awdlab/jig-custom-types';
     '[attr.role]': 'modal() ? "dialog" : "complementary"',
     '[attr.aria-labelledby]': 'header() ? headerId : null',
     '[attr.data-position]': 'position()',
+    '[attr.data-auto-height]': 'autoHeight() ? "" : null',
   },
 })
 export class JigDrawer extends DrawerTemplates implements Openable {
@@ -91,10 +98,21 @@ export class JigDrawer extends DrawerTemplates implements Openable {
    */
   public readonly position = input<'top' | 'end' | 'bottom' | 'start' | 'fullscreen'>('start');
   /**
-   * The width or height of the drawer depending on its position
+   * The width or height of the drawer depending on its position. With `auto`, a drawer at the
+   * top or bottom is as high as its content, up to a maximum of 90% of the viewport.
    * @default 300px
    */
   public readonly size = input<string>('300px');
+  /**
+   * Fills the viewport and ignores {@link size} — `'auto'` only on compact viewports (narrower or shorter than 600px).
+   * Change the default for all drawers with the `defaults.drawer.fullscreen` config.
+   * The {@link position} `'fullscreen'` always fills it.
+   * @default auto
+   */
+  public readonly fullscreen = input<boolean | 'auto', unknown>(
+    inject(JIG_CONFIG).defaults.drawer.fullscreen,
+    { transform: autoBooleanAttribute }
+  );
   /**
    * Header text of the drawer
    */
@@ -114,9 +132,15 @@ export class JigDrawer extends DrawerTemplates implements Openable {
    */
   public readonly cache = input(false, { transform: booleanAttribute });
 
-  protected readonly appliedPosition = computed(() =>
-    this.platform.isCompactViewport() ? 'fullscreen' : this.position()
-  );
+  protected readonly appliedPosition = computed(() => {
+    const fullscreen = this.fullscreen();
+    const fills = fullscreen === 'auto' ? this.platform.isCompactViewport() : fullscreen;
+    return fills ? 'fullscreen' : this.position();
+  });
+  protected readonly autoHeight = computed(() => {
+    const position = this.appliedPosition();
+    return this.size() === 'auto' && (position === 'top' || position === 'bottom');
+  });
 
   private readonly platform = inject(Platform);
   /**

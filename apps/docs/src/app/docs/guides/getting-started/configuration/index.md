@@ -29,6 +29,7 @@ provideJigControls({
     stateStorage: 'localstorage',
     inputField: { showRequiredMarker: false },
     dialog: { fullscreen: 'auto' },
+    drawer: { fullscreen: 'auto' },
     kbd: { keyNames: false },
     tooltip: {/* … */},
   },
@@ -79,6 +80,7 @@ larger page you do not own.
 | `stateStorage`                  | `'localstorage' \| 'sessionstorage' \| 'cookie'` | `'localstorage'` | Default backing store for every control's `storage` config. See [State Persistence](/guides/state-persistence).                                                               |
 | `inputField.showRequiredMarker` | `boolean`                                        | `false`          | Mark the label of every input field whose control is required. Override per field with `[showRequiredMarker]`.                                                                |
 | `dialog.fullscreen`             | `boolean \| 'auto'`                              | `'auto'`         | Whether dialogs fill the screen; `'auto'` does so only on compact viewports. Override per dialog with `[fullscreen]`.                                                         |
+| `drawer.fullscreen`             | `boolean \| 'auto'`                              | `'auto'`         | Whether drawers fill the screen; `'auto'` does so only on compact viewports. Override per drawer with `[fullscreen]`.                                                         |
 | `kbd.keyNames`                  | `boolean`                                        | `false`          | Show shortcuts as key names (`Ctrl Shift A`) instead of glyphs on Windows and Linux, in action buttons and the command palette too. Override per `jig-kbd` with `[keyNames]`. |
 | `tooltip`                       | `TooltipOptions`                                 | see below        | Default options for every `jigTooltip`.                                                                                                                                       |
 

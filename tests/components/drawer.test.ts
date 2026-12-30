@@ -238,3 +238,74 @@ test('lazy and cache decide when the content is rendered, closing comes before c
   await handle.setInputs({ cache: false });
   await expect(content).toHaveCount(0);
 });
+
+test.describe('fullscreen and size', () => {
+  const PHONE = { width: 375, height: 667 };
+  const TEMPLATE = `
+    <jig-drawer
+      header="Sheet"
+      [open]="true"
+      [position]="inputs().position"
+      [size]="inputs().size"
+      [fullscreen]="inputs().fullscreen"
+    ><div [style.height.px]="inputs().contentHeight">Content</div></jig-drawer>`;
+  const INPUTS = { position: 'bottom', size: '200px', fullscreen: 'auto', contentHeight: 100 };
+
+  test('auto fills the screen only on a phone, false never and true always', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    const handle = await loadComponent(
+      page,
+      { template: TEMPLATE, imports: ['drawer'] },
+      { inputs: INPUTS }
+    );
+    const drawer = page.locator('jig-drawer');
+    await expect(drawer).toHaveCSS('height', '667px');
+
+    await handle.setInputs({ ...INPUTS, fullscreen: false });
+    await expect(drawer).toHaveCSS('height', '200px');
+    await expect(drawer).toHaveCSS('bottom', '0px');
+
+    await page.setViewportSize({ width: 1000, height: 800 });
+    await handle.setInputs(INPUTS);
+    await expect(drawer).toHaveCSS('height', '200px');
+
+    await handle.setInputs({ ...INPUTS, fullscreen: true });
+    await expect(drawer).toHaveCSS('height', '800px');
+  });
+
+  test('size auto follows the content up to a maximum and stays at its edge', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    const auto = { ...INPUTS, size: 'auto', fullscreen: false };
+    const handle = await loadComponent(
+      page,
+      { template: TEMPLATE, imports: ['drawer'] },
+      { inputs: auto }
+    );
+    const drawer = page.locator('jig-drawer');
+    const box = () =>
+      drawer.evaluate((el: HTMLElement) => ({
+        top: el.offsetTop,
+        bottom: el.offsetTop + el.offsetHeight,
+        height: el.offsetHeight,
+      }));
+
+    const short = await box();
+    expect(short.height).toBeGreaterThan(100);
+    expect(short.height).toBeLessThan(300);
+    expect(short.bottom).toBe(PHONE.height);
+
+    await handle.setInputs({ ...auto, contentHeight: 150 });
+    await expect.poll(async () => (await box()).height).toBe(short.height + 50);
+
+    await handle.setInputs({ ...auto, position: 'top' });
+    await expect.poll(box).toEqual({ top: 0, bottom: short.height, height: short.height });
+
+    await handle.setInputs({ ...auto, contentHeight: 2000 });
+    await expect.poll(async () => (await box()).height).toBe(Math.round(PHONE.height * 0.9));
+    expect((await box()).bottom).toBe(PHONE.height);
+    expect(await drawer.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+
+    await handle.setInputs({ ...auto, contentHeight: 2000, fullscreen: true });
+    await expect(drawer).toHaveCSS('height', '667px');
+  });
+});
