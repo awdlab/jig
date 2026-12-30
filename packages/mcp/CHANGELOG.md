@@ -1,5 +1,9 @@
 # Changelog
 
+## @awdlab/jig-mcp 0.0.9 (2026-12-30)
+
+- **Recurrence input: `[followStart]="false"` leaves the rule alone when the app changes the start.** By default, a new value that differs only in `start` is still applied like a start picked in the panel, which can change the pattern, the end date and the start itself. With the option off, the value is shown as it is and `valueChange` fires only for changes made in the panel.
+
 ## @awdlab/jig-mcp 0.0.8 (2026-12-27)
 
 - **Shared code for twin controls.** Filter field and filter builder, toast and snackbar, and the table's header and body cells use one implementation for what they have in common. Unused internal helpers are gone.

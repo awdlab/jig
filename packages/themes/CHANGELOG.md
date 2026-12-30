@@ -1,5 +1,10 @@
 # Changelog
 
+## @awdlab/jig-themes 0.0.16 (2026-12-30)
+
+- **The calendar tells screen readers about its popup.** The calendar icon now sits in a named button, which is a tab stop after the input, and says whether the popup is open. The popup is a dialog with a name. `Alt+ArrowDown` opens it from the field, and `Enter` no longer opens it while the calendar is readonly. Custom languages can translate the new key `calendar.selectDate`.
+- **Drawers can stay at their edge on phones and follow the height of their content.** New `fullscreen` input on `jig-drawer`: `'auto'` (default, as before) fills the screen on compact viewports, `true` always, `false` never. Change the default for all drawers with `provideJigControls({ defaults: { drawer: { fullscreen: false } } })`. With `size="auto"`, a drawer at the top or bottom is as high as its content, up to 90% of the viewport.
+
 ## @awdlab/jig-themes 0.0.15 (2026-12-27)
 
 - **Buttons grow when their label wraps.** The control height is now a minimum instead of a fixed height, so a label on two or three lines stays inside the button. Buttons with one line and icon buttons look the same as before. If you set a smaller `height` on a button in your own CSS, set `min-height` as well.

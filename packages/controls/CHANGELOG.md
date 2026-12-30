@@ -1,5 +1,13 @@
 # Changelog
 
+## @awdlab/jig 0.0.20 (2026-12-30)
+
+- **The calendar tells screen readers about its popup.** The calendar icon now sits in a named button, which is a tab stop after the input, and says whether the popup is open. The popup is a dialog with a name. `Alt+ArrowDown` opens it from the field, and `Enter` no longer opens it while the calendar is readonly. Custom languages can translate the new key `calendar.selectDate`.
+- **Dialog: refuse or delay a close with `beforeClose`.** The function is asked before Escape, the close button or a click outside closes the dialog. Return `false` to keep it open, or a promise to ask "Discard changes?" first. A dialog with it always opens as a modal. It also works with `createDialog`.
+- **Drawers can stay at their edge on phones and follow the height of their content.** New `fullscreen` input on `jig-drawer`: `'auto'` (default, as before) fills the screen on compact viewports, `true` always, `false` never. Change the default for all drawers with `provideJigControls({ defaults: { drawer: { fullscreen: false } } })`. With `size="auto"`, a drawer at the top or bottom is as high as its content, up to 90% of the viewport.
+- **Snackbars and toasts stay usable when a modal dialog opens after them.** A message that is already on screen moves in front of a modal dialog that opens later, also of one that opens on top of another, instead of staying inert behind it.
+- **Recurrence input: `[followStart]="false"` leaves the rule alone when the app changes the start.** By default, a new value that differs only in `start` is still applied like a start picked in the panel, which can change the pattern, the end date and the start itself. With the option off, the value is shown as it is and `valueChange` fires only for changes made in the panel.
+
 ## @awdlab/jig 0.0.19 (2026-12-27)
 
 - **Board: screen readers hear that Enter opens a card.** The card's description now mentions Enter, also in `readonly` mode, where a card had no description. **If you supply your own translations:** add the new key `board.openInstructions`.
