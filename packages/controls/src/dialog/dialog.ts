@@ -32,7 +32,7 @@ import { JigMovable, JigResizable } from '@awdlab/jig/directives';
 import { I18n } from '@awdlab/jig/i18n';
 import { JigIcon } from '@awdlab/jig/icon';
 import { JigKeyboardShortcut } from '@awdlab/jig/kbd';
-import { generateElementId, OverlayLifecycle } from '@awdlab/jig/utils-ng';
+import { autoBooleanAttribute, generateElementId, OverlayLifecycle } from '@awdlab/jig/utils-ng';
 import { dialogControlTemplate } from '@awdlab/jig-themes/templates/dialog';
 
 import { DialogTemplates } from './dialog-templates';
@@ -40,11 +40,6 @@ import { PromptDialogBase } from './prompt-dialog-base';
 
 import type { DialogRole, DialogSize } from './types';
 import type { JigActionButtonConfig } from '@awdlab/jig/api';
-
-/** Maps `''`/`'true'` to `true` and `'false'` to `false`, keeping `'auto'`. */
-function fullscreenAttribute(value: unknown): boolean | 'auto' {
-  return value === 'auto' ? 'auto' : booleanAttribute(value);
-}
 
 type TypedContent = {
   template?: TemplateRef<unknown>;
@@ -167,7 +162,7 @@ export class JigDialog<
    */
   public readonly fullscreen = input<boolean | 'auto', unknown>(
     inject(JIG_CONFIG).defaults.dialog.fullscreen,
-    { transform: fullscreenAttribute }
+    { transform: autoBooleanAttribute }
   );
   /**
    * Action buttons to be displayed in the footer of the dialog.

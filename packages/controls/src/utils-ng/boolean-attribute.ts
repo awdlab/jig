@@ -7,3 +7,8 @@ import { booleanAttribute } from '@angular/core';
 export function optionalBooleanAttribute(value: unknown): boolean | undefined {
   return value == null ? undefined : booleanAttribute(value);
 }
+
+/** `booleanAttribute` that keeps `'auto'`. */
+export function autoBooleanAttribute(value: unknown): boolean | 'auto' {
+  return value === 'auto' ? 'auto' : booleanAttribute(value);
+}
