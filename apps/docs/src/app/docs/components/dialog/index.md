@@ -44,9 +44,10 @@ promise to decide later, for example after a "Discard changes?" question. Until 
 resolves, the dialog stays open and ignores further attempts to close it.
 
 Closing from your code, by setting `open` to `false` or calling `hide()`, does not ask. That
-includes your own footer buttons. For a non-modal dialog, set `beforeClose` before it opens.
-On some platforms the browser can force a modal dialog to close, such as with a repeated back
-gesture on Android; `beforeClose` cannot stop that.
+includes your own footer buttons. A dialog with `beforeClose` always opens as a modal, even
+when `modal` is `false`, because the browser closes a non-modal one without asking. In rare
+cases the browser forces a modal to close as well, such as with a repeated back gesture on
+Android.
 
 {{ demo: Demo_Dialog_BeforeClose }}
 
