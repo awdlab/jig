@@ -116,6 +116,57 @@ export function stepAnchor(
   return anchor.add({ [unit]: direction });
 }
 
+/** The agenda's pages count from `origin`, as it can start on any day. */
+export interface AgendaPages {
+  origin: Temporal.PlainDate;
+  days: number;
+}
+
+/** Pages of days, weeks and months count from here. */
+const firstPage = () => new Temporal.PlainDate(0, 1, 1);
+
+/** The number of the page of `view` that shows `anchor`; one {@link stepAnchor} later is the next number. */
+export function pageIndex(
+  view: PlannerView,
+  anchor: Temporal.PlainDate,
+  firstDay: number,
+  agenda: AgendaPages
+): number {
+  switch (view) {
+    case 'agenda':
+      return Math.floor(dayDiff(agenda.origin, anchor) / agenda.days);
+    case 'day':
+      return dayDiff(firstPage(), anchor);
+    case 'week':
+      return Math.floor(dayDiff(firstPage(), startOfWeek(anchor, firstDay)) / 7);
+    case 'month':
+      return anchor.year * 12 + anchor.month - 1;
+    case 'year':
+      return anchor.year;
+  }
+}
+
+/** The first day that page `index` of `view` is about; the reverse of {@link pageIndex}. */
+export function pageAnchor(
+  view: PlannerView,
+  index: number,
+  firstDay: number,
+  agenda: AgendaPages
+): Temporal.PlainDate {
+  switch (view) {
+    case 'agenda':
+      return agenda.origin.add({ days: index * agenda.days });
+    case 'day':
+      return firstPage().add({ days: index });
+    case 'week':
+      return startOfWeek(firstPage().add({ days: index * 7 + 6 }), firstDay);
+    case 'month':
+      return firstPage().add({ months: index });
+    case 'year':
+      return firstPage().add({ years: index });
+  }
+}
+
 /** Midnight of `date` in `timeZone`; on a day that starts with a DST gap, the first valid instant. */
 export function startOfDay(date: Temporal.PlainDate, timeZone: string): Temporal.ZonedDateTime {
   return date.toZonedDateTime({ timeZone });

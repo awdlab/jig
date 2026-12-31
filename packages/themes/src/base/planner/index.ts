@@ -259,7 +259,7 @@ export const plannerStyles = createThemePart({
         pointer-events: none;
       }
 
-      /* Month view */
+      /* Pages, with swipe on */
       ${d('swipe-view')} {
         --jig-swipe-view-duration: var(--jig-planner-swipe-duration);
         --jig-swipe-view-easing: var(--jig-planner-swipe-easing);
@@ -269,11 +269,13 @@ export const plannerStyles = createThemePart({
       ${d('swipe-view', 'page')} {
         display: flex;
         flex-direction: column;
-        /* touch-action stops at scroll containers, so the month needs its own */
-        ${c('month')} {
+        /* touch-action stops at scroll containers, so these views need their own */
+        ${c('month')}, ${c('agenda')}, ${c('year')} {
           touch-action: pan-y pinch-zoom;
         }
       }
+
+      /* Month view */
       ${c('month')} {
         flex: 1 1 auto;
         min-height: 0;

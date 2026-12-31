@@ -13,381 +13,21 @@
   </span>
 }
 
-@switch (view()) {
-  @case ('month') {
-    @if (canSwipe()) {
-      <jig-swipe-view
-        [ptInt]="this"
-        [ptDep]="'swipe-view'"
-        [content]="monthTemplate"
-        [index]="monthIndex()"
-        (indexChange)="pageMonth($event)"
-        [disabled]="!!draggingMode()"
-      />
-    } @else {
-      <ng-container
-        *ngTemplateOutlet="monthTemplate; context: { $implicit: monthIndex(), state: 'active' }"
-      />
-    }
+@if (canSwipe()) {
+  @for (shownView of [view()]; track shownView) {
+    <jig-swipe-view
+      [ptInt]="this"
+      [ptDep]="'swipe-view'"
+      [content]="viewTemplate"
+      [index]="pageIndex()"
+      (indexChange)="pageTo($event)"
+      [disabled]="!!draggingMode()"
+    />
   }
-  @case ('agenda') {
-    <div [class]="theme.class('agenda')" role="group" data-agenda [attr.aria-label]="regionLabel()">
-      @for (day of agendaList(); track day.key) {
-        <section [class]="theme.class('agenda-day')" [attr.data-today]="day.today ? '' : null">
-          <button
-            type="button"
-            [class]="theme.class('agenda-date')"
-            [attr.data-day]="day.key"
-            [attr.aria-current]="day.today ? 'date' : null"
-            (click)="onDayClick(day.date, $event)"
-          >
-            @if (day.parts.before; as before) {
-              <span [class]="theme.class('agenda-caption')">{{ before }}</span>
-            }
-            &ngsp;<span [class]="theme.class('agenda-day-number')">{{ day.parts.day }}</span>&ngsp;
-            @if (day.parts.after; as after) {
-              <span [class]="theme.class('agenda-caption')">{{ after }}</span>
-            }
-          </button>
-          <div [class]="theme.class('agenda-items')" role="list">
-            @for (row of day.rows; track row.key) {
-              <div [class]="theme.class('agenda-row')" role="listitem">
-                <span [class]="theme.class('agenda-time')" aria-hidden="true">{{ row.time }}</span>
-                <ng-container
-                  *ngTemplateOutlet="itemTemplate; context: { $implicit: row.view, style: null }"
-                ></ng-container>
-              </div>
-            }
-          </div>
-        </section>
-      } @empty {
-        <p [class]="theme.class('agenda-empty')">{{ i18n['planner_noItems']() }}</p>
-      }
-    </div>
-  }
-  @case ('year') {
-    <div [class]="theme.class('year')" role="group" [attr.aria-label]="regionLabel()">
-      @for (month of yearMonths(); track month.key) {
-        <section [class]="theme.class('year-month')">
-          <button
-            type="button"
-            [class]="theme.class('year-month-title')"
-            (click)="onMonthTitleClick(month.date)"
-          >
-            {{ month.title }}
-          </button>
-          <div [class]="theme.class('year-grid')" role="grid" [attr.aria-label]="month.title">
-            <div role="row" style="display: contents">
-              @for (weekday of yearWeekdays(); track weekday.key) {
-                <div
-                  [class]="theme.class('year-weekday')"
-                  role="columnheader"
-                  [attr.aria-label]="weekday.long"
-                >
-                  {{ weekday.short }}
-                </div>
-              }
-            </div>
-            @for (week of month.weeks; track week.key) {
-              <div role="row" style="display: contents">
-                @for (day of week.days; track day.key) {
-                  @if (day.date; as date) {
-                    <button
-                      type="button"
-                      [class]="theme.class('year-day')"
-                      role="gridcell"
-                      [attr.data-day]="day.key"
-                      [attr.data-today]="day.today ? '' : null"
-                      [attr.data-has-items]="day.count ? '' : null"
-                      [attr.data-overflow]="day.overflow ? '' : null"
-                      [attr.aria-label]="day.label"
-                      [attr.title]="day.count ? day.label : null"
-                      [attr.aria-current]="day.today ? 'date' : null"
-                      [attr.tabindex]="date.equals(activeDate()) ? 0 : -1"
-                      (click)="onDayClick(date, $event)"
-                      (keydown)="onDayKeydown($event, date)"
-                      (focus)="focusedDate.set(date)"
-                    >
-                      <span [class]="theme.class('year-day-number')">{{ day.dayNumber }}</span>
-                      @if (day.dots.length) {
-                        <span [class]="theme.class('year-dots')" aria-hidden="true">
-                          @for (dot of day.dots; track dot.key) {
-                            <span
-                              [class]="theme.class('year-dot') + ' ' + dot.classes"
-                              [style.--jig-planner-color]="dot.color"
-                            ></span>
-                          }
-                        </span>
-                      }
-                    </button>
-                  } @else {
-                    <span
-                      [class]="theme.class('year-day')"
-                      data-other-month
-                      aria-hidden="true"
-                    ></span>
-                  }
-                }
-              </div>
-            }
-          </div>
-        </section>
-      }
-    </div>
-  }
-  @default {
-    <div
-      #timeScroller
-      [class]="theme.class('time-grid')"
-      [style]="columnTemplate()"
-      [style.--_planner-head-height.px]="headSize().height"
-      [attr.data-scrolls-sideways]="scrollsSideways() ? '' : null"
-      role="group"
-      [attr.aria-label]="regionLabel()"
-    >
-      <div #timeHead [class]="theme.class('time-head')" data-time-head>
-        <ng-container *ngTemplateOutlet="gutterSizer" />
-        <div [class]="theme.class('corner')" aria-hidden="true"></div>
-        @for (header of dayHeaders(); track header.key) {
-          <div [style.grid-column]="header.gridColumn" style="grid-row: 1; min-width: 0">
-            @if (dayHeaderTemplate(); as template) {
-              <ng-container
-                *ngTemplateOutlet="
-                  template;
-                  context: { $implicit: header.date, today: header.today, weekday: header.weekday }
-                "
-              ></ng-container>
-            } @else {
-              <button
-                type="button"
-                [class]="theme.class('day-header')"
-                style="width: 100%"
-                [attr.data-today]="header.today ? '' : null"
-                [attr.aria-current]="header.today ? 'date' : null"
-                (click)="onDayClick(header.date, $event)"
-              >
-                <span [class]="theme.class('day-header-weekday')">{{ header.weekday }}</span>&ngsp;
-                <span [class]="theme.class('day-header-date')">{{ header.dayNumber }}</span>
-                <span [class]="theme.class('sr-only')">, {{ header.label }}</span>
-              </button>
-            }
-            @if (header.calendars.length) {
-              <div [class]="theme.class('calendar-headers')">
-                @for (entry of header.calendars; track entry.calendar.id) {
-                  <span
-                    [class]="theme.class('calendar-header') + ' ' + entry.classes"
-                    [style.--jig-planner-color]="entry.color"
-                  >
-                    <span [class]="theme.class('calendar-swatch')" aria-hidden="true"></span>
-                    {{ entry.calendar.name }}
-                  </span>
-                }
-              </div>
-            }
-          </div>
-        }
-        <div [class]="theme.class('all-day-label')">{{ i18n['planner_allDay']() }}</div>
-        <div
-          [class]="theme.class('all-day-body')"
-          data-all-day-body
-          [style.--_planner-lanes]="allDayLayout().lanes || 1"
-        >
-          @for (column of columns(); track $index) {
-            <div
-              [class]="theme.class('all-day-cell')"
-              role="button"
-              [style.grid-column]="$index + 1"
-              [attr.data-day]="column.date.toString()"
-              [attr.data-calendar]="column.calendarId ?? null"
-              [attr.data-calendar-start]="
-                column.calendarId
-                  ? $index === 0 || !columns()[$index - 1]?.date?.equals(column.date)
-                  : null
-              "
-              [attr.aria-label]="i18n['planner_allDay']() + ', ' + columnLabels()[$index]"
-              [attr.tabindex]="
-                column.date.equals(activeDate()) &&
-                (!column.calendarId || column.calendarId === columns()[0]?.calendarId)
-                  ? 0
-                  : -1
-              "
-              (keydown)="onDayKeydown($event, column.date, column.calendarId)"
-              (focus)="focusedDate.set(column.date)"
-            ></div>
-          }
-          @for (selection of daySelectionBars(); track selection.key) {
-            <div
-              [class]="theme.class('selection')"
-              [style.grid-column]="selection.start + 1 + ' / ' + (selection.end + 1)"
-              [attr.data-invalid]="selection.invalid ? '' : null"
-            ></div>
-          }
-          @for (bar of allDayLayout().bars; track bar.key) {
-            <ng-container
-              *ngTemplateOutlet="
-                itemTemplate;
-                context: {
-                  $implicit: bar,
-                  style: {
-                    'grid-column': bar.bar.start + 1 + ' / ' + (bar.bar.end + 1),
-                    'grid-row': bar.bar.lane + 1,
-                  },
-                  ghost: false,
-                  invalid: false,
-                }
-              "
-            ></ng-container>
-          }
-          @for (ghost of ghostBars(); track ghost.key) {
-            <ng-container
-              *ngTemplateOutlet="
-                itemTemplate;
-                context: {
-                  $implicit: ghost,
-                  style: {
-                    'grid-column': ghost.bar.start + 1 + ' / ' + (ghost.bar.end + 1),
-                    'grid-row': 1,
-                  },
-                  ghost: true,
-                  invalid: ghost.invalid,
-                }
-              "
-            ></ng-container>
-          }
-          @for (column of columns(); track $index) {
-            @if (allDayLayout().hidden[$index]; as hidden) {
-              <button
-                #more
-                type="button"
-                aria-haspopup="dialog"
-                [attr.aria-expanded]="morePopover.open() && moreAnchor() === more"
-                [class]="theme.class('month-more')"
-                [style.grid-column]="$index + 1"
-                [style.grid-row]="allDayLayout().lanes"
-                [attr.aria-label]="moreLabel(hidden) + ', ' + columnLabels()[$index]"
-                (click)="openMore(column.date, $event, column.calendarId)"
-              >
-                {{ moreLabel(hidden) }}
-              </button>
-            }
-          }
-        </div>
-      </div>
-
-      <div [class]="theme.class('time-body')" data-time-body>
-        <ng-container *ngTemplateOutlet="gutterSizer" />
-        <div [class]="theme.class('time-gutter')" aria-hidden="true">
-          @for (hour of hourLabels(); track hour.key) {
-            <span [class]="theme.class('time-label')" [style.top.%]="hour.top">{{
-              hour.label
-            }}</span>
-          }
-        </div>
-        @for (column of timeColumns(); track column.key) {
-          <div
-            [class]="theme.class('day-column')"
-            role="group"
-            [style.grid-column]="column.index + 2"
-            [attr.data-time-col]="column.index"
-            [attr.data-today]="column.today ? '' : null"
-            [attr.data-calendar]="column.column.calendarId ?? null"
-            [attr.data-calendar-start]="column.column.calendarId ? column.dayStart : null"
-            [attr.aria-label]="columnLabels()[column.index]"
-          >
-            @for (decoration of column.decorations; track decoration.key) {
-              <div
-                [class]="theme.class('decoration')"
-                [attr.data-decoration]="decoration.decoration.kind"
-                [style.top.%]="decoration.top"
-                [style.height.%]="decoration.height"
-                aria-hidden="true"
-              >
-                @if (decorationTemplateFor()(decoration.decoration.kind); as template) {
-                  <ng-container
-                    *ngTemplateOutlet="template; context: { $implicit: decoration.decoration }"
-                  ></ng-container>
-                } @else {
-                  {{ decoration.decoration.label }}
-                }
-              </div>
-            }
-            @for (slot of slots(); track slot.minute) {
-              <!-- A slot the clocks skip has no name; it only keeps its place. -->
-              @let label = slotLabel(column.index, slot.minute);
-              <div
-                [class]="theme.class('slot')"
-                [attr.role]="label ? 'button' : null"
-                [attr.aria-hidden]="label ? null : 'true'"
-                [attr.data-slot]="slot.minute"
-                [attr.data-hour-start]="slot.hourStart ? '' : null"
-                [attr.tabindex]="
-                  !label
-                    ? null
-                    : activeSlot().column === column.index && activeSlot().minute === slot.minute
-                      ? 0
-                      : -1
-                "
-                [attr.aria-label]="label || null"
-                (keydown)="onSlotKeydown($event, column.index, slot.minute)"
-                (focus)="focusedSlot.set({ column: column.index, minute: slot.minute })"
-              ></div>
-            }
-            @if (selection(); as selection) {
-              @if (selection.area === 'time') {
-                @for (segment of selection.segments; track segment.column; let first = $first) {
-                  @if (segment.column === column.index) {
-                    <div
-                      [class]="theme.class('selection')"
-                      [style.top.%]="segment.top"
-                      [style.height.%]="segment.height"
-                      [attr.data-invalid]="selection.invalid ? '' : null"
-                    >
-                      {{ first ? selection.label : '' }}
-                    </div>
-                  }
-                }
-              }
-            }
-            @for (item of column.items; track item.key) {
-              <ng-container
-                *ngTemplateOutlet="
-                  itemTemplate;
-                  context: {
-                    $implicit: item,
-                    style: timedStyle(item.box),
-                    ghost: false,
-                    invalid: false,
-                  }
-                "
-              ></ng-container>
-            }
-            @for (ghost of ghostTimed(); track ghost.key) {
-              @if (ghost.box.column === column.index) {
-                <ng-container
-                  *ngTemplateOutlet="
-                    itemTemplate;
-                    context: {
-                      $implicit: ghost,
-                      style: timedStyle(ghost.box),
-                      ghost: true,
-                      invalid: ghost.invalid,
-                    }
-                  "
-                ></ng-container>
-              }
-            }
-            @if (column.today && nowTop() !== null) {
-              <div
-                [class]="theme.class('now-line')"
-                [style.top.%]="nowTop()"
-                aria-hidden="true"
-              ></div>
-            }
-          </div>
-        }
-      </div>
-    </div>
-  }
+} @else {
+  <ng-container
+    *ngTemplateOutlet="viewTemplate; context: { $implicit: pageIndex(), state: 'active' }"
+  />
 }
 
 <jig-popover
@@ -537,128 +177,507 @@
   </span>
 </ng-template>
 
-<ng-template #monthTemplate [jigTemplate]="swipeViewTypes.content" let-index let-state="state">
-  @let pane = monthPaneOf(index);
-  @let shown = index === monthIndex();
-  <div
-    #monthView
-    [attr.data-month]="index"
-    [class]="theme.class('month')"
-    role="group"
-    [attr.aria-label]="regionLabel()"
-    [style.--_planner-columns]="monthWeekdays().length"
-    [attr.data-week-numbers]="weekNumbers() ? '' : null"
-  >
-    <div [class]="theme.class('month-head')" aria-hidden="true">
-      @for (weekday of monthWeekdays(); track weekday.key) {
-        <div [class]="theme.class('month-weekday')">{{ weekday.short }}</div>
-      }
-    </div>
-    @for (
-      week of state === 'active' || swipe() !== 'grid' ? pane.weeks() : pane.emptyWeeks();
-      track week.key
-    ) {
+<ng-template #viewTemplate [jigTemplate]="swipeViewTypes.content" let-index let-state="state">
+  @let pane = paneOf(index);
+  @let items = state === 'active' || swipe() !== 'grid' ? pane.items : pane.noItems;
+  @let shown = index === pageIndex();
+  @switch (view()) {
+    @case ('month') {
       <div
-        [class]="theme.class('month-week')"
-        [attr.data-month-week]="week.index"
-        [style.--_planner-lanes]="week.lanes || 1"
+        #monthView
+        [attr.data-page]="index"
+        [class]="theme.class('month')"
+        role="group"
+        [attr.aria-label]="regionLabel()"
+        [style.--_planner-columns]="monthWeekdays().length"
+        [attr.data-week-numbers]="weekNumbers() ? '' : null"
       >
-        @if (weekNumbers()) {
-          <span [class]="theme.class('month-week-number')"
-            ><span [ptInt]="this" [ptClass]="'sr-only'">{{ week.weekNumberLabel }}</span
-            ><span aria-hidden="true">{{ week.weekNumber }}</span></span
-          >
-        }
-        @for (day of week.days; track day.key) {
+        <div [class]="theme.class('month-head')" aria-hidden="true">
+          @for (weekday of monthWeekdays(); track weekday.key) {
+            <div [class]="theme.class('month-weekday')">{{ weekday.short }}</div>
+          }
+        </div>
+        @for (week of items.weeks(); track week.key) {
           <div
-            [class]="theme.class('month-day')"
-            role="button"
-            [style.grid-column]="day.column + 1"
-            [attr.data-day]="day.key"
-            [attr.data-today]="day.today ? '' : null"
-            [attr.data-other-month]="day.otherMonth ? '' : null"
-            [attr.aria-label]="day.label"
-            [attr.aria-current]="day.today ? 'date' : null"
-            [attr.tabindex]="day.date.equals(activeDate()) ? 0 : -1"
-            (keydown)="onDayKeydown($event, day.date)"
-            (focus)="focusedDate.set(day.date)"
-          ></div>
-        }
-        @for (day of week.days; track day.key) {
-          <button
-            type="button"
-            [class]="theme.class('month-day-number')"
-            tabindex="-1"
-            aria-hidden="true"
-            [style.grid-column]="day.column + 1"
-            [attr.data-today]="day.today ? '' : null"
-            [attr.data-other-month]="day.otherMonth ? '' : null"
-            (click)="onDayClick(day.date, $event)"
+            [class]="theme.class('month-week')"
+            [attr.data-month-week]="week.index"
+            [style.--_planner-lanes]="week.lanes || 1"
           >
-            {{ day.dayNumber }}
-          </button>
-        }
-        @for (selection of daySelectionBars(); track selection.key) {
-          @if (shown && selection.week === week.index) {
-            <div
-              [class]="theme.class('selection')"
-              [style.grid-column]="selection.start + 1 + ' / ' + (selection.end + 1)"
-              [attr.data-invalid]="selection.invalid ? '' : null"
-            ></div>
-          }
-        }
-        @for (bar of week.bars; track bar.key) {
-          <ng-container
-            *ngTemplateOutlet="
-              itemTemplate;
-              context: {
-                $implicit: bar,
-                style: {
-                  'grid-column': bar.bar.start + 1 + ' / ' + (bar.bar.end + 1),
-                  'grid-row': bar.bar.lane + 2,
-                },
-                ghost: false,
-                invalid: false,
+            @if (weekNumbers()) {
+              <span [class]="theme.class('month-week-number')"
+                ><span [ptInt]="this" [ptClass]="'sr-only'">{{ week.weekNumberLabel }}</span
+                ><span aria-hidden="true">{{ week.weekNumber }}</span></span
+              >
+            }
+            @for (day of week.days; track day.key) {
+              <div
+                [class]="theme.class('month-day')"
+                role="button"
+                [style.grid-column]="day.column + 1"
+                [attr.data-day]="day.key"
+                [attr.data-today]="day.today ? '' : null"
+                [attr.data-other-month]="day.otherMonth ? '' : null"
+                [attr.aria-label]="day.label"
+                [attr.aria-current]="day.today ? 'date' : null"
+                [attr.tabindex]="day.date.equals(activeDate()) ? 0 : -1"
+                (keydown)="onDayKeydown($event, day.date)"
+                (focus)="focusedDate.set(day.date)"
+              ></div>
+            }
+            @for (day of week.days; track day.key) {
+              <button
+                type="button"
+                [class]="theme.class('month-day-number')"
+                tabindex="-1"
+                aria-hidden="true"
+                [style.grid-column]="day.column + 1"
+                [attr.data-today]="day.today ? '' : null"
+                [attr.data-other-month]="day.otherMonth ? '' : null"
+                (click)="onDayClick(day.date, $event)"
+              >
+                {{ day.dayNumber }}
+              </button>
+            }
+            @for (selection of daySelectionBars(); track selection.key) {
+              @if (shown && selection.week === week.index) {
+                <div
+                  [class]="theme.class('selection')"
+                  [style.grid-column]="selection.start + 1 + ' / ' + (selection.end + 1)"
+                  [attr.data-invalid]="selection.invalid ? '' : null"
+                ></div>
               }
-            "
-          ></ng-container>
+            }
+            @for (bar of week.bars; track bar.key) {
+              <ng-container
+                *ngTemplateOutlet="
+                  itemTemplate;
+                  context: {
+                    $implicit: bar,
+                    style: {
+                      'grid-column': bar.bar.start + 1 + ' / ' + (bar.bar.end + 1),
+                      'grid-row': bar.bar.lane + 2,
+                    },
+                    ghost: false,
+                    invalid: false,
+                  }
+                "
+              ></ng-container>
+            }
+            @for (ghost of ghostBars(); track ghost.key) {
+              @if (shown && ghost.week === week.index) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    itemTemplate;
+                    context: {
+                      $implicit: ghost,
+                      style: {
+                        'grid-column': ghost.bar.start + 1 + ' / ' + (ghost.bar.end + 1),
+                        'grid-row': 2,
+                      },
+                      ghost: true,
+                      invalid: ghost.invalid,
+                    }
+                  "
+                ></ng-container>
+              }
+            }
+            @for (day of week.days; track day.key) {
+              @if (day.hidden) {
+                <button
+                  #more
+                  type="button"
+                  aria-haspopup="dialog"
+                  [attr.aria-expanded]="morePopover.open() && moreAnchor() === more"
+                  [class]="theme.class('month-more')"
+                  [style.grid-column]="day.column + 1"
+                  [style.grid-row]="week.lanes + 1"
+                  [attr.aria-label]="moreLabel(day.hidden) + ', ' + day.label"
+                  (click)="openMore(day.date, $event)"
+                >
+                  {{ moreLabel(day.hidden) }}
+                </button>
+              }
+            }
+          </div>
         }
-        @for (ghost of ghostBars(); track ghost.key) {
-          @if (shown && ghost.week === week.index) {
-            <ng-container
-              *ngTemplateOutlet="
-                itemTemplate;
-                context: {
-                  $implicit: ghost,
-                  style: {
-                    'grid-column': ghost.bar.start + 1 + ' / ' + (ghost.bar.end + 1),
-                    'grid-row': 2,
-                  },
-                  ghost: true,
-                  invalid: ghost.invalid,
-                }
-              "
-            ></ng-container>
-          }
-        }
-        @for (day of week.days; track day.key) {
-          @if (day.hidden) {
+      </div>
+    }
+    @case ('agenda') {
+      <div
+        [class]="theme.class('agenda')"
+        role="group"
+        data-agenda
+        [attr.aria-label]="regionLabel()"
+      >
+        @for (day of items.agenda(); track day.key) {
+          <section [class]="theme.class('agenda-day')" [attr.data-today]="day.today ? '' : null">
             <button
-              #more
               type="button"
-              aria-haspopup="dialog"
-              [attr.aria-expanded]="morePopover.open() && moreAnchor() === more"
-              [class]="theme.class('month-more')"
-              [style.grid-column]="day.column + 1"
-              [style.grid-row]="week.lanes + 1"
-              [attr.aria-label]="moreLabel(day.hidden) + ', ' + day.label"
-              (click)="openMore(day.date, $event)"
+              [class]="theme.class('agenda-date')"
+              [attr.data-day]="day.key"
+              [attr.aria-current]="day.today ? 'date' : null"
+              (click)="onDayClick(day.date, $event)"
             >
-              {{ moreLabel(day.hidden) }}
+              @if (day.parts.before; as before) {
+                <span [class]="theme.class('agenda-caption')">{{ before }}</span>
+              }
+              &ngsp;<span [class]="theme.class('agenda-day-number')">{{ day.parts.day }}</span
+              >&ngsp;
+              @if (day.parts.after; as after) {
+                <span [class]="theme.class('agenda-caption')">{{ after }}</span>
+              }
             </button>
+            <div [class]="theme.class('agenda-items')" role="list">
+              @for (row of day.rows; track row.key) {
+                <div [class]="theme.class('agenda-row')" role="listitem">
+                  <span [class]="theme.class('agenda-time')" aria-hidden="true">{{
+                    row.time
+                  }}</span>
+                  <ng-container
+                    *ngTemplateOutlet="itemTemplate; context: { $implicit: row.view, style: null }"
+                  ></ng-container>
+                </div>
+              }
+            </div>
+          </section>
+        } @empty {
+          @if (items === pane.items) {
+            <p [class]="theme.class('agenda-empty')">{{ i18n['planner_noItems']() }}</p>
           }
         }
       </div>
     }
-  </div>
+    @case ('year') {
+      <div [class]="theme.class('year')" role="group" [attr.aria-label]="regionLabel()">
+        @for (month of items.yearMonths(); track month.key) {
+          <section [class]="theme.class('year-month')">
+            <button
+              type="button"
+              [class]="theme.class('year-month-title')"
+              (click)="onMonthTitleClick(month.date)"
+            >
+              {{ month.title }}
+            </button>
+            <div [class]="theme.class('year-grid')" role="grid" [attr.aria-label]="month.title">
+              <div role="row" style="display: contents">
+                @for (weekday of yearWeekdays(); track weekday.key) {
+                  <div
+                    [class]="theme.class('year-weekday')"
+                    role="columnheader"
+                    [attr.aria-label]="weekday.long"
+                  >
+                    {{ weekday.short }}
+                  </div>
+                }
+              </div>
+              @for (week of month.weeks; track week.key) {
+                <div role="row" style="display: contents">
+                  @for (day of week.days; track day.key) {
+                    @if (day.date; as date) {
+                      <button
+                        type="button"
+                        [class]="theme.class('year-day')"
+                        role="gridcell"
+                        [attr.data-day]="day.key"
+                        [attr.data-today]="day.today ? '' : null"
+                        [attr.data-has-items]="day.count ? '' : null"
+                        [attr.data-overflow]="day.overflow ? '' : null"
+                        [attr.aria-label]="day.label"
+                        [attr.title]="day.count ? day.label : null"
+                        [attr.aria-current]="day.today ? 'date' : null"
+                        [attr.tabindex]="date.equals(activeDate()) ? 0 : -1"
+                        (click)="onDayClick(date, $event)"
+                        (keydown)="onDayKeydown($event, date)"
+                        (focus)="focusedDate.set(date)"
+                      >
+                        <span [class]="theme.class('year-day-number')">{{ day.dayNumber }}</span>
+                        @if (day.dots.length) {
+                          <span [class]="theme.class('year-dots')" aria-hidden="true">
+                            @for (dot of day.dots; track dot.key) {
+                              <span
+                                [class]="theme.class('year-dot') + ' ' + dot.classes"
+                                [style.--jig-planner-color]="dot.color"
+                              ></span>
+                            }
+                          </span>
+                        }
+                      </button>
+                    } @else {
+                      <span
+                        [class]="theme.class('year-day')"
+                        data-other-month
+                        aria-hidden="true"
+                      ></span>
+                    }
+                  }
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+    @default {
+      @let columns = pane.columns();
+      @let labels = pane.columnLabels();
+      @let allDay = items.allDay();
+      <div
+        #timeScroller
+        [attr.data-page]="index"
+        [class]="theme.class('time-grid')"
+        [style]="columnTemplate()"
+        [style.--_planner-head-height.px]="headHeight(timeHead)"
+        [attr.data-scrolls-sideways]="scrollsSideways() ? '' : null"
+        role="group"
+        [attr.aria-label]="regionLabel()"
+      >
+        <div #timeHead [class]="theme.class('time-head')" data-time-head>
+          <ng-container *ngTemplateOutlet="gutterSizer" />
+          <div [class]="theme.class('corner')" aria-hidden="true"></div>
+          @for (header of pane.dayHeaders(); track header.key) {
+            <div [style.grid-column]="header.gridColumn" style="grid-row: 1; min-width: 0">
+              @if (dayHeaderTemplate(); as template) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    template;
+                    context: {
+                      $implicit: header.date,
+                      today: header.today,
+                      weekday: header.weekday,
+                    }
+                  "
+                ></ng-container>
+              } @else {
+                <button
+                  type="button"
+                  [class]="theme.class('day-header')"
+                  style="width: 100%"
+                  [attr.data-today]="header.today ? '' : null"
+                  [attr.aria-current]="header.today ? 'date' : null"
+                  (click)="onDayClick(header.date, $event)"
+                >
+                  <span [class]="theme.class('day-header-weekday')">{{ header.weekday }}</span
+                  >&ngsp;
+                  <span [class]="theme.class('day-header-date')">{{ header.dayNumber }}</span>
+                  <span [class]="theme.class('sr-only')">, {{ header.label }}</span>
+                </button>
+              }
+              @if (header.calendars.length) {
+                <div [class]="theme.class('calendar-headers')">
+                  @for (entry of header.calendars; track entry.calendar.id) {
+                    <span
+                      [class]="theme.class('calendar-header') + ' ' + entry.classes"
+                      [style.--jig-planner-color]="entry.color"
+                    >
+                      <span [class]="theme.class('calendar-swatch')" aria-hidden="true"></span>
+                      {{ entry.calendar.name }}
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+          }
+          <div [class]="theme.class('all-day-label')">{{ i18n['planner_allDay']() }}</div>
+          <div
+            [class]="theme.class('all-day-body')"
+            data-all-day-body
+            [style.--_planner-lanes]="allDay.lanes || 1"
+          >
+            @for (column of columns; track $index) {
+              <div
+                [class]="theme.class('all-day-cell')"
+                role="button"
+                [style.grid-column]="$index + 1"
+                [attr.data-day]="column.date.toString()"
+                [attr.data-calendar]="column.calendarId ?? null"
+                [attr.data-calendar-start]="
+                  column.calendarId
+                    ? $index === 0 || !columns[$index - 1]?.date?.equals(column.date)
+                    : null
+                "
+                [attr.aria-label]="i18n['planner_allDay']() + ', ' + labels[$index]"
+                [attr.tabindex]="
+                  column.date.equals(activeDate()) &&
+                  (!column.calendarId || column.calendarId === columns[0]?.calendarId)
+                    ? 0
+                    : -1
+                "
+                (keydown)="onDayKeydown($event, column.date, column.calendarId)"
+                (focus)="focusedDate.set(column.date)"
+              ></div>
+            }
+            @for (selection of shown ? daySelectionBars() : []; track selection.key) {
+              <div
+                [class]="theme.class('selection')"
+                [style.grid-column]="selection.start + 1 + ' / ' + (selection.end + 1)"
+                [attr.data-invalid]="selection.invalid ? '' : null"
+              ></div>
+            }
+            @for (bar of allDay.bars; track bar.key) {
+              <ng-container
+                *ngTemplateOutlet="
+                  itemTemplate;
+                  context: {
+                    $implicit: bar,
+                    style: {
+                      'grid-column': bar.bar.start + 1 + ' / ' + (bar.bar.end + 1),
+                      'grid-row': bar.bar.lane + 1,
+                    },
+                    ghost: false,
+                    invalid: false,
+                  }
+                "
+              ></ng-container>
+            }
+            @for (ghost of shown ? ghostBars() : []; track ghost.key) {
+              <ng-container
+                *ngTemplateOutlet="
+                  itemTemplate;
+                  context: {
+                    $implicit: ghost,
+                    style: {
+                      'grid-column': ghost.bar.start + 1 + ' / ' + (ghost.bar.end + 1),
+                      'grid-row': 1,
+                    },
+                    ghost: true,
+                    invalid: ghost.invalid,
+                  }
+                "
+              ></ng-container>
+            }
+            @for (column of columns; track $index) {
+              @if (allDay.hidden[$index]; as hidden) {
+                <button
+                  #more
+                  type="button"
+                  aria-haspopup="dialog"
+                  [attr.aria-expanded]="morePopover.open() && moreAnchor() === more"
+                  [class]="theme.class('month-more')"
+                  [style.grid-column]="$index + 1"
+                  [style.grid-row]="allDay.lanes"
+                  [attr.aria-label]="moreLabel(hidden) + ', ' + labels[$index]"
+                  (click)="openMore(column.date, $event, column.calendarId)"
+                >
+                  {{ moreLabel(hidden) }}
+                </button>
+              }
+            }
+          </div>
+        </div>
+
+        <div [class]="theme.class('time-body')" data-time-body>
+          <ng-container *ngTemplateOutlet="gutterSizer" />
+          <div [class]="theme.class('time-gutter')" aria-hidden="true">
+            @for (hour of hourLabels(); track hour.key) {
+              <span [class]="theme.class('time-label')" [style.top.%]="hour.top">{{
+                hour.label
+              }}</span>
+            }
+          </div>
+          @for (column of items.timeColumns(); track column.key) {
+            <div
+              [class]="theme.class('day-column')"
+              role="group"
+              [style.grid-column]="column.index + 2"
+              [attr.data-time-col]="column.index"
+              [attr.data-today]="column.today ? '' : null"
+              [attr.data-calendar]="column.column.calendarId ?? null"
+              [attr.data-calendar-start]="column.column.calendarId ? column.dayStart : null"
+              [attr.aria-label]="labels[column.index]"
+            >
+              @for (decoration of column.decorations; track decoration.key) {
+                <div
+                  [class]="theme.class('decoration')"
+                  [attr.data-decoration]="decoration.decoration.kind"
+                  [style.top.%]="decoration.top"
+                  [style.height.%]="decoration.height"
+                  aria-hidden="true"
+                >
+                  @if (decorationTemplateFor()(decoration.decoration.kind); as template) {
+                    <ng-container
+                      *ngTemplateOutlet="template; context: { $implicit: decoration.decoration }"
+                    ></ng-container>
+                  } @else {
+                    {{ decoration.decoration.label }}
+                  }
+                </div>
+              }
+              @for (slot of slots(); track slot.minute) {
+                <!-- A slot the clocks skip has no name; it only keeps its place. -->
+                @let label = pane.slotLabels()(column.index, slot.minute);
+                <div
+                  [class]="theme.class('slot')"
+                  [attr.role]="label ? 'button' : null"
+                  [attr.aria-hidden]="label ? null : 'true'"
+                  [attr.data-slot]="slot.minute"
+                  [attr.data-hour-start]="slot.hourStart ? '' : null"
+                  [attr.tabindex]="
+                    !label
+                      ? null
+                      : activeSlot().column === column.index && activeSlot().minute === slot.minute
+                        ? 0
+                        : -1
+                  "
+                  [attr.aria-label]="label || null"
+                  (keydown)="onSlotKeydown($event, column.index, slot.minute)"
+                  (focus)="focusedSlot.set({ column: column.index, minute: slot.minute })"
+                ></div>
+              }
+              @if (selection(); as selection) {
+                @if (shown && selection.area === 'time') {
+                  @for (segment of selection.segments; track segment.column; let first = $first) {
+                    @if (segment.column === column.index) {
+                      <div
+                        [class]="theme.class('selection')"
+                        [style.top.%]="segment.top"
+                        [style.height.%]="segment.height"
+                        [attr.data-invalid]="selection.invalid ? '' : null"
+                      >
+                        {{ first ? selection.label : '' }}
+                      </div>
+                    }
+                  }
+                }
+              }
+              @for (item of column.items; track item.key) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    itemTemplate;
+                    context: {
+                      $implicit: item,
+                      style: timedStyle(item.box),
+                      ghost: false,
+                      invalid: false,
+                    }
+                  "
+                ></ng-container>
+              }
+              @for (ghost of ghostTimed(); track ghost.key) {
+                @if (shown && ghost.box.column === column.index) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      itemTemplate;
+                      context: {
+                        $implicit: ghost,
+                        style: timedStyle(ghost.box),
+                        ghost: true,
+                        invalid: ghost.invalid,
+                      }
+                    "
+                  ></ng-container>
+                }
+              }
+              @if (column.today && nowTop() !== null) {
+                <div
+                  [class]="theme.class('now-line')"
+                  [style.top.%]="nowTop()"
+                  aria-hidden="true"
+                ></div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
 </ng-template>

@@ -38,10 +38,10 @@ on `jig-planner` or any ancestor:
 
 ### Swiping
 
-| Property                       | Default                            | Meaning                                                       |
-| ------------------------------ | ---------------------------------- | ------------------------------------------------------------- |
-| `--jig-planner-swipe-duration` | `250ms`                            | How long a month glides to its place; a fast flick is faster. |
-| `--jig-planner-swipe-easing`   | `cubic-bezier(0.25, 0.75, 0.4, 1)` | The easing of that movement.                                  |
+| Property                       | Default                            | Meaning                                                      |
+| ------------------------------ | ---------------------------------- | ------------------------------------------------------------ |
+| `--jig-planner-swipe-duration` | `250ms`                            | How long a page glides to its place; a fast flick is faster. |
+| `--jig-planner-swipe-easing`   | `cubic-bezier(0.25, 0.75, 0.4, 1)` | The easing of that movement.                                 |
 
 The planner carries `data-swiping` while the months move. Nothing glides under
 `prefers-reduced-motion: reduce`.

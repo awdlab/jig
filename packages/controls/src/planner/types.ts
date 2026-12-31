@@ -6,7 +6,7 @@ export type PlannerTime = Temporal.PlainDate | Temporal.ZonedDateTime;
 /** The views the planner can show. */
 export type PlannerView = 'day' | 'week' | 'month' | 'year' | 'agenda';
 
-/** Whether months can be swiped, and if so with their items (`full`) or as an empty day grid (`grid`) until they rest. */
+/** Whether the views can be swiped, and if so with their items (`full`) or without them (`grid`) until they rest. */
 export type PlannerSwipe = false | 'full' | 'grid';
 
 /** How the day and week views arrange calendars: all in one column, or one sub-column each. */

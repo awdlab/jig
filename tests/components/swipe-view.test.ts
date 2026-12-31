@@ -266,6 +266,29 @@ test.describe('blocking', () => {
   });
 });
 
+for (const rtl of [false, true]) {
+  test(`content scrolls sideways before it pages${rtl ? ' in RTL' : ''}`, async ({ page }) => {
+    if (rtl) await useRtl(page);
+    const { view, changes } = await load(page, '', {
+      content:
+        '<div class="wide" style="height: 200px; overflow-x: auto"><p style="width: 900px">Page {{ index }}</p></div>',
+    });
+    const forward = rtl ? 250 : -250;
+    await view.swipe(forward);
+    await view.expectMoving(false);
+    expect(await changes()).toEqual([]);
+    await view.shownPage
+      .locator('.wide')
+      .evaluate((el, end) => (el.scrollLeft = end), rtl ? -900 : 900);
+    await view.swipe(-forward);
+    await view.expectMoving(false);
+    expect(await changes()).toEqual([]);
+    await view.swipe(forward);
+    await expect(view.shownPage).toContainText('Page 1');
+    expect(await changes()).toEqual([1]);
+  });
+}
+
 test.describe('focus', () => {
   test('moves to the new page when it was in the old one', async ({ page }) => {
     const { view } = await load(page);

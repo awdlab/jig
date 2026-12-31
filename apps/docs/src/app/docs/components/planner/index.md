@@ -67,18 +67,21 @@ ones of a day in the month and agenda views and in the "+N more" list.
 
 {{ demo: Demo_Planner_Views }}
 
-### Swiping between months
+### Swiping
 
-With `swipe` on, a sideways swipe on a touch screen pages the month view: the neighbouring
-month follows the finger and `date` changes once, when a swipe that pages is released. `step()`,
-and with it the header's buttons, slides too.
+With `swipe` on, a sideways swipe on a touch screen pages the current view: the neighbouring day,
+week, month, year or agenda length follows the finger and `date` changes once, when a swipe that
+pages is released. `step()`, and with it the header's buttons, slides too.
 
-- `swipe="full"` shows the neighbouring month with its items. The months next to the shown one
+- `swipe="full"` shows the neighbouring page with its items. The pages next to the shown one
   are rendered while the browser is idle, so have their items loaded.
-- `swipe="grid"` shows only the days of the neighbouring month and fills in its items once the
-  month has come to rest. Use it when months hold many items.
+- `swipe="grid"` leaves the items of the neighbouring page out and fills them in once the
+  page has come to rest. Use it when pages hold many items.
 
-Neighbouring months render your item templates as well, so avoid fixed `id`s in them. To swipe
+A day or week that is wider than the planner, such as a week on a phone, scrolls sideways first; a
+swipe that starts at its edge pages.
+
+Neighbouring pages render your item templates as well, so avoid fixed `id`s in them. To swipe
 your own content, use the [Swipe View](/components/swipe-view).
 
 {{ demo: Demo_Planner_Swipe }}
@@ -194,7 +197,7 @@ saves.
   drag across empty slots to select a range. Moves snap to `snap` (15 minutes by
   default). Escape cancels a drag.
 - **Touch**: press and hold an item or a slot to start a drag; a short touch
-  scrolls as usual, or pages the month view with `swipe` on.
+  scrolls as usual, or pages the view with `swipe` on.
 - **Keyboard**: arrow keys move between slots and days, Shift with the arrow
   keys selects a range in the time grid, and Enter activates it. On an item,
   Shift with the arrow keys moves it and Shift+Alt with the arrow keys resizes
