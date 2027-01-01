@@ -1,5 +1,9 @@
 # Changelog
 
+## @awdlab/jig 0.0.21 (2027-01-01)
+
+- **Planner: `swipe` now works in every view, not just the month.** Days, weeks, years and the agenda follow the finger and slide with the header's buttons, too. Paging keeps the hours in view. A week wider than the planner scrolls sideways first and pages at its edge; `jig-swipe-view` does the same for any content that scrolls sideways.
+
 ## @awdlab/jig 0.0.20 (2026-12-30)
 
 - **The calendar tells screen readers about its popup.** The calendar icon now sits in a named button, which is a tab stop after the input, and says whether the popup is open. The popup is a dialog with a name. `Alt+ArrowDown` opens it from the field, and `Enter` no longer opens it while the calendar is readonly. Custom languages can translate the new key `calendar.selectDate`.

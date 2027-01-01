@@ -1,5 +1,9 @@
 # Changelog
 
+## @awdlab/jig-playwright 0.0.12 (2027-01-01)
+
+- **Planner: `swipe` now works in every view, not just the month.** Days, weeks, years and the agenda follow the finger and slide with the header's buttons, too. Paging keeps the hours in view. A week wider than the planner scrolls sideways first and pages at its edge; `jig-swipe-view` does the same for any content that scrolls sideways.
+
 ## @awdlab/jig-playwright 0.0.11 (2026-12-23)
 
 - **Editor: Escape closes the surrounding dialog, and spaces and table cells are kept.** Escape in the text no longer gets swallowed. Spaces that HTML would collapse are written into the value as `&nbsp;`, so they survive loading it again. A pasted or loaded table becomes one line per row with ` | ` between the cells.
