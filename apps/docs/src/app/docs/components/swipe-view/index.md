@@ -38,8 +38,9 @@ shown only when `active` is therefore never rendered during the movement.
 
 - While `disabled` is on, the view ignores touches and drops one that has not become a swipe yet.
   Turn it on while another gesture runs, such as a drag after a long press.
-- Content that handles sideways touches itself, such as a slider or a sideways scroller, keeps
-  them with `(pointerdown)="$event.stopPropagation()"`.
+- Content that scrolls sideways (`overflow-x: auto` or `scroll`) scrolls first; a swipe that starts
+  at its edge pages.
+- Content that handles sideways touches itself, such as a slider, keeps them with `(pointerdown)="$event.stopPropagation()"`.
 - `moving` tells whether the pages follow the finger or still glide; the element carries
   `data-moving` meanwhile.
 

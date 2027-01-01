@@ -20,7 +20,7 @@ import { sampleCalendars } from './sample-data';
       [value]="swipe()"
       (valueChange)="swipe.set($event ?? 'full')"
     />
-    <jig-planner-header [planner]="planner" [views]="['month']" />
+    <jig-planner-header [planner]="planner" />
     <jig-planner
       #planner
       class="min-h-0 flex-1"
@@ -34,7 +34,7 @@ import { sampleCalendars } from './sample-data';
 })
 export class Demo_Planner_Swipe {
   protected readonly calendars = sampleCalendars;
-  protected readonly items = busyMonths();
+  protected readonly items = busyYear();
   protected readonly modes: { label: string; value: PlannerSwipe }[] = [
     { label: 'Full', value: 'full' },
     { label: 'Grid', value: 'grid' },
@@ -42,8 +42,8 @@ export class Demo_Planner_Swipe {
   protected readonly swipe = signal<PlannerSwipe>('full');
 }
 
-/** Three events a day for a year around today, so every month has something to show. */
-function busyMonths(): PlannerEvent[] {
+/** Three events a day for a year around today, so every page has something to show. */
+function busyYear(): PlannerEvent[] {
   const timeZone = Temporal.Now.timeZoneId();
   const today = Temporal.Now.plainDateISO(timeZone);
   const titles = ['Standup', 'Lunch', 'Gym', 'Review', 'Errands', 'Call'];

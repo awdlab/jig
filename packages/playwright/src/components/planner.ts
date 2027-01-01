@@ -15,10 +15,12 @@ import {
 const plannerClass = (name: string) => `.jig-planner-${name}`;
 const headerClass = (name: string) => `.jig-planner-header-${name}`;
 // Items listed in the "+N more" popover are copies of month items, so they are left out.
-// So are the months beside the shown one while `swipe` is on.
+// So is everything on the pages beside the shown one while `swipe` is on.
+const SHOWN = ':not([inert] *)';
 const ITEM = `[data-item-id]:not([data-ghost]):not(${plannerClass('more-list')} *):not([inert] *)`;
-// With `swipe` on, a month is a page of the planner's swipe view.
-const MONTH = `.jig-swipe-view-page, ${plannerClass('month')}:not(.jig-swipe-view-page *)`;
+// With `swipe` on, a view is a page of the planner's swipe view.
+const VIEWS = ['time-grid', 'month', 'year', 'agenda'].map(plannerClass).join(', ');
+const PAGE = `.jig-swipe-view-page, :is(${VIEWS}):not(.jig-swipe-view-page *)`;
 
 type View = 'day' | 'week' | 'month' | 'year' | 'agenda';
 
@@ -44,9 +46,13 @@ export class JigPlannerHarness extends JigHarness {
   public readonly liveRegion: Locator;
   /** The day sections of the agenda view. */
   public readonly agendaDays: Locator;
-  /** The rendered months of the month view, the neighbours of a swipeable planner included. */
+  /** The rendered pages of the view, the neighbours of a swipeable planner included. */
+  public readonly pages: Locator;
+  /** The page `date` is on. */
+  public readonly shownPage: Locator;
+  /** The same as {@link pages}, for the month view. */
   public readonly months: Locator;
-  /** The month `date` is in. */
+  /** The same as {@link shownPage}, for the month view. */
   public readonly shownMonth: Locator;
 
   constructor(locator: Locator) {
@@ -54,19 +60,21 @@ export class JigPlannerHarness extends JigHarness {
     this.items = locator.locator(ITEM);
     this.moreItems = locator.locator(`${plannerClass('more-list')} [data-item-id]`);
     this.ghosts = locator.locator('[data-item-id][data-ghost]');
-    this.dayHeaders = locator.locator(plannerClass('day-header'));
-    this.allDayBody = locator.locator('[data-all-day-body]');
-    this.selection = locator.locator(plannerClass('selection'));
-    this.nowLine = locator.locator(plannerClass('now-line'));
-    this.moreButtons = locator.locator(plannerClass('month-more'));
+    this.dayHeaders = locator.locator(`${plannerClass('day-header')}${SHOWN}`);
+    this.allDayBody = locator.locator(`[data-all-day-body]${SHOWN}`);
+    this.selection = locator.locator(`${plannerClass('selection')}${SHOWN}`);
+    this.nowLine = locator.locator(`${plannerClass('now-line')}${SHOWN}`);
+    this.moreButtons = locator.locator(`${plannerClass('month-more')}${SHOWN}`);
     this.morePopover = new JigPopoverHarness(locator.locator(plannerClass('more-popover')));
     this.moreDialog = locator.locator(plannerClass('more'));
-    this.timeGrid = locator.locator(plannerClass('time-grid'));
-    this.decorations = locator.locator(plannerClass('decoration'));
+    this.timeGrid = locator.locator(`${plannerClass('time-grid')}${SHOWN}`);
+    this.decorations = locator.locator(`${plannerClass('decoration')}${SHOWN}`);
     this.liveRegion = locator.locator('[aria-live]');
-    this.agendaDays = locator.locator(plannerClass('agenda-day'));
-    this.months = locator.locator(MONTH);
-    this.shownMonth = locator.locator(MONTH).and(locator.locator(':not([inert])'));
+    this.agendaDays = locator.locator(`${plannerClass('agenda-day')}${SHOWN}`);
+    this.pages = locator.locator(PAGE);
+    this.shownPage = this.pages.and(locator.locator(':not([inert])'));
+    this.months = this.pages;
+    this.shownMonth = this.shownPage;
   }
 
   /** The item with an id; a multi-day item rendered in several weeks yields several elements. */
@@ -80,12 +88,12 @@ export class JigPlannerHarness extends JigHarness {
 
   /** A time-grid slot by column index and minute of the day. */
   public slot(column: number, minute: number): Locator {
-    return this.locator.locator(`[data-time-col="${column}"] [data-slot="${minute}"]`);
+    return this.locator.locator(`[data-time-col="${column}"]${SHOWN} [data-slot="${minute}"]`);
   }
 
   /** A time-grid column by index. */
   public getColumnByIndex(index: number): Locator {
-    return this.locator.locator(`[data-time-col="${index}"]`);
+    return this.locator.locator(`[data-time-col="${index}"]${SHOWN}`);
   }
 
   /** An agenda day section by index. */

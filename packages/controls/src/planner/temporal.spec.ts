@@ -5,6 +5,8 @@ import {
   durationMinutes,
   inZoneOf,
   minuteOfDay,
+  pageAnchor,
+  pageIndex,
   shiftSpanDays,
   spanDays,
   spansEqual,
@@ -194,5 +196,28 @@ describe('inZoneOf', () => {
     const edited = { point: z('2026-12-15T11:00[Europe/Berlin]') };
     const original = { allDay: true as const, start: d('2026-12-15'), end: d('2026-12-16') };
     expect(inZoneOf(edited, original)).toBe(edited);
+  });
+});
+
+describe('pageIndex and pageAnchor', () => {
+  const agenda = { origin: d('2026-12-15'), days: 30 };
+  const views = ['day', 'week', 'month', 'year', 'agenda'] as const;
+
+  it.each(views)('%s: one step is one page, and the page covers the same range', view => {
+    for (const firstDay of [1, 6, 7]) {
+      for (const date of ['0001-01-01', '1969-12-31', '2024-02-29', '2026-12-15', '2027-01-03']) {
+        // The agenda only counts whole pages from its origin.
+        const anchor = view === 'agenda' ? agenda.origin.add({ days: d(date).day * 30 }) : d(date);
+        const index = pageIndex(view, anchor, firstDay, agenda);
+        const shown = pageAnchor(view, index, firstDay, agenda);
+        expect(range(viewRange(view, shown, firstDay))).toEqual(
+          range(viewRange(view, anchor, firstDay))
+        );
+        for (const direction of [1, -1] as const) {
+          const next = stepAnchor(view, anchor, direction);
+          expect(pageIndex(view, next, firstDay, agenda)).toBe(index + direction);
+        }
+      }
+    }
   });
 });

@@ -884,6 +884,7 @@ test.describe('rtl', () => {
 
 test.describe('swipe', () => {
   const WIDTH = 1100;
+  const WEEK_BEFORE = `Temporal.PlainDate.from('2026-12-08')`;
   const january = '[data-day="2027-01-15"]';
 
   async function loadMonth(
@@ -1049,8 +1050,109 @@ test.describe('swipe', () => {
     await expectNoA11yViolations(page, A11Y);
   });
 
+  for (const [view, next, count] of [
+    ['day', '2026-12-16', 1],
+    ['week', '2026-12-22', 7],
+    ['year', '2027-12-15', 0],
+    ['agenda', '2027-01-14', 0],
+  ] as const) {
+    test(`the ${view} view pages by a swipe and by the buttons`, async ({ page }) => {
+      const { planner, header, handle } = await load(page, { view, swipe: 'full' });
+      await expect(planner.pages).toHaveCount(3);
+      await expect(planner.dayHeaders).toHaveCount(count);
+      const fills = (await planner.locator.boundingBox())?.height ?? 0;
+      expect((await planner.shownPage.boundingBox())?.height).toBeCloseTo(fills, 0);
+      await planner.swipe(-500);
+      await expect(planner.locator).not.toHaveAttribute('data-swiping');
+      await header.previous.click();
+      await expect(planner.locator).not.toHaveAttribute('data-swiping');
+      expect((await handle.getOutputLog())['date']).toEqual([next, '2026-12-15']);
+      await expect(planner.pages).toHaveCount(3);
+      await expectNoA11yViolations(page, A11Y);
+    });
+  }
+
+  test('grid leaves the items out of the neighbouring weeks until they rest', async ({ page }) => {
+    const { planner } = await load(page, { swipe: 'grid', date: evalValue(WEEK_BEFORE) });
+    await expect(planner.pages).toHaveCount(3);
+    await planner.swipe(-500, { release: false });
+    const next = planner.pages.nth(2);
+    await expect(next.locator('[data-day="2026-12-15"]')).toHaveCount(1);
+    await expect(next.locator('[data-item-id]')).toHaveCount(0);
+    await planner.touch('pointerup', { x: 50, y: 400 });
+    await expect(planner.item('planning')).toBeVisible();
+  });
+
+  test('switching the view while swiping is on shows the new view', async ({ page }) => {
+    const { planner, header } = await load(page, { swipe: 'full' });
+    for (const [index, view] of (['day', 'week', 'month', 'year', 'agenda'] as const).entries()) {
+      await header.selectViewByIndex(index);
+      await planner.expectView(view);
+      await expect(planner.pages).toHaveCount(3);
+    }
+  });
+
+  test('paging the week keeps the hours in view and the focused slot', async ({ page }) => {
+    const { planner, header } = await load(page, { swipe: 'full' });
+    await expect(planner.pages).toHaveCount(3);
+    const top = () => planner.timeGrid.evaluate(el => el.scrollTop);
+    await planner.slot(2, 960).focus();
+    await planner.timeGrid.evaluate(el => (el.scrollTop = 500));
+    await expect.poll(top).toBe(500);
+    await planner.swipe(-500);
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    expect(await top()).toBe(500);
+    await expect(planner.slot(2, 960)).toBeFocused();
+    await header.next.click();
+    await header.today.click();
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    await expect.poll(top).toBe(500);
+  });
+
+  test('a week wider than the planner scrolls first and pages at its edge', async ({ page }) => {
+    const { planner, handle } = await load(page, { swipe: 'full' });
+    await planner.locator.evaluate(el => (el.style.width = '400px'));
+    await expect(planner.timeGrid).toHaveAttribute('data-scrolls-sideways', '');
+    await expect(planner.pages).toHaveCount(3);
+    const fromEnd = () =>
+      planner.timeGrid.evaluate(el => el.scrollWidth - el.clientWidth - el.scrollLeft);
+    const dates = async () => (await handle.getOutputLog())['date'] ?? [];
+    await planner.swipe(-190);
+    expect(await dates()).toEqual([]);
+    await planner.swipe(190);
+    await expect.poll(dates).toEqual(['2026-12-08']);
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    expect(await fromEnd()).toBeLessThanOrEqual(1);
+    await planner.swipe(-190);
+    await expect.poll(dates).toEqual(['2026-12-08', '2026-12-15']);
+    await expect(planner.locator).not.toHaveAttribute('data-swiping');
+    expect(await planner.timeGrid.evaluate(el => el.scrollLeft)).toBe(0);
+  });
+
   test.describe('with real touches', () => {
     test.use({ hasTouch: true });
+
+    test('a wide week scrolls under the finger and pages at its edge', async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== 'chromium', 'only Chromium can send real touches');
+      const { planner, handle } = await load(page, { swipe: 'full' });
+      await planner.locator.evaluate(el => (el.style.width = '400px'));
+      await expect(planner.timeGrid).toHaveAttribute('data-scrolls-sideways', '');
+      await expect(planner.pages).toHaveCount(3);
+      const cdp = await page.context().newCDPSession(page);
+      const left = () => planner.timeGrid.evaluate(el => el.scrollLeft);
+      const dates = async () => (await handle.getOutputLog())['date'] ?? [];
+      await drag(cdp, line(-200, 5), 300);
+      await expect.poll(left).toBeGreaterThan(100);
+      expect(await dates()).toEqual([]);
+      await planner.timeGrid.evaluate(el => (el.scrollLeft = el.scrollWidth));
+      await drag(cdp, line(-250, 5), 350);
+      await expect.poll(dates).toEqual(['2026-12-22']);
+      await expect(planner.locator).not.toHaveAttribute('data-swiping');
+      expect(await left()).toBe(0);
+    });
 
     /** Sends a touch from (700, 400) through points relative to it. */
     async function drag(cdp: CDPSession, points: [number, number][], fromX = 700) {

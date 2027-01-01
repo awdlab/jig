@@ -45,6 +45,7 @@ interface SwipeTouch {
   id: number;
   x: number;
   y: number;
+  target: Element | null;
   /** The distance of the shown page from its place when the touch began. */
   origin: number;
   offset: number;
@@ -84,6 +85,7 @@ export class SwipeTrack {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
+      target: event.target instanceof Element ? event.target : null,
       origin,
       offset: origin,
       width,
@@ -174,7 +176,8 @@ export class SwipeTrack {
       const slant = Math.abs(dy / dx);
       if (distance < SWIPE_SLOP) return;
       const undecided = slant < SCROLL_SLANT && distance < UNDECIDED_TRAVEL;
-      if (this._owner.blocked() || (slant > SWIPE_SLANT && !undecided)) {
+      const scrolls = !touch.following && this.scrollsInside(touch.target, dx);
+      if (this._owner.blocked() || scrolls || (slant > SWIPE_SLANT && !undecided)) {
         this.cancel();
         return;
       }
@@ -193,6 +196,18 @@ export class SwipeTrack {
       ? offset
       : start + (offset - start) * EDGE_SHARE;
     this.follow(touch.offset);
+  }
+
+  /** Whether something between the touched element and the track can still scroll along with the finger. */
+  private scrollsInside(target: Element | null, dx: number): boolean {
+    const track = this._owner.element();
+    for (let el = target; el && el !== track; el = el.parentElement) {
+      const room = el.scrollWidth - el.clientWidth;
+      if (room <= 1 || !/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
+      const fromLeft = el.scrollLeft + (isRtl(el) ? room : 0);
+      if (dx > 0 ? fromLeft > 1 : fromLeft < room - 1) return true;
+    }
+    return false;
   }
 
   private up(event: PointerEvent): void {
