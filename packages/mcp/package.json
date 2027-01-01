@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "typedoc": "^0.28.20",
     "typescript": "catalog:",
     "vitest": "^5.1.2"

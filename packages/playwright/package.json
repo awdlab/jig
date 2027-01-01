@@ -46,7 +46,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "rimraf": "^6.1.5",
+    "rimraf": "^6.1.7",
     "typescript": "catalog:"
   }
 }
