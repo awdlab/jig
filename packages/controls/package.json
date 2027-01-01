@@ -177,7 +177,7 @@
     "@tiptap/pm": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
     "@vitest/browser-playwright": "5.1.2",
-    "chart.js": "^4.6.3",
+    "chart.js": "^4.6.4",
     "temporal-polyfill": "^1.0.9",
     "typescript": "catalog:",
     "vitest": "^5.1.2"
